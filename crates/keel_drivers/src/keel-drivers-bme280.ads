@@ -1,6 +1,6 @@
 --  SPDX-License-Identifier: Apache-2.0
 --  Keel.Drivers.BME280: Bosch Sensortec's pressure, temperature and
---  humidity sensor (datasheet BST-BME280-DS001-23, revision 1.23).
+--  humidity sensor (datasheet BST-BME280-DS001-24, revision 1.24).
 --  The chip measures raw values and leaves the arithmetic to the
 --  reader: each part carries its own calibration words, and the
 --  datasheet's compensation formulas (4.2.3) turn raw values into
