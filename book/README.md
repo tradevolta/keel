@@ -38,6 +38,9 @@ directory with `alr build`, or all of them with `tools/ci-build`.
 | `ch15_keelsh_nucleo` | 15, Port it: the same shell on LPUART1 (PA2 and PA3, the ST-LINK's virtual COM port), by interrupt; LD2, B1 and a PWM output on PB4 | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
 | `ch16_pocket_dashboard` | 16, "Pocket dashboard": a 240×240 ST7789 on SPI1 (GP8 to GP13) shows the time, the chip's temperature and a gauge of the LDR's light, drawn with `keel_ui` into two whole frames and sent by DMA; keelsh's commands plus `screen` and `time` | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
 | `ch16_pocket_dashboard_nucleo` | 16, Port it: the same dashboard on SPI1 through the Arduino header (D8 to D13), at 150 MHz, drawn in ten strips of 24 rows | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
+| `v2_ch01_weather_station` | Volume 2, 1, "Desk weather station v1": a BME280, an SHT40 and a VEML7700 on one STEMMA QT chain on I2C0 (GP4 and GP5) at 400 kHz, read every 2 s without blocking the shell, the readings on a 128×64 SSD1306 OLED; keelsh's commands plus `sensors` and `i2c` (`scan`, `read`, `write`, `recover`, `fault`, `stats`) | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
+| `v2_ch01_i2c_target` | Volume 2, 1, the second Pico 2 W as an I2C target at 0x30 on GP4 and GP5: a 256-byte register file with its uptime at 0x10 to 0x13; keelsh's commands plus `target` | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
+| `v2_ch01_weather_station_nucleo` | Volume 2, 1, Port it: the same station on I2C1 through the Arduino header (D14 and D15), polled | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
 
 `listings/` holds every numbered listing of the book, byte for byte,
 as exported by the manuscript build (`listings/INDEX.csv` maps each
