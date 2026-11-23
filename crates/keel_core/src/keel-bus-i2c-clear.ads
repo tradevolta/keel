@@ -2,9 +2,11 @@
 --  The bus clear of UM10204, 3.1.16. A target that was sending when
 --  the controller stopped (a reset, a glitch on SCL) still waits for
 --  the clocks of its byte, and holds SDA low for every 0 it has left
---  to send. Nine clocks are always enough to finish a byte and its
---  acknowledge bit; the target releases SDA after the last, and a
---  STOP then leaves the bus idle.
+--  to send.
+
+--  Nine clocks are always enough to finish a byte and its acknowledge
+--  bit; the target releases SDA after the last, and a STOP then leaves
+--  the bus idle.
 
 --  The chip driver lends the pins: Pull_SCL and Pull_SDA drive a
 --  line low (True) or let it float high (False), as an open-drain
