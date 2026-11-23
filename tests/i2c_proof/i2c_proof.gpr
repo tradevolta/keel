@@ -1,0 +1,34 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Proves the SPARK parts of Vol 2 Chapter 1 together: Keel.Bus.I2C
+--  (addresses, the two clock solvers, the bus clear, the register
+--  helpers) and the drivers over a stub bus. The chip drivers aren't
+--  SPARK and aren't here.
+project I2C_Proof is
+   for Source_Dirs use
+     ("src/", "../../crates/keel_core/src/",
+      "../../crates/keel_drivers/src/");
+   for Source_Files use
+     ("keel.ads", "keel-bus.ads", "keel-bus-i2c.ads",
+      "keel-bus-i2c.adb", "keel-bus-i2c-clear.ads",
+      "keel-bus-i2c-clear.adb", "keel-bus-i2c-registers.ads",
+      "keel-bus-i2c-registers.adb", "keel-drivers.ads",
+      "keel-drivers-sht4x.ads", "keel-drivers-sht4x.adb",
+      "keel-drivers-bme280.ads", "keel-drivers-bme280.adb",
+      "keel-drivers-bme280-i2c.ads", "keel-drivers-bme280-i2c.adb",
+      "keel-drivers-veml7700.ads", "keel-drivers-veml7700.adb",
+      "keel-drivers-veml7700-i2c.ads", "keel-drivers-veml7700-i2c.adb",
+      "keel-drivers-ssd1306.ads", "keel-drivers-ssd1306.adb",
+      "keel-drivers-ina219.ads", "keel-drivers-ina219.adb",
+      "stub_bus.ads", "stub_bus.adb", "stub_pins.ads",
+      "stub_pins.adb", "proved.ads");
+   for Object_Dir use "obj/";
+   for Create_Missing_Dirs use "True";
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022");
+   end Compiler;
+   package Prove is
+      for Proof_Switches ("Ada") use
+        ("--level=2", "--checks-as-errors=on",
+         "-A=info-unrolling-inlining");
+   end Prove;
+end I2C_Proof;

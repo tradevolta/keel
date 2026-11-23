@@ -1,0 +1,23 @@
+name = "i2c_host"
+description = "Host test: I2C timing solvers, bus clear, scan and the I2C drivers"
+version = "0.5.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["i2c_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_core = "*"
+keel_drivers = "*"
+keel_host = "*"
+keel_adl_compat = "*"
+# Max Reznik's driver, for a second opinion on the BME280 arithmetic
+bme280 = "=1.0.0"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_host = { path = "../../crates/keel_host" }
+keel_adl_compat = { path = "../../crates/keel_adl_compat" }

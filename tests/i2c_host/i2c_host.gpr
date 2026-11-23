@@ -1,0 +1,23 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  i2c_host: Vol 2 Chapter 1's tests on the host, the drivers on
+--  Keel.Bus.I2C.Fake with models of the chips.
+with "config/i2c_host_config.gpr";
+with "keel_core.gpr";
+with "keel_drivers.gpr";
+with "keel_host.gpr";
+with "keel_adl_compat.gpr";
+with "bme280.gpr";
+
+project I2C_Host is
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & I2C_Host_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("i2c_host.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        I2C_Host_Config.Ada_Compiler_Switches
+        & ("-gnat2022", "-gnata");
+   end Compiler;
+end I2C_Host;
