@@ -64,9 +64,6 @@ procedure I2C_Host is
    function Image (N : Integer) return String is
      (Image (Long_Long_Integer (N)));
 
-   function Pad (S : String; Width : Positive) return String is
-     (if S'Length >= Width then S else [1 .. Width - S'Length => ' '] & S);
-
    --  N hundredths as "12.34"; Places digits after the point
    function Fixed (N : Long_Long_Integer; Scale : Positive := 100)
      return String
@@ -95,18 +92,18 @@ procedure I2C_Host is
         [100_000, 400_000, 1_000_000];
    begin
       Put_Line ("RP2350 DW_apb_i2c at clk_sys 150 MHz");
-      Put_Line ("  rate  mode       LCNT  HCNT SPKLEN HOLD  period   SCL kHz");
       for R of Rates loop
          declare
             T : constant DW_Timing := Solve_DW (150_000_000, R);
          begin
             Put_Line
-              (Pad (Image (R / 1_000), 6) & "  "
-               & T.Mode'Image & [1 .. 10 - T.Mode'Image'Length => ' ']
-               & Pad (Image (T.LCNT), 5) & Pad (Image (T.HCNT), 6)
-               & Pad (Image (T.SPKLEN), 7) & Pad (Image (T.Hold), 5)
-               & Pad (Image (DW_Low (T) + DW_High (T)), 8)
-               & Pad (KHz (150_000_000, DW_Low (T) + DW_High (T)), 10));
+              (Image (R / 1_000) & " kHz: " & T.Mode'Image
+               & " LCNT " & Image (T.LCNT) & " HCNT " & Image (T.HCNT)
+               & " SPKLEN " & Image (T.SPKLEN)
+               & " hold " & Image (T.Hold));
+            Put_Line
+              ("  " & Image (DW_Low (T) + DW_High (T)) & " cycles, "
+               & KHz (150_000_000, DW_Low (T) + DW_High (T)) & " kHz");
             Check ("DW settings valid for" & R'Image,
                    DW_Valid (150_000_000, R, T));
          end;
@@ -115,7 +112,6 @@ procedure I2C_Host is
       for Clock of Clock_List'[16_000_000, 150_000_000] loop
          Put_Line ("STM32G4 I2C_TIMINGR at I2CCLK "
                    & Image (Clock / 1_000_000) & " MHz");
-         Put_Line ("  rate PRESC SCLL SCLH SCLDEL SDADEL  TIMINGR");
          for R of Rates loop
             declare
                T  : ST_Timing;
@@ -137,10 +133,12 @@ procedure I2C_Host is
                      V := Shift_Right (V, 4);
                   end loop;
                   Put_Line
-                    (Pad (Image (R / 1_000), 6) & Pad (Image (T.PRESC), 6)
-                     & Pad (Image (T.SCLL), 5) & Pad (Image (T.SCLH), 5)
-                     & Pad (Image (T.SCLDEL), 7) & Pad (Image (T.SDADEL), 7)
-                     & "  0x" & H);
+                    (Image (R / 1_000) & " kHz: PRESC " & Image (T.PRESC)
+                     & " SCLL " & Image (T.SCLL)
+                     & " SCLH " & Image (T.SCLH)
+                     & " SCLDEL " & Image (T.SCLDEL)
+                     & " SDADEL " & Image (T.SDADEL));
+                  Put_Line ("  TIMINGR 0x" & H);
                end;
                Check ("ST settings found and valid for" & R'Image,
                       OK and then ST_Valid (Clock, R, T));

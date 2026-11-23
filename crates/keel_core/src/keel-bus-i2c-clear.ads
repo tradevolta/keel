@@ -5,7 +5,7 @@
 --  to send. Nine clocks are always enough to finish a byte and its
 --  acknowledge bit; the target releases SDA after the last, and a
 --  STOP then leaves the bus idle.
---
+
 --  The chip driver lends the pins: Pull_SCL and Pull_SDA drive a
 --  line low (True) or let it float high (False), as an open-drain
 --  output does; SCL_High and SDA_High read the lines; Wait_Half
