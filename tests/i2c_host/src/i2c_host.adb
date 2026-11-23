@@ -155,11 +155,9 @@ procedure I2C_Host is
          ST_100 : constant ST_Timing := (3, 4, 2, 16#0F#, 16#13#);
          ST_400 : constant ST_Timing := (1, 3, 2, 3, 9);
       begin
-         Check ("RM0440 Table 360, 100 kHz: passes Keel's check is "
-                & ST_Valid (16_000_000, 100_000, ST_100)'Image,
+         Check ("RM0440 Table 360, 100 kHz, fails Keel's check",
                 not ST_Valid (16_000_000, 100_000, ST_100));
-         Check ("RM0440 Table 360, 400 kHz: passes Keel's check is "
-                & ST_Valid (16_000_000, 400_000, ST_400)'Image,
+         Check ("RM0440 Table 360, 400 kHz, fails Keel's check",
                 not ST_Valid (16_000_000, 400_000, ST_400));
       end;
    end Solvers;
@@ -389,7 +387,8 @@ procedure I2C_Host is
          end loop;
       end loop;
       Put_Line ("bme280 vs datasheet doubles," & Samples'Image
-                & " readings: max diff "
+                & " readings, max diff:");
+      Put_Line ("  "
                 & Fixed (Long_Long_Integer (Max_T * 1000.0), 1000) & " C, "
                 & Fixed (Long_Long_Integer (Max_P * 1000.0), 1000) & " Pa, "
                 & Fixed (Long_Long_Integer (Max_H * 1000.0), 1000) & " %RH");
@@ -459,7 +458,8 @@ procedure I2C_Host is
       --  The application note's worked example: 5581 counts at gain
       --  1/4 and 100 ms is 1500 lx, and 1658 lx corrected
       To_Lux ((G => 2, IT => 0), 5_581, Lux, Valid);
-      Put_Line ("veml7700: 5581 counts at 1/4, 100 ms: "
+      Put_Line ("veml7700: 5581 counts at 1/4, 100 ms:");
+      Put_Line ("  "
                 & Fixed (Lux, 1000) & " lx corrected, "
                 & Fixed (5_581 * 2_688 / 10, 1000) & " lx linear");
       Check ("VEML7700: the app note's 1658 lx", Valid
@@ -489,7 +489,8 @@ procedure I2C_Host is
             end loop;
             Lin := Long_Long_Integer (Counts)
               * Long_Long_Integer (Resolution (Last)) / 10;
-            Put_Line (" ->" & Counts'Image & " counts, "
+            New_Line;
+            Put_Line ("  ->" & Counts'Image & " counts, "
                       & Fixed (Lin, 1000) & " lx linear, "
                       & Fixed (Lux, 1000) & " lx reported");
             To_Lux (Last, Counts, Lin, Valid);
