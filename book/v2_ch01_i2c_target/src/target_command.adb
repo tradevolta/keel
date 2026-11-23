@@ -46,10 +46,12 @@ package body Target_Command is
    begin
       Console_Shell.Register ("target", "target", Show'Access, Stat);
       pragma Assert (Stat = Keel.Ok);
-      Poke (I2C0, 16#00#, 16#4B#);
-      Poke (I2C0, 16#01#, 1);
+      --  Open_Target starts the register file at zero, so the fixed
+      --  registers are written after it
       Open_Target (I2C0, SDA => 4, SCL => 5, Address => Own_Address,
                    Result => Opened);
+      Poke (I2C0, 16#00#, 16#4B#);
+      Poke (I2C0, 16#01#, 1);
    end Start;
 
    procedure Update is

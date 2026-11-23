@@ -16,7 +16,8 @@ with Text;                      use Text;
 package body Station is
    package BME is new Keel.Drivers.BME280.I2C (Sensor_Bus.Signature);
    package SHT is new Keel.Drivers.SHT4x (Sensor_Bus.Signature);
-   package Light is new Keel.Drivers.VEML7700.I2C (Sensor_Bus.Signature);
+   package Light is
+     new Keel.Drivers.VEML7700.I2C (Sensor_Bus.Signature);
    package Screen is new Keel.Drivers.SSD1306 (Sensor_Bus.Signature);
 
    Air   : BME.Device;
@@ -41,21 +42,26 @@ package body Station is
    function Last return Readings is (Now);
    function Recoveries return Natural is (Fixes);
 
-   --  Has uptime reached T? Uptime wraps after 24.8 days, so compare
-   --  the difference, as Chapter 7 did in Volume 1
-   procedure Finish;
-
    type Address_List is array (Positive range <>) of Device_Address;
 
-   Wrap : constant Long_Long_Integer := Long_Long_Integer (Natural'Last) + 1;
+   --  Times are uptime milliseconds, which wrap after 24.8 days, so
+   --  they are compared by their difference modulo the wrap: Since
+   --  is how long ago T was, Reached whether T is now or past (less
+   --  than half a wrap ago), and Later the time Ms from now
+   Wrap : constant Long_Long_Integer :=
+     Long_Long_Integer (Natural'Last) + 1;
 
    function Since (T : Natural) return Natural is
      (Natural ((Long_Long_Integer (Board.Uptime_Ms)
                 - Long_Long_Integer (T)) mod Wrap));
-   function Reached (T : Natural) return Boolean is (Long_Long_Integer (Since (T)) < Wrap / 2);
+   function Reached (T : Natural) return Boolean is
+     (Long_Long_Integer (Since (T)) < Wrap / 2);
    function Later (Ms : Natural) return Natural is
      (Natural ((Long_Long_Integer (Board.Uptime_Ms)
                 + Long_Long_Integer (Ms)) mod Wrap));
+
+   --  The end of a cycle: count it, draw, wait for the next
+   procedure Finish;
 
    procedure Note (P : Part; S : Reading_Status; B : Status) is
    begin

@@ -53,7 +53,8 @@ package body Sensor_Bus is
         (Sensor_Bus.Bus, To, Command, Data, Stat);
    end Write_Read;
 
-   procedure Recover (Result : out Clear_Result; Clocks : out Natural) is
+   procedure Recover
+     (Result : out Clear_Result; Clocks : out Natural) is
    begin
       Keel.Bus.I2C.RP2350.Recover (Bus, Result, Clocks);
    end Recover;

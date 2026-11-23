@@ -15,6 +15,10 @@ package body I2C_Commands is
    package VEML renames Keel.Drivers.VEML7700;
    subtype Presence is Bus_Registers.Presence;
 
+   --  The command's Nth word
+   function Arg (Args : Arguments; N : Positive) return String
+     renames Keel.CLI.Words.Word;
+
    --  A hex number of one or two digits, as "77" or "0x77"; -1 if
    --  the word isn't one
    function Hex_Value (S : String) return Integer is
@@ -40,7 +44,8 @@ package body I2C_Commands is
    function Two (N : Natural) return String is
       H : constant String := Hex (N);
    begin
-      return (if N < 16 then "0" & H (H'Last) else H (H'Last - 1 .. H'Last));
+      return (if N < 16 then "0" & H (H'Last)
+              else H (H'Last - 1 .. H'Last));
    end Two;
 
    procedure Scan is
@@ -78,9 +83,11 @@ package body I2C_Commands is
    --  i2c read AA RR [N] / i2c write AA RR BB...
    procedure Registers (Args : Arguments; Reading : Boolean) is
       A : constant Integer :=
-        (if Count (Args) >= 4 then Hex_Value (Keel.CLI.Words.Word (Args, 3)) else -1);
+        (if Count (Args) >= 4 then Hex_Value (Arg (Args, 3))
+         else -1);
       R : constant Integer :=
-        (if Count (Args) >= 4 then Hex_Value (Keel.CLI.Words.Word (Args, 4)) else -1);
+        (if Count (Args) >= 4 then Hex_Value (Arg (Args, 4))
+         else -1);
       Stat : Status;
    begin
       if A not in 16#08# .. 16#77# or else R < 0 then
@@ -90,7 +97,8 @@ package body I2C_Commands is
       if Reading then
          declare
             N : constant Integer :=
-              (if Count (Args) = 5 then Integer'Value (Keel.CLI.Words.Word (Args, 5))
+              (if Count (Args) = 5
+               then Integer'Value (Arg (Args, 5))
                elsif Count (Args) = 4 then 1 else 0);
          begin
             if N not in 1 .. 16 then
@@ -101,13 +109,15 @@ package body I2C_Commands is
                Data : Byte_Array (1 .. N);
                Line : String (1 .. 3 * N);
             begin
-               Bus_Registers.Read (Port, Device_Address (A), Byte (R), Data, Stat);
+               Bus_Registers.Read
+                 (Port, Device_Address (A), Byte (R), Data, Stat);
                if Stat /= Ok then
                   Put_Line ("i2c: " & Lower (Stat'Image));
                   return;
                end if;
                for I in Data'Range loop
-                  Line (3 * I - 2 .. 3 * I) := " " & Two (Natural (Data (I)));
+                  Line (3 * I - 2 .. 3 * I) :=
+                    " " & Two (Natural (Data (I)));
                end loop;
                Put_Line (Two (A) & " " & Two (R) & ":" & Line);
             end;
@@ -123,7 +133,8 @@ package body I2C_Commands is
             end if;
             for I in 1 .. N loop
                declare
-                  V : constant Integer := Hex_Value (Keel.CLI.Words.Word (Args, 4 + I));
+                  V : constant Integer :=
+                    Hex_Value (Arg (Args, 4 + I));
                begin
                   if V < 0 then
                      Show_Usage ("i2c");
@@ -132,7 +143,8 @@ package body I2C_Commands is
                   Data (I) := Byte (V);
                end;
             end loop;
-            Bus_Registers.Write (Port, Device_Address (A), Byte (R), Data, Stat);
+            Bus_Registers.Write
+              (Port, Device_Address (A), Byte (R), Data, Stat);
             Put_Line ("i2c: " & Lower (Stat'Image));
          end;
       end if;
@@ -178,8 +190,8 @@ package body I2C_Commands is
    --  i2c scan | read AA RR [N] | write AA RR BB.. | recover | fault
    --  | stats
    procedure I2C (Args : Arguments) is
-      Sub : constant String := (if Count (Args) >= 2 then Keel.CLI.Words.Word (Args, 2)
-                                else "stats");
+      Sub : constant String :=
+        (if Count (Args) >= 2 then Arg (Args, 2) else "stats");
    begin
       if Sub = "scan" and then Count (Args) = 2 then
          Scan;
@@ -245,7 +257,8 @@ package body I2C_Commands is
                         & " ms)"
                    else ""));
       Put_Line (Status_Of (Station.OLED)
-                & (if State (Station.OLED).Status = Ok then "128x64" else ""));
+                & (if State (Station.OLED).Status = Ok then "128x64"
+                   else ""));
       Put_Line ("cycle " & Image (R.Cycles) & ", "
                 & Image (R.Took_Ms) & " ms");
    end Sensors;
