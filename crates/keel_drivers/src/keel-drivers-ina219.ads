@@ -2,11 +2,12 @@
 --  Keel.Drivers.INA219: the Texas Instruments INA219 current and
 --  power monitor (SBOS448G). It measures the voltage across a shunt
 --  resistor, which gives the current, and the voltage on the bus,
---  in 16-bit registers behind an I2C address. This is the stub
---  Chapter 14's meter needs: the configuration word, the shunt and
---  bus readings, and the current through a known shunt. Chapter 17
---  adds the calibration register, power and the interrupt-driven
---  I2C transport.
+--  in 16-bit registers behind an I2C address. Volume 1, Chapter 14's
+--  meter used the configuration word, the shunt and bus readings,
+--  and the current through a known shunt. Volume 2, Chapter 1 adds
+--  the calibration register, which makes the chip compute current
+--  and power itself, and puts the driver on Keel.Bus.I2C through
+--  Keel.Bus.I2C.Registers' Read_Word and Write_Word.
 generic
    type Bus (<>) is limited private;
    --  Read or write one 16-bit register, most significant byte
@@ -29,6 +30,9 @@ is
    Configuration : constant := 16#00#;
    Shunt_Voltage : constant := 16#01#;
    Bus_Voltage   : constant := 16#02#;
+   Power         : constant := 16#03#;
+   Current       : constant := 16#04#;
+   Calibration   : constant := 16#05#;
 
    --  The configuration register (Figure 19)
    type Bus_Range is (Range_16V, Range_32V);
@@ -81,6 +85,38 @@ is
      (Shunt : Integer; Milliohms : Shunt_Milliohms) return Integer
    is (Shunt * 1_000 / Milliohms)
      with Pre => Shunt in -327_680 .. 327_670;
+
+   --  Calibration (8.5.1). The current register counts in steps of
+   --  Current_LSB, chosen by the application; the calibration value
+   --  is trunc (0.04096 / (Current_LSB * R_shunt)), here with the LSB
+   --  in microamperes and the shunt in milliohms. Bit 0 can't be set
+   --  (8.6.4.1, Figure 27), so the value is even.
+   subtype LSB_Microamps is Positive range 1 .. 1_000;
+   function Calibration_For
+     (LSB : LSB_Microamps; Milliohms : Shunt_Milliohms) return Word
+   is (Integer'Min (40_960_000 / (LSB * Milliohms), 16#FFFE#) / 2 * 2);
+
+   --  The current register is two's complement in steps of the LSB;
+   --  the power register is unsigned in steps of 20 LSBs (Equation 3)
+   function Signed (Raw : Word) return Integer is
+     (if Raw >= 2**15 then Raw - 2**16 else Raw);
+   function Current_From (Raw : Word; LSB : LSB_Microamps) return Integer
+   is (Signed (Raw) * LSB);
+   function Power_From (Raw : Word; LSB : LSB_Microamps) return Natural
+   is (Raw * 20 * LSB);
+
+   procedure Calibrate
+     (B : in out Bus; Value : Word; Stat : out Keel.Status;
+      Address : Natural := Default_Address);
+
+   --  The current in microamperes and the power in microwatts, as
+   --  the chip computed them; 0 until Calibrate is called (8.5)
+   procedure Read_Current
+     (B : in out Bus; LSB : LSB_Microamps; Microamps : out Integer;
+      Stat : out Keel.Status; Address : Natural := Default_Address);
+   procedure Read_Power
+     (B : in out Bus; LSB : LSB_Microamps; Microwatts : out Natural;
+      Stat : out Keel.Status; Address : Natural := Default_Address);
 
    procedure Configure
      (B : in out Bus; C : Config; Stat : out Keel.Status;

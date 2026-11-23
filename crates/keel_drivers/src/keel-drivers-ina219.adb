@@ -34,4 +34,31 @@ is
          Fresh := False;
       end if;
    end Read_Bus;
+
+   procedure Calibrate
+     (B : in out Bus; Value : Word; Stat : out Keel.Status;
+      Address : Natural := Default_Address) is
+   begin
+      Write_Register (B, Address, Calibration, Value, Stat);
+   end Calibrate;
+
+   procedure Read_Current
+     (B : in out Bus; LSB : LSB_Microamps; Microamps : out Integer;
+      Stat : out Keel.Status; Address : Natural := Default_Address)
+   is
+      Raw : Natural;
+   begin
+      Read_Register (B, Address, Current, Raw, Stat);
+      Microamps := (if Raw in Word then Current_From (Raw, LSB) else 0);
+   end Read_Current;
+
+   procedure Read_Power
+     (B : in out Bus; LSB : LSB_Microamps; Microwatts : out Natural;
+      Stat : out Keel.Status; Address : Natural := Default_Address)
+   is
+      Raw : Natural;
+   begin
+      Read_Register (B, Address, Power, Raw, Stat);
+      Microwatts := (if Raw in Word then Power_From (Raw, LSB) else 0);
+   end Read_Power;
 end Keel.Drivers.INA219;

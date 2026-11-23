@@ -1,0 +1,16 @@
+name = "keel_adl_compat"
+description = "Keel buses as Ada Drivers Library HAL ports for community crates"
+version = "0.5.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "hal", "i2c", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+# The HAL release the community sensor crates are built on
+# (bme280 1.0.0 asks for hal ~0.3.0)
+hal = "~0.3.0"
+
+[[pins]]
+keel_core = { path = "../keel_core" }
