@@ -1,10 +1,7 @@
 --  SPDX-License-Identifier: Apache-2.0
---  The telemetry bus's two frames. Every node has a number, 1 to 15,
---  and sends both with standard identifiers and eight data bytes:
---  sensors at 100h + node every two seconds, a heartbeat at 700h +
---  node every second. A lower identifier wins arbitration, so any
---  sensor frame goes before any heartbeat. Numbers in the data are
---  little-endian; a sensor the node lacks is sent as Absent.
+--  The telemetry bus's two frames, standard, eight bytes each, from
+--  nodes 1 to 15: sensors at 100h + node, a heartbeat at 700h +
+--  node. Numbers are little-endian; a missing reading is Absent.
 with Keel.Bus.CAN;  use Keel.Bus.CAN;
 
 package Telemetry is
