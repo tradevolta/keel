@@ -44,7 +44,7 @@ directory with `alr build`, or all of them with `tools/ci-build`.
 | `v2_ch02_telemetry_bus` | Volume 2, 2, "Two-node telemetry bus": Chapter 1's station as CAN node 1 through an MCP2515 and TJA1050 module on SPI0 (GP17 to GP21), sending its readings and a heartbeat at 125 kbit/s; keelsh's commands plus `can` | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
 | `v2_ch02_telemetry_bus_nucleo` | Volume 2, 2, Port it: node 2 on the G474's FDCAN1 (PA11 and PA12) through a 3.3 V transceiver, classic CAN, polled | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
 | `v2_ch03_macro_pad` | Volume 2, 3, "Macro pad + console": one USB device on the micro-USB socket, a CDC-ACM serial port carrying keelsh and a boot keyboard whose four keys (GP2, GP3, GP6, GP7) send shortcuts; keelsh's commands plus `usb` and `macro`. No Debug Probe UART | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
-| `v2_ch03_macro_pad_nucleo` | Volume 2, 3, Port it: the same device on the G474's USB peripheral (PA11 and PA12, CN10 pins 14 and 12, through a USB breakout), the keys on D2, D3, D4 and D7 | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
+| `v2_ch03_macro_pad_nucleo` | Volume 2, 3, Port it: the same device on the G474's USB peripheral (PA11 and PA12, CN10 pins 14 and 12, through a USB breakout), the keys on D2, D4, D7 and D8 | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
 
 `listings/` holds every numbered listing of the book, byte for byte,
 as exported by the manuscript build (`listings/INDEX.csv` maps each
