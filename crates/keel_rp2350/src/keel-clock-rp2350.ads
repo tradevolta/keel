@@ -49,9 +49,21 @@ is
    function ADC_Clock_Running return Boolean;
 
    --  Stop clk_adc and power pll_usb down: 48 MHz that only the
-   --  ADC needs, between readings
+   --  ADC needs, between readings. pll_usb keeps running while
+   --  clk_usb needs it.
    procedure Stop_ADC_Clock
      with Post => not ADC_Clock_Running;
+
+   --  clk_usb at 48 MHz from pll_usb, which the USB controller needs
+   --  (datasheet 12.7.2). The ADC's clock shares the PLL. Timeout:
+   --  no lock; clk_usb stays off.
+   procedure Start_USB_Clock (Setting : PLL_Config; Stat : out Status)
+     with Pre  => Crystal_Running
+                  and then Limits (Setting) = PLL_SYS
+                  and then Reference (Setting) = Crystal
+                  and then Output (Setting) = 48_000_000,
+          Post => USB_Clock_Running = (Stat = Ok);
+   function USB_Clock_Running return Boolean;
 
    --  clk_peri, the UARTs' and SPI's clock (datasheet 8.1, Figure
    --  36): clk_sys, undivided, from now on. Set clk_sys first: a later
@@ -72,6 +84,7 @@ is
    procedure Prepare_Dormant
      with Pre  => Crystal_Running,
           Post => not Crystal_Running and then not ADC_Clock_Running
+                  and then not USB_Clock_Running
                   and then Sys_Frequency = 0;
 
    --  Write DORMANT to ROSC: every clock stops, and this returns once

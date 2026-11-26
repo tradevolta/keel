@@ -15,11 +15,13 @@ package body Keel.Clock.RP2350 is
    Sys : Frequency := 0;
    Running : Boolean := False;
    ADC_Running : Boolean := False;
+   USB_Running : Boolean := False;
    Peri_Running : Boolean := False;
 
    function Sys_Frequency return Frequency is (Sys);
    function Crystal_Running return Boolean is (Running);
    function ADC_Clock_Running return Boolean is (ADC_Running);
+   function USB_Clock_Running return Boolean is (USB_Running);
    function Peri_Frequency return Frequency is
      (if Peri_Running then Sys else 0);
 
@@ -131,14 +133,17 @@ package body Keel.Clock.RP2350 is
    end Run_From_PLL;
 
    --  pll_usb is pll_sys's twin: the same registers and the same
-   --  steps as Run_From_PLL, then clk_adc from it
-   procedure Start_ADC_Clock (Setting : PLL_Config; Stat : out Status)
+   --  steps as Run_From_PLL; clk_adc and clk_usb both run from it
+   procedure Start_PLL_USB (Setting : PLL_Config; Stat : out Status)
    is
       package USB renames RP2350_SVD.PLL_USB;
       Locked : Boolean := False;
    begin
-      CLOCKS_Periph.CLK_ADC_CTRL := (others => <>);
-      ADC_Running := False;
+      --  Already running for the other clock: the same 48 MHz
+      if ADC_Running or else USB_Running then
+         Stat := Ok;
+         return;
+      end if;
       Reset_Bits.Set
         (RESETS_Periph.RESET,
          (Reset_Bits.No_Bits with delta PLL_USB => True));
@@ -173,7 +178,18 @@ package body Keel.Clock.RP2350 is
       USB.PLL_USB_Periph.PWR :=
         (PD => False, VCOPD => False, POSTDIVPD => False,
          others => <>);
+      Stat := Ok;
+   end Start_PLL_USB;
 
+   procedure Start_ADC_Clock (Setting : PLL_Config; Stat : out Status)
+   is
+   begin
+      CLOCKS_Periph.CLK_ADC_CTRL := (others => <>);
+      ADC_Running := False;
+      Start_PLL_USB (Setting, Stat);
+      if Stat /= Ok then
+         return;
+      end if;
       --  clk_adc has no glitchless mux: pick the source while it is
       --  stopped, then enable it
       CLOCKS_Periph.CLK_ADC_CTRL := (AUXSRC => clksrc_pll_usb,
@@ -181,15 +197,34 @@ package body Keel.Clock.RP2350 is
       CLOCKS_Periph.CLK_ADC_CTRL := (AUXSRC => clksrc_pll_usb,
                                      ENABLE => True, others => <>);
       ADC_Running := True;
-      Stat := Ok;
    end Start_ADC_Clock;
+
+   procedure Start_USB_Clock (Setting : PLL_Config; Stat : out Status)
+   is
+   begin
+      CLOCKS_Periph.CLK_USB_CTRL := (others => <>);
+      USB_Running := False;
+      Start_PLL_USB (Setting, Stat);
+      if Stat /= Ok then
+         return;
+      end if;
+      --  The same as clk_adc: no glitchless mux
+      CLOCKS_Periph.CLK_USB_CTRL := (AUXSRC => clksrc_pll_usb,
+                                     others => <>);
+      CLOCKS_Periph.CLK_USB_CTRL := (AUXSRC => clksrc_pll_usb,
+                                     ENABLE => True, others => <>);
+      USB_Running := True;
+   end Start_USB_Clock;
 
    procedure Stop_ADC_Clock is
    begin
       CLOCKS_Periph.CLK_ADC_CTRL := (others => <>);
-      --  The reset value: every part of the PLL powered down
-      RP2350_SVD.PLL_USB.PLL_USB_Periph.PWR := (others => <>);
       ADC_Running := False;
+      --  The reset value: every part of the PLL powered down, unless
+      --  clk_usb still needs it
+      if not USB_Running then
+         RP2350_SVD.PLL_USB.PLL_USB_Periph.PWR := (others => <>);
+      end if;
    end Stop_ADC_Clock;
 
    procedure Start_Peri_Clock is
@@ -238,6 +273,7 @@ package body Keel.Clock.RP2350 is
       CLOCKS_Periph.CLK_PERI_CTRL := (AUXSRC => clk_sys, ENABLE => True,
                                       others => <>);
       CLOCKS_Periph.CLK_USB_CTRL := (others => <>);
+      USB_Running := False;
       CLOCKS_Periph.CLK_HSTX_CTRL := (others => <>);
       Stop_ADC_Clock;
       PLL_SYS_Periph.PWR := (others => <>);
