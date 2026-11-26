@@ -15,3 +15,7 @@ docs/vendor/
 
 # The DMA host test's simulated capture (tests/dma_host)
 capture-sim.txt
+
+# The USB host test's usbmon capture and decodes (tests/usb_host),
+# written where the test runs: the repo root under tools/ci-build
+capture/
