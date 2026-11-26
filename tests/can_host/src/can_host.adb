@@ -5,6 +5,8 @@
 --  against a model of the chip, alone, in loopback and on a bus
 --  with a second one: the counters climbing, error passive, bus-off
 --  and back.
+with Ada.Command_Line;
+with Ada.Directories;
 with Ada.Text_IO;              use Ada.Text_IO;
 with Ada.Streams.Stream_IO;
 with Ada.Strings.Fixed;
@@ -308,7 +310,12 @@ procedure CAN_Host is
 
    procedure Sigrok is
       use Ada.Strings.Fixed;
-      Dir     : constant String := "sigrok";
+      --  Beside bin/, wherever the test is run from
+      Dir     : constant String :=
+        Ada.Directories.Containing_Directory
+          (Ada.Directories.Containing_Directory
+             (GNAT.OS_Lib.Normalize_Pathname (Ada.Command_Line.Command_Name)))
+        & "/sigrok";
       Capture : constant String := Dir & "/frames.bin";
       Report  : constant String := Dir & "/decoded.txt";
       Cli     : GNAT.OS_Lib.String_Access :=
