@@ -1,0 +1,31 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Proves the SPARK parts of Vol 2 Chapter 2 together: Keel.Bus.CAN
+--  (arbitration, the bit-timing solver), the fault-confinement
+--  model, the frame's bits, the FDCAN's message RAM elements, and
+--  the MCP2515 driver over a stub SPI device. The FDCAN driver isn't
+--  SPARK and isn't here.
+project CAN_Proof is
+   for Source_Dirs use
+     ("src/", "../../crates/keel_core/src/",
+      "../../crates/keel_drivers/src/");
+   for Source_Files use
+     ("keel.ads", "keel-bus.ads", "keel-bus-can.ads",
+      "keel-bus-can.adb", "keel-bus-can-confinement.ads",
+      "keel-bus-can-confinement.adb", "keel-bus-can-bits.ads",
+      "keel-bus-can-bits.adb", "keel-bus-can-elements.ads",
+      "keel-bus-can-elements.adb", "keel-bus-spi.ads",
+      "keel-bus-spi.adb", "keel-dma.ads", "keel-dma.adb", "keel-time.ads",
+      "keel-drivers.ads", "keel-drivers-mcp2515.ads",
+      "keel-drivers-mcp2515.adb", "stub_spi.ads", "stub_spi.adb",
+      "proved.ads", "proved.adb");
+   for Object_Dir use "obj/";
+   for Create_Missing_Dirs use "True";
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022");
+   end Compiler;
+   package Prove is
+      for Proof_Switches ("Ada") use
+        ("--level=2", "--checks-as-errors=on",
+         "-A=info-unrolling-inlining");
+   end Prove;
+end CAN_Proof;
