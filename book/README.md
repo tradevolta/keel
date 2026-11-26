@@ -41,6 +41,10 @@ directory with `alr build`, or all of them with `tools/ci-build`.
 | `v2_ch01_weather_station` | Volume 2, 1, "Desk weather station v1": a BME280, an SHT40 and a VEML7700 on one STEMMA QT chain on I2C0 (GP4 and GP5) at 400 kHz, read every 2 s without blocking the shell, the readings on a 128×64 SSD1306 OLED; keelsh's commands plus `sensors` and `i2c` (`scan`, `read`, `write`, `recover`, `fault`, `stats`) | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
 | `v2_ch01_i2c_target` | Volume 2, 1, the second Pico 2 W as an I2C target at 0x30 on GP4 and GP5: a 256-byte register file with its uptime at 0x10 to 0x13; keelsh's commands plus `target` | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
 | `v2_ch01_weather_station_nucleo` | Volume 2, 1, Port it: the same station on I2C1 through the Arduino header (D14 and D15), polled | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
+| `v2_ch02_telemetry_bus` | Volume 2, 2, "Two-node telemetry bus": Chapter 1's station as CAN node 1 through an MCP2515 and TJA1050 module on SPI0 (GP17 to GP21), sending its readings and a heartbeat at 125 kbit/s; keelsh's commands plus `can` | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
+| `v2_ch02_telemetry_bus_nucleo` | Volume 2, 2, Port it: node 2 on the G474's FDCAN1 (PA11 and PA12) through a 3.3 V transceiver, classic CAN, polled | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
+| `v2_ch03_macro_pad` | Volume 2, 3, "Macro pad + console": one USB device on the micro-USB socket, a CDC-ACM serial port carrying keelsh and a boot keyboard whose four keys (GP2, GP3, GP6, GP7) send shortcuts; keelsh's commands plus `usb` and `macro`. No Debug Probe UART | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
+| `v2_ch03_macro_pad_nucleo` | Volume 2, 3, Port it: the same device on the G474's USB peripheral (PA11 and PA12, CN10 pins 14 and 12, through a USB breakout), the keys on D2, D3, D4 and D7 | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
 
 `listings/` holds every numbered listing of the book, byte for byte,
 as exported by the manuscript build (`listings/INDEX.csv` maps each
