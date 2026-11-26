@@ -1,6 +1,6 @@
 --  SPDX-License-Identifier: Apache-2.0
 --  Keel.Bus.CAN.Bits: a frame as bits on the bus, as a controller
---  sends it (CAN 2.0, Part B, 3.2.1 and 5): the fields in order, the
+--  sends it (CAN 2.0, Part B, 3.2.1 and 6): the fields in order, the
 --  CRC from the specification's shift register, and the stuff bits.
 --  No controller needs this; it shows what crosses the wire, and
 --  the host tests check it against a logic analyzer's decoder.
@@ -37,7 +37,7 @@ is
 
    --  The stuffing: after five equal bits in a row the sender adds
    --  the opposite bit, which counts towards the next five (Part B,
-   --  5). Last is the stuffed length; at most a stuff bit for each
+   --  6). Last is the stuffed length; at most a stuff bit for each
    --  four bits after the first.
    procedure Stuff
      (Raw : Bit_Array; B : out Frame_Bits; Last : out Natural)
