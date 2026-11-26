@@ -129,11 +129,6 @@ is
             Interfaces_In'Result <= Upto + 1 - L'First,
           Subprogram_Variant => (Decreases => Upto);
 
-   --  A configuration the host can read: one Configuration item,
-   --  first; each interface followed by as many endpoints as it
-   --  says; no endpoint 0 and no address twice
-   function Well_Formed (L : Item_List) return Boolean;
-
    --  The configuration descriptor and everything after it, in
    --  order. Into (Into'First .. Last) is the result.
    procedure Encode
@@ -151,6 +146,11 @@ is
                            = Word (Total_Length (L))
                   and then Natural (Into (4))
                            = Interfaces_In (L, L'Last);
+
+   --  A configuration the host can read: one Configuration item,
+   --  first; each interface followed by as many endpoints as it
+   --  says; no endpoint 0 and no address twice
+   function Well_Formed (L : Item_List) return Boolean;
 
    --  String descriptors (9.6.7). Index 0 lists the languages: Keel
    --  offers one, US English, 0409h. The device's strings are one
