@@ -124,9 +124,9 @@ package body Board is
      (Keel.Bus.UART.Polled);
    function Console_Counts return Keel.Bus.UART.Counts is
      ((Received => Pad_USB.Console.Statistics.Received,
-       Sent     => Pad_USB.Console.Statistics.Sent,
-       Dropped  => Pad_USB.Console.Statistics.Dropped,
-       others   => 0));
+       Sent => Pad_USB.Console.Statistics.Sent,
+       Dropped => Pad_USB.Console.Statistics.Dropped,
+       others => 0));
    function Console_Baud return Natural is
      (Natural (Unsigned_32'Min (Pad_USB.Console.Coding.Rate,
                                 Unsigned_32 (Natural'Last))));

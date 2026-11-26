@@ -127,14 +127,14 @@ package body Keel.USB.RP2350 is
                              others => <>);
       --  A device, out of isolation: PHY_ISO resets to 1 on RP2350
       USB_Periph.MAIN_CTRL := (CONTROLLER_EN => True,
-                               HOST_NDEVICE  => False,
-                               PHY_ISO       => False,
-                               others        => <>);
+                               HOST_NDEVICE => False,
+                               PHY_ISO => False,
+                               others => <>);
       --  BUFF_STATUS for every EP0 buffer; a device's D+ and D- need
       --  no pull-downs, and the pull-up waits for Connect
       USB_Periph.SIE_CTRL := (EP0_INT_1BUF => True,
-                              PULLDOWN_EN  => False,
-                              others       => <>);
+                              PULLDOWN_EN => False,
+                              others => <>);
       Next_PID_1 := [others => [others => False]];
       Armed := [others => [others => False]];
       Pending := [others => [others => False]];
