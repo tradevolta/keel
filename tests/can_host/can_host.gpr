@@ -7,7 +7,13 @@ with "keel_core.gpr";
 with "keel_drivers.gpr";
 
 project CAN_Host is
-   for Source_Dirs use ("src/", "config/");
+   --  The telemetry bus's frames, from the book's project; the rest
+   --  of that directory needs a board
+   for Source_Dirs use
+     ("src/", "config/", "../../book/v2_ch02_telemetry_bus/src/common/");
+   for Excluded_Source_Files use
+     ("can_commands.ads", "can_commands.adb", "can_port.ads",
+      "node.ads", "node.adb", "telemetry_bus.adb");
    for Object_Dir use "obj/" & CAN_Host_Config.Build_Profile;
    for Create_Missing_Dirs use "True";
    for Exec_Dir use "bin";

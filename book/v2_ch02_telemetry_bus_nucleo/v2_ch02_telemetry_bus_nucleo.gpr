@@ -1,0 +1,43 @@
+--  SPDX-License-Identifier: Apache-2.0
+with "config/v2_ch02_telemetry_bus_nucleo_config.gpr";
+with "runtime_build.gpr";
+with "keel_core.gpr";
+with "keel_cli.gpr";
+with "keel_drivers.gpr";
+with "keel_log.gpr";
+with "keel_stm32g4.gpr";
+with "keel_stm32g4_svd.gpr";
+with "keel_ui.gpr";
+
+project V2_Ch02_Telemetry_Bus_Nucleo is
+   for Target use Runtime_Build'Target;
+   for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+
+   --  The Pico project's node, frames, commands and main loop, with
+   --  Chapter 1's NUCLEO station; src/ FDCAN1
+   for Source_Dirs use
+     ("../ch15_keelsh/src/common/",
+      "../ch16_pocket_dashboard_nucleo/src/",
+      "../v2_ch01_weather_station/src/common/",
+      "../v2_ch01_weather_station_nucleo/src/",
+      "../v2_ch02_telemetry_bus/src/common/", "src/", "config/");
+   for Excluded_Source_Files use
+     ("keelsh.adb", "display.adb", "weather_station.adb");
+   for Object_Dir use
+     "obj/" & V2_Ch02_Telemetry_Bus_Nucleo_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("telemetry_bus.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        V2_Ch02_Telemetry_Bus_Nucleo_Config.Ada_Compiler_Switches &
+        ("-gnat2022", "-ffunction-sections", "-fdata-sections");
+      for Local_Configuration_Pragmas use "gnat.adc";
+   end Compiler;
+
+   package Linker is
+      for Switches ("Ada") use
+        Keel_STM32G4.Linker_Switches & ("-Wl,--gc-sections");
+   end Linker;
+end V2_Ch02_Telemetry_Bus_Nucleo;

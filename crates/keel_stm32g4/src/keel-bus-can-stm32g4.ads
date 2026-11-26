@@ -32,6 +32,11 @@ package Keel.Bus.CAN.STM32G4 is
           Post => Is_Open (Bus) = (Result = Keel.Ok);
 
    function Is_Open (Bus : Controller) return Boolean;
+
+   --  Off the bus, in initialization (INIT), until the next Open,
+   --  which may choose another rate or mode
+   procedure Close (Bus : in out Controller)
+     with Pre => Is_Open (Bus), Post => not Is_Open (Bus);
    function Timing_Of (Bus : Controller) return Bit_Timing
      with Pre => Is_Open (Bus);
    function Mode_Of (Bus : Controller) return Mode

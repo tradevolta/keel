@@ -17,6 +17,7 @@ with Keel.Bus.CAN.Confinement;
 with Keel.Bus.CAN.Elements;
 with Keel.Drivers.MCP2515;
 with Models;
+with Telemetry;
 
 procedure CAN_Host is
    use type Keel.Status;
@@ -569,6 +570,56 @@ procedure CAN_Host is
       end;
    end Driver;
 
+   --  The telemetry bus's frames: there and back, the absent values,
+   --  what counts as telemetry, and who wins arbitration
+   procedure Frames is
+      use Telemetry;
+      A : constant Sensors :=
+        (Centi_C => 2_134, Centi_RH => 4_567, Pascals => 101_325,
+         From => BME280, Sequence => 5);
+      B : constant Sensors :=
+        (Centi_C => -1_050, From => SHT40, Sequence => 15,
+         others => <>);
+      None_At_All : constant Sensors := (others => <>);
+      H : constant Heartbeat :=
+        (State => Error_Passive, TEC => 128, REC => 3,
+         Uptime_Ms => 123_456_789, Sequence => 200);
+      F : constant Frame := Sensor_Frame (2, A);
+      Line : String (1 .. 24);
+      Hex_Digits : constant String := "0123456789abcdef";
+   begin
+      for I in 0 .. 7 loop
+         Line (3 * I + 1 .. 3 * I + 3) :=
+           " " & Hex_Digits (Natural (F.Data (I)) / 16 + 1)
+           & Hex_Digits (Natural (F.Data (I)) mod 16 + 1);
+      end loop;
+      Put_Line ("  node 2's sensors, 21.34 C, 45.67 %RH, 101325 Pa:");
+      Put_Line ("  102 [8]" & Line);
+      Check ("sensors there and back, as sent",
+             Kind_Of (F) = Sensor_Kind and then Node_Of (F) = 2
+             and then To_Sensors (F) = A);
+      Check ("-10.50 C from an SHT40, no humidity or pressure",
+             To_Sensors (Sensor_Frame (15, B)) = B);
+      Check ("no sensor at all: every field Absent",
+             To_Sensors (Sensor_Frame (1, None_At_All)) = None_At_All);
+      Check ("heartbeat there and back: passive, TEC 128, 34 hours up",
+             Kind_Of (Heartbeat_Frame (1, H)) = Heartbeat_Kind
+             and then To_Heartbeat (Heartbeat_Frame (1, H)) = H);
+      Check ("not telemetry: 100h, 710h, remote, extended, short",
+             Kind_Of ((Id => Std (16#100#), Length => 8, others => <>))
+               = Other_Kind
+             and then Kind_Of ((Id => Std (16#710#), Length => 8,
+                                others => <>)) = Other_Kind
+             and then Kind_Of ((Id => Std (16#102#), Remote => True,
+                                Length => 8, others => <>)) = Other_Kind
+             and then Kind_Of ((Id => Ext (16#102#), Length => 8,
+                                others => <>)) = Other_Kind
+             and then Kind_Of ((Id => Std (16#102#), Length => 7,
+                                others => <>)) = Other_Kind);
+      Check ("node 15's sensors beat node 1's heartbeat",
+             Wins (Sensor_Frame (15, A), Heartbeat_Frame (1, H)));
+   end Frames;
+
    procedure Two_Nodes is
       Stat : Keel.Status;
       S    : Status;
@@ -576,9 +627,7 @@ procedure CAN_Host is
       Got  : Boolean;
       H    : Health;
       Beat : constant Frame :=
-        (Id => Std (16#701#), Length => 7,
-         Data => [0, 0, 0, 16#E8#, 16#03#, 0, 0, others => 0],
-         others => <>);
+        Telemetry.Heartbeat_Frame (1, (Uptime_Ms => 1_000, others => <>));
       Ok_All : Boolean := True;
       TEC_Seen : array (1 .. 40) of Natural := [others => 0];
    begin
@@ -670,6 +719,7 @@ begin
    FDCAN_Elements;
    Confinement_Rules;
    Driver;
+   Frames;
    Two_Nodes;
    if Failures = 0 then
       Put_Line ("can_host: all passed");

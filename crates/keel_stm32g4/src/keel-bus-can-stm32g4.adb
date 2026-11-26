@@ -39,6 +39,7 @@ package body Keel.Bus.CAN.STM32G4 is
      with Volatile, Import, Address => System'To_Address (16#4000_64CC#);
 
    Opened   : Boolean    := False;
+   Held     : Boolean    := False;   --  PA11 and PA12 reserved
    Timing   : Bit_Timing := (others => <>);
    Running  : Mode       := Normal;
    Last_LEC : Protocol_Error := None;
@@ -100,6 +101,16 @@ package body Keel.Bus.CAN.STM32G4 is
    function Init_Set is new Within (In_Init);
    function Init_Cleared is new Within (Out_Of_Init);
 
+   procedure Close (Bus : in out Controller) is
+      pragma Unreferenced (Bus);
+   begin
+      R.FDCAN_CCCR.INIT := B_0x1;
+      if Init_Set (10) then
+         null;
+      end if;
+      Opened := False;
+   end Close;
+
    ----------
    -- Open --
    ----------
@@ -142,12 +153,16 @@ package body Keel.Bus.CAN.STM32G4 is
          null;
       end;
 
-      Reserve (Keel.GPIO.STM32G4.A, RX_Pin, CAN_AF, Result);
-      if Result = Keel.Ok then
-         Reserve (Keel.GPIO.STM32G4.A, TX_Pin, CAN_AF, Result);
-      end if;
-      if Result /= Keel.Ok then
-         return;
+      --  The pins stay reserved after a Close, for the next Open
+      if not Held then
+         Reserve (Keel.GPIO.STM32G4.A, RX_Pin, CAN_AF, Result);
+         if Result = Keel.Ok then
+            Reserve (Keel.GPIO.STM32G4.A, TX_Pin, CAN_AF, Result);
+         end if;
+         if Result /= Keel.Ok then
+            return;
+         end if;
+         Held := True;
       end if;
 
       --  Software initialization (44.3.4): INIT, read back, then CCE
@@ -168,6 +183,9 @@ package body Keel.Bus.CAN.STM32G4 is
 
       --  Bus monitoring is Listen_Only; LBCK with MON the internal
       --  loop-back, LBCK alone the external one (44.3.4)
+      R.FDCAN_TEST.LBCK := B_0x0;
+      R.FDCAN_CCCR.TEST := B_0x0;
+      R.FDCAN_CCCR.MON := B_0x0;
       case Run is
          when Normal =>
             null;
