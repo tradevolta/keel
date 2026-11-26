@@ -17,18 +17,14 @@ is
    function State (C : Counters) return Error_State is
      (State_Of (C.TEC, C.REC));
 
-   --  What can happen to a node, and the rules they come under.
-   --  Sent: a frame went and was acknowledged (rule 7).
-   --  Received: a frame came in whole and was acknowledged (rule 8).
-   --  Transmit_Error: an error while sending, so an error flag
-   --    (rule 3).
-   --  Unacknowledged: an ACK error while sending, and no dominant
-   --    bit during the error flag: nobody else is on the bus (rule
-   --    3 with exception 1).
-   --  Receive_Error: an error while receiving (rule 1).
-   --  Dominant_After_Flag: a dominant bit first after the node's own
-   --    error flag while receiving (rule 2).
-   --  Recovered: 128 times 11 recessive bits while bus off (rule 12).
+   --  What can happen to a node, and the rule each comes under:
+   --  Sent (rule 7) and Received (rule 8), a frame went or came in
+   --  whole; Transmit_Error (rule 3), an error flag while sending;
+   --  Unacknowledged, an ACK error while sending and no dominant bit
+   --  in the flag, so nobody else is on the bus (rule 3, exception
+   --  1); Receive_Error (rule 1); Dominant_After_Flag (rule 2), a
+   --  dominant bit first after its own flag while receiving; and
+   --  Recovered (rule 12), 128 times 11 recessive bits, bus off.
    type Event is
      (Sent, Received, Transmit_Error, Unacknowledged, Receive_Error,
       Dominant_After_Flag, Recovered);

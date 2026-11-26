@@ -645,8 +645,7 @@ procedure CAN_Host is
       Chip.Start (Chips (2), D2, 16_000_000, 125_000, Normal, Stat);
       Check ("two nodes: 8 MHz and 16 MHz crystals, 125k both",
              Stat = Keel.Ok);
-      Check ("CNF1 differs, BRP 1 at 8 MHz and 3 at 16 MHz; the rate"
-             & " is the same", Models.Register (1, 16#2A#) = 16#41#
+      Check ("CNF1 differs, BRP 1 and BRP 3; the rate is the same", Models.Register (1, 16#2A#) = 16#41#
              and then Models.Register (2, 16#2A#) = 16#43#
              and then Models.Bit_Rate_Of (1) = 125_000
              and then Models.Bit_Rate_Of (2) = 125_000);

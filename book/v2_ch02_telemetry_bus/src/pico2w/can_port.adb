@@ -98,7 +98,7 @@ package body Can_Port is
    end Check;
 
    --  The MCP2515 leaves bus-off by itself, after 128 runs of 11
-   --  recessive bits (datasheet 6.6)
+   --  recessive bits (datasheet 6.7)
    procedure Restart (C : in out Handle) is
       pragma Unreferenced (C);
    begin

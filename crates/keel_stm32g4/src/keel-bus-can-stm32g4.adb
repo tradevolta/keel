@@ -101,13 +101,12 @@ package body Keel.Bus.CAN.STM32G4 is
    function Init_Set is new Within (In_Init);
    function Init_Cleared is new Within (Out_Of_Init);
 
+   --  INIT takes effect within a few bits; Open sets it again and
+   --  waits for it, so Close need not
    procedure Close (Bus : in out Controller) is
       pragma Unreferenced (Bus);
    begin
       R.FDCAN_CCCR.INIT := B_0x1;
-      if Init_Set (10) then
-         null;
-      end if;
       Opened := False;
    end Close;
 
