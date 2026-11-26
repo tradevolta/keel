@@ -1,0 +1,15 @@
+name = "usb_host"
+description = "Host test: USB enumeration, CDC-ACM and HID against a host model"
+version = "0.5.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["usb_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_core = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
