@@ -1,0 +1,29 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Proves the SPARK parts of Vol 2 Chapter 3 together: Keel.USB
+--  (the setup packet), Keel.USB.Descriptors (the configuration's
+--  lengths and counts), Keel.USB.Device (the standard requests and
+--  the packets of a data stage), the CDC-ACM line coding and the
+--  HID keyboard's reports. The stack and the controllers aren't
+--  SPARK and aren't here.
+project USB_Proof is
+   for Source_Dirs use ("src/", "../../crates/keel_core/src/");
+   for Source_Files use
+     ("keel.ads", "keel-usb.ads", "keel-usb.adb",
+      "keel-usb-descriptors.ads", "keel-usb-descriptors.adb",
+      "keel-usb-device.ads", "keel-usb-device.adb",
+      "keel-usb-device-cdc_acm.ads", "keel-usb-device-cdc_acm.adb",
+      "keel-usb-device-hid.ads", "keel-usb-device-hid.adb",
+      "keel-usb-endpoint_registers.ads",
+      "keel-usb-endpoint_registers.adb",
+      "proved.ads", "proved.adb");
+   for Object_Dir use "obj/";
+   for Create_Missing_Dirs use "True";
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022");
+   end Compiler;
+   package Prove is
+      for Proof_Switches ("Ada") use
+        ("--level=2", "--checks-as-errors=on",
+         "-A=info-unrolling-inlining");
+   end Prove;
+end USB_Proof;
