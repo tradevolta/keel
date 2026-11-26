@@ -1,0 +1,21 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  can_host: Vol 2 Chapter 2's tests on the host, the MCP2515 driver
+--  against a model of the chip, and the frame's bits against
+--  sigrok's CAN decoder when sigrok-cli is installed.
+with "config/can_host_config.gpr";
+with "keel_core.gpr";
+with "keel_drivers.gpr";
+
+project CAN_Host is
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & CAN_Host_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("can_host.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        CAN_Host_Config.Ada_Compiler_Switches
+        & ("-gnat2022", "-gnata");
+   end Compiler;
+end CAN_Host;
