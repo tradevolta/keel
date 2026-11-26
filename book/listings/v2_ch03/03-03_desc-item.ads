@@ -1,0 +1,44 @@
+type Item (Kind : Item_Kind := Endpoint_Item) is record
+   case Kind is
+      when Configuration =>
+         Value         : Byte      := 1;
+         Config_Name   : Byte      := 0;
+         Self_Powered  : Boolean   := False;
+         Remote_Wakeup : Boolean   := False;
+         Max_Power     : Milliamps := 100;
+      when Association =>
+         First_Interface : Byte := 0;
+         Interface_Count : Byte := 1;
+         Function_Class  : Byte := 0;
+         Function_Sub    : Byte := 0;
+         Function_Proto  : Byte := 0;
+         Function_Name   : Byte := 0;
+      when Interface_Item =>
+         Number    : Byte := 0;
+         Alternate : Byte := 0;
+         Endpoints : Byte := 0;
+         Class     : Byte := 0;
+         Subclass  : Byte := 0;
+         Protocol  : Byte := 0;
+         Name      : Byte := 0;
+      when Endpoint_Item =>
+         Address  : Endpoint      := (0, Data_Out);
+         Transfer : Transfer_Type := Bulk;
+         Size     : Packet_Length := Max_Packet;
+         Interval : Byte          := 0;
+      when CDC_Header =>
+         CDC_Version : BCD := 16#0120#;
+      when CDC_Call_Management =>
+         Call_Capabilities : Byte := 0;
+         Data_Interface    : Byte := 1;
+      when CDC_Abstract_Control =>
+         ACM_Capabilities : Byte := 16#02#;
+      when CDC_Union =>
+         Control_Interface : Byte := 0;
+         Subordinate       : Byte := 1;
+      when HID_Descriptor =>
+         HID_Version   : BCD  := 16#0111#;
+         Country       : Byte := 0;
+         Report_Length : Word := 0;
+   end case;
+end record;
