@@ -12,7 +12,8 @@ package Can_Port is
 
    --  Start the controller at Rate, in Run mode; again after Close
    --  for another rate or mode
-   procedure Open (Rate : Bit_Rate; Run : Mode; Result : out Keel.Status);
+   procedure Open
+     (Rate : Bit_Rate; Run : Mode; Result : out Keel.Status);
    procedure Close
      with Pre => Is_Open, Post => not Is_Open;
    function Is_Open return Boolean;
@@ -32,7 +33,8 @@ package Can_Port is
 
    procedure Send (C : in out Handle; F : Frame; Stat : out Status)
      with Pre => Is_Open and then Sendable (F.Id);
-   procedure Receive (C : in out Handle; F : out Frame; Got : out Boolean)
+   procedure Receive
+     (C : in out Handle; F : out Frame; Got : out Boolean)
      with Pre => Is_Open;
    procedure Check (C : in out Handle; H : out Health)
      with Pre => Is_Open;

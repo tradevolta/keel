@@ -13,8 +13,8 @@ package body Can_Port is
    Bus     : Controller (FDCAN1);
    At_Rate : Bit_Rate := 125_000;
 
-   procedure Open (Rate : Bit_Rate; Run : Mode; Result : out Keel.Status)
-   is
+   procedure Open
+     (Rate : Bit_Rate; Run : Mode; Result : out Keel.Status) is
    begin
       Keel.Bus.CAN.STM32G4.Open (Bus, Rate, Run, Result);
       At_Rate := Rate;

@@ -46,8 +46,8 @@ package body Can_Port is
       Wired := Result = Keel.Ok;
    end Wire;
 
-   procedure Open (Rate : Bit_Rate; Run : Mode; Result : out Keel.Status)
-   is
+   procedure Open
+     (Rate : Bit_Rate; Run : Mode; Result : out Keel.Status) is
    begin
       if not Wired then
          Wire (Result);
