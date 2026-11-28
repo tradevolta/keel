@@ -239,7 +239,7 @@ package body Keel.Audio.STM32G4 is
       return S (S'First + 1 .. S'Last);
    end Image;
 
-   --  kHz to three places: "3.061"
+   --  MHz to three places: "3.061"
    function MHz (Hz : Natural) return String is
       K : constant Natural := (Hz + 500) / 1_000;
       F : constant String := Image (1_000 + K mod 1_000);

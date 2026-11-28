@@ -12,10 +12,10 @@ package body Meter is
    use Dashboard;
 
    Window_Samples : constant := 6_000;  --  125 ms at 48 kHz
-   Settle_Windows : constant := 4;      --  half a second
-   Hold_Windows : constant := 2;      --  deaf after a chime
+   Settle_Windows : constant := 4;  --  half a second
+   Hold_Windows : constant := 2;  --  deaf after a chime
    Second_After : constant := 7_200;  --  C6 150 ms after E6
-   Full_Scale_SPL : constant := 12_000; --  0 dBFS is 120 dB SPL
+   Full_Scale_SPL : constant := 12_000;  --  0 dBFS is 120 dB SPL
    No_Signal : constant := -12_000;
 
    Decimator : CIC.Filter;
@@ -25,10 +25,10 @@ package body Meter is
    Cal : Integer := 0;
    Last_dBFS : Integer := Centi_dBFS'First;
    Counted : Natural := 0;
-   Deaf : Natural := 0;       --  windows still to ignore
+   Deaf : Natural := 0;  --  windows still to ignore
 
-   High, Low : Voice;              --  E6 and C6
-   Low_In : Natural := 0;       --  samples until C6 starts
+   High, Low : Voice;  --  E6 and C6
+   Low_In : Natural := 0;  --  samples until C6 starts
 
    Work_Last, Work_Max : Natural := 0;
 
