@@ -1,5 +1,5 @@
 name = "audio_host"
-description = "Host test: Keel.Audio's PIO programs, CIC, A-weighting and level"
+description = "Host test: Keel.Audio's PIO programs, filters, level and screen"
 version = "0.5.0-dev"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
@@ -10,6 +10,8 @@ executables = ["audio_host"]
 [[depends-on]]
 gnat_native = "=16.1.0"
 keel_core = "*"
+keel_ui = "*"
 
 [[pins]]
 keel_core = { path = "../../crates/keel_core" }
+keel_ui = { path = "../../crates/keel_ui" }

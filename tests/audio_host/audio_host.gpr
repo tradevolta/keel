@@ -2,7 +2,8 @@
 with "config/audio_host_config.gpr";
 
 project Audio_Host is
-   for Source_Dirs use ("src/", "config/");
+   for Source_Dirs use
+     ("src/", "config/", "../../book/v2_ch04_sound_meter/src/scene/");
    for Object_Dir use "obj/" & Audio_Host_Config.Build_Profile;
    for Create_Missing_Dirs use "True";
    for Exec_Dir use "bin";

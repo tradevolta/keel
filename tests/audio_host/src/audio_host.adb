@@ -6,9 +6,17 @@
 --  microphone's timing; the CIC filter against the direct FIR it
 --  stands for; a 1 kHz tone from a sigma-delta modulator measured in
 --  dBFS; A-weighting against IEC 61672-1's formula; the decibel
---  table; the ping-pong cursor; and the chime.
+--  table; the ping-pong cursor; the chime; and the meter's screen,
+--  drawn whole and in strips. With "--svg FILE" it also writes the
+--  screen, in gray, as an SVG for the book.
 with Ada.Text_IO;      use Ada.Text_IO;
-with Ada.Command_Line;
+with Ada.Command_Line;  use Ada.Command_Line;
+with Interfaces;        use Interfaces;
+with Dashboard;         use Dashboard;
+with Dashboard.Painter;
+with Keel.DMA.Buffers;
+with Keel.UI;           use Keel.UI;
+with Keel.UI.Canvas;
 with Ada.Numerics;     use Ada.Numerics;
 with Ada.Numerics.Long_Elementary_Functions;
 use Ada.Numerics.Long_Elementary_Functions;
@@ -93,6 +101,14 @@ procedure Audio_Host is
    PDM_Words : constant Instruction_Array := [16#A042#, 16#5001#];
 
    Sys_Clock : constant := 150_000_000;
+
+   package Frame_Pixels is new Keel.DMA.Buffers (Color, 240 * 240);
+   package Frames is new Keel.UI.Canvas (240, Frame_Pixels);
+   package Paint_Frame is new Dashboard.Painter (Frames);
+   package Strip_Pixels is new Keel.DMA.Buffers (Color, 240 * 24);
+   package Strips is new Keel.UI.Canvas (240, Strip_Pixels);
+   package Paint_Strip is new Dashboard.Painter (Strips);
+   Frame : Frames.Canvas;
 
    ------------------------------------------------------------------
    procedure Test_Words is
@@ -692,6 +708,115 @@ procedure Audio_Host is
              and then Right_Of (16#8000_7FFF#) = Sample_16'Last);
    end Test_Chime;
 
+   ------------------------------------------------------------------
+   --  The screen, with sample readings: a room at about 63 dBA, six
+   --  seconds of levels from 52 to 78, the alarm at 80
+   procedure Test_Screen is
+      R     : Readings;
+      Strip : Strips.Canvas;
+      Same_Strips : Boolean := True;
+   begin
+      R.Threshold := 8_000;
+      for K in 1 .. History_Length loop
+         Record_Level
+           (R, 6_300 + (K * 37 mod 23 - 11) * 70
+               + (if K in 30 .. 33 then 1_400 else 0));
+      end loop;
+      Record_Level (R, 6_342);
+      R.Needle := Dial_Of (6_342);
+      R.Max := 7_815;
+      R.State := Listening;
+      Check ("Dial_Of: 30 dB at the left, 110 at the right, held",
+             Dial_Of (3_000) = 0 and then Dial_Of (11_000) = 1_000
+             and then Dial_Of (7_000) = 500 and then Dial_Of (0) = 0
+             and then Dial_Of (20_000) = 1_000);
+      Check ("dB_Image: one place, rounded",
+             dB_Image (6_342) = "63.4" and then dB_Image (6_345) = "63.5"
+             and then dB_Image (-150) = "-1.5" and then dB_Image (4) = "0.0");
+      Paint_Frame.Paint (Frame, R);
+      for K in 0 .. 9 loop
+         Strips.Move_To (Strip, 0, K * 24);
+         Paint_Strip.Paint (Strip, R);
+         for Y in 0 .. 23 loop
+            for X in 0 .. 239 loop
+               if Strip_Pixels.Get (Strip.Store, Y * 240 + X)
+                 /= Frame_Pixels.Get (Frame.Store, (K * 24 + Y) * 240 + X)
+               then
+                  Same_Strips := False;
+               end if;
+            end loop;
+         end loop;
+      end loop;
+      Check ("the screen in ten strips = the whole frame", Same_Strips);
+   end Test_Screen;
+
+   --  Each pixel as gray, (R*299 + G*587 + B*114) / 1000; runs of
+   --  one gray in a row are one rectangle
+   procedure Write_SVG (Name : String) is
+      F : File_Type;
+
+      function Gray (C : Unsigned_16) return Natural is
+         R : constant Natural :=
+           Natural (Shift_Right (C, 11)) * 255 / 31;
+         G : constant Natural :=
+           Natural (Shift_Right (C, 5) and 63) * 255 / 63;
+         B : constant Natural := Natural (C and 31) * 255 / 31;
+      begin
+         return (R * 299 + G * 587 + B * 114) / 1_000;
+      end Gray;
+
+      function At_XY (X, Y : Natural) return Natural is
+        (Gray (Unsigned_16 (Frame_Pixels.Get (Frame.Store, Y * 240 + X))));
+
+      function Two (N : Natural) return String is
+         D : constant String := "0123456789abcdef";
+      begin
+         return [D (N / 16 + 1), D (N mod 16 + 1)];
+      end Two;
+
+      function Num (N : Natural) return String is
+         S : constant String := Natural'Image (N);
+      begin
+         return S (S'First + 1 .. S'Last);
+      end Num;
+   begin
+      Create (F, Out_File, Name);
+      Put_Line (F, "<?xml version=""1.0"" encoding=""UTF-8""?>");
+      Put_Line (F, "<svg xmlns=""http://www.w3.org/2000/svg"" "
+                & "viewBox=""0 0 240 240"" width=""480"" height=""480"""
+                & " shape-rendering=""crispEdges"" role=""img"""
+                & " aria-labelledby=""t d"">");
+      Put_Line (F, "<title id=""t"">The sound-level meter's screen, "
+                & "as Dashboard.Painter draws it, in gray</title>");
+      Put_Line (F, "<desc id=""d"">The 240 by 240 pixels audio_host "
+                & "drew from its sample readings: the dial at 63.4 "
+                & "dBA, listening, a maximum of 78.2, the alarm at "
+                & "80.0 and six seconds of history.</desc>");
+      for Y in 0 .. 239 loop
+         declare
+            X : Natural := 0;
+         begin
+            while X < 240 loop
+               declare
+                  V   : constant Natural := At_XY (X, Y);
+                  Run : Natural := 1;
+               begin
+                  while X + Run < 240 and then At_XY (X + Run, Y) = V loop
+                     Run := Run + 1;
+                  end loop;
+                  Put_Line (F, "<rect x=""" & Num (X) & """ y="""
+                            & Num (Y) & """ width=""" & Num (Run)
+                            & """ height=""1"" fill=""#" & Two (V)
+                            & Two (V) & Two (V) & """/>");
+                  X := X + Run;
+               end;
+            end loop;
+         end;
+      end loop;
+      Put_Line (F, "</svg>");
+      Close (F);
+   end Write_SVG;
+
 begin
    Test_Words;
    Test_I2S;
@@ -702,10 +827,14 @@ begin
    Test_Decibels;
    Test_Ping_Pong;
    Test_Chime;
+   Test_Screen;
+   if Argument_Count = 2 and then Argument (1) = "--svg" then
+      Write_SVG (Argument (2));
+   end if;
    if Failures = 0 then
       Put_Line ("all passed");
    else
       Put_Line (Failures'Image & " failed");
-      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+      Set_Exit_Status (Failure);
    end if;
 end Audio_Host;

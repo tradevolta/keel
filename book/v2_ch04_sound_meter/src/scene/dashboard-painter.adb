@@ -5,29 +5,29 @@ with Keel.UI.Canvas.Widgets;
 package body Dashboard.Painter is
    package W is new Screen.Widgets;
 
-   --  Top to bottom: the dial, the level under it, the weighting
-   --  and the state; the maximum, the alarm and six seconds of
-   --  history along the bottom
-   Title_Box : constant Rect := (X => 0, Y => 6, Width => 240,
+   --  Top to bottom: the dial, and under its pivot the level, the
+   --  weighting and the state; the maximum, the alarm and six
+   --  seconds of history along the bottom
+   Title_Box : constant Rect := (X => 0, Y => 4, Width => 240,
                                  Height => 12);
    Dial      : constant W.Gauge_Style :=
-     (X => 120, Y => 132, Radius => 100, Band => 18, Ink => Moss,
+     (X => 120, Y => 120, Radius => 100, Band => 18, Ink => Moss,
       others => <>);
-   Level_Box : constant Rect := (X => 0, Y => 100, Width => 240,
-                                 Height => 30);
-   Unit_Box  : constant Rect := (X => 0, Y => 140, Width => 240,
-                                 Height => 18);
-   State_Box : constant Rect := (X => 0, Y => 162, Width => 240,
+   Level_Box : constant Rect := (X => 0, Y => 132, Width => 240,
+                                 Height => 28);
+   Unit_Box  : constant Rect := (X => 0, Y => 162, Width => 240,
+                                 Height => 16);
+   State_Box : constant Rect := (X => 0, Y => 180, Width => 240,
                                  Height => 12);
-   Max_Box   : constant Rect := (X => 8, Y => 190, Width => 104,
+   Max_Box   : constant Rect := (X => 8, Y => 198, Width => 104,
                                  Height => 18);
-   Max_Name  : constant Rect := (X => 8, Y => 212, Width => 104,
+   Max_Name  : constant Rect := (X => 8, Y => 218, Width => 104,
                                  Height => 10);
-   Alarm_Box : constant Rect := (X => 8, Y => 224, Width => 104,
+   Alarm_Box : constant Rect := (X => 8, Y => 228, Width => 104,
                                  Height => 10);
-   Past_Box  : constant Rect := (X => 128, Y => 190, Width => 104,
-                                 Height => 32);
-   Span_Box  : constant Rect := (X => 128, Y => 226, Width => 104,
+   Past_Box  : constant Rect := (X => 128, Y => 198, Width => 104,
+                                 Height => 26);
+   Span_Box  : constant Rect := (X => 128, Y => 228, Width => 104,
                                  Height => 10);
 
    function State_Name (S : Mode) return String is
