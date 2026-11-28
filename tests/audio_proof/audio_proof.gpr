@@ -1,0 +1,32 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Proves the SPARK parts of Vol 2 Chapter 4 together: Keel.Audio
+--  (the I2S frame), the CIC filter, A-weighting, the level meter and
+--  the tone generator, the two PIO programs, and Keel.DMA.Ping_Pong,
+--  the double buffering both drivers use. The drivers aren't SPARK
+--  and aren't here.
+project Audio_Proof is
+   for Source_Dirs use ("src/", "../../crates/keel_core/src/");
+   for Source_Files use
+     ("keel.ads", "keel-audio.ads", "keel-audio.adb",
+      "keel-audio-tables.ads",
+      "keel-audio-cic.ads", "keel-audio-cic.adb",
+      "keel-audio-weighting.ads", "keel-audio-weighting.adb",
+      "keel-audio-level.ads", "keel-audio-level.adb",
+      "keel-audio-tone.ads", "keel-audio-tone.adb",
+      "keel-pio.ads", "keel-pio.adb",
+      "keel-pio-assembler.ads", "keel-pio-assembler.adb",
+      "keel-pio-i2s_out_program.ads", "keel-pio-pdm_in_program.ads",
+      "keel-dma.ads", "keel-dma.adb",
+      "keel-dma-ping_pong.ads", "keel-dma-ping_pong.adb",
+      "proved.ads", "proved.adb");
+   for Object_Dir use "obj/";
+   for Create_Missing_Dirs use "True";
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022");
+   end Compiler;
+   package Prove is
+      for Proof_Switches ("Ada") use
+        ("--level=2", "--checks-as-errors=on",
+         "-A=info-unrolling-inlining");
+   end Prove;
+end Audio_Proof;

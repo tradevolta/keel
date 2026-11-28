@@ -1,0 +1,17 @@
+; The I2S output program, as pioasm source: the reference for
+; Keel.PIO.I2S_Out_Program (tests/audio_host checks the words)
+.program i2s_out
+.side_set 2
+.wrap_target
+left_loop:
+    out pins, 1         side 0b00
+    jmp x-- left_loop   side 0b01
+    out pins, 1         side 0b10
+    set x, 14           side 0b11
+right_loop:
+    out pins, 1         side 0b10
+    jmp x-- right_loop  side 0b11
+    out pins, 1         side 0b00
+public entry_point:
+    set x, 14           side 0b01
+.wrap

@@ -227,6 +227,12 @@ package body Keel.PIO.RP2350 is
    function RX_Empty (B : Block; M : Machine) return Boolean is
      ((Regs (B).FSTAT.RXEMPTY and Bit (M)) /= 0);
 
+   function TX_FIFO (B : Block; M : Machine) return System.Address is
+     (Regs (B).TXF (PIO_Blocks.Machine (M))'Address);
+
+   function RX_FIFO (B : Block; M : Machine) return System.Address is
+     (Regs (B).RXF (PIO_Blocks.Machine (M))'Address);
+
    procedure Put (B : Block; M : Machine; W : Word) is
    begin
       loop

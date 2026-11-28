@@ -4,6 +4,7 @@
 --  Keel.PIO program in a block's free slots and moves its jumps;
 --  Configure sets a state machine up to run it, and Start runs it.
 --  A pin a block drives is given to it with Use_Pin.
+with System;
 with Keel.GPIO.RP2350;
 with Keel.Time;
 
@@ -109,6 +110,16 @@ package Keel.PIO.RP2350 is
    function TX_Full (B : Block; M : Machine) return Boolean;
    function TX_Empty (B : Block; M : Machine) return Boolean;
    function RX_Empty (B : Block; M : Machine) return Boolean;
+
+   --  The FIFOs' registers, for a DMA transfer's end, and the DREQ
+   --  numbers that pace one (datasheet 12.6.4.1, Table 1254): a
+   --  block's four TX requests, then its four RX, eight a block
+   function TX_FIFO (B : Block; M : Machine) return System.Address;
+   function RX_FIFO (B : Block; M : Machine) return System.Address;
+   function TX_DREQ (B : Block; M : Machine) return Natural is
+     (8 * Natural (B) + Natural (M));
+   function RX_DREQ (B : Block; M : Machine) return Natural is
+     (8 * Natural (B) + 4 + Natural (M));
 
    --  Put W in M's TX FIFO, waiting while it is full
    procedure Put (B : Block; M : Machine; W : Word)

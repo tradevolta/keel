@@ -48,4 +48,15 @@ is
    begin
       return Slot;
    end Peek;
+
+   --  A volatile write, for the same reason: the program never reads
+   --  it back, so the compiler must not drop it
+   procedure Poke (B : in out Buffer; I : Index; E : Element)
+     with SPARK_Mode => Off
+   is
+      Slot : Element
+        with Import, Volatile, Address => B.Data (I)'Address;
+   begin
+      Slot := E;
+   end Poke;
 end Keel.DMA.Buffers;

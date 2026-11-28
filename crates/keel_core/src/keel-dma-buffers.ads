@@ -78,6 +78,13 @@ is
    --  to get right; the driver can tell it when it fell behind.
    function Peek (B : Buffer; I : Index) return Element
      with Pre => Owner (B) = Engine;
+
+   --  Write slot I while the DMA holds B: the other way round, for
+   --  a ring the DMA reads. Only for a slot that the transfer has
+   --  finished reading and won't read again before it comes round.
+   procedure Poke (B : in out Buffer; I : Index; E : Element)
+     with Pre  => Owner (B) = Engine,
+          Post => Lent (B) = Lent (B)'Old and then Owner (B) = Engine;
 private
    type Element_Array is array (Index) of Element;
 
