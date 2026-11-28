@@ -1,6 +1,6 @@
 name = "audio_proof"
 description = "Proof: GNATprove on Keel.Audio and Keel.DMA.Ping_Pong, Vol 2 Ch4"
-version = "0.5.0-dev"
+version = "0.5.0"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
 website = "https://github.com/tradevolta/keel"

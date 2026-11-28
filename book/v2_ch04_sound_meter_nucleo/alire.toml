@@ -1,6 +1,6 @@
 name = "v2_ch04_sound_meter_nucleo"
 description = "Volume 2, Chapter 4, NUCLEO-G474RE: the sound-level meter on I2S"
-version = "0.5.0-dev"
+version = "0.5.0"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
 website = "https://github.com/tradevolta/keel"
