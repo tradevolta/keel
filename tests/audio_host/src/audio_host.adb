@@ -48,8 +48,11 @@ procedure Audio_Host is
 
    function Img (X : Long_Float; Aft : Natural := 2) return String is
       S : String (1 .. 20);
+      --  No "-0.00": what rounds to zero prints as zero
+      V : constant Long_Float :=
+        (if abs X < 0.5 * 10.0 ** (-Aft) then 0.0 else X);
    begin
-      LF_IO.Put (S, X, Aft => Aft, Exp => 0);
+      LF_IO.Put (S, V, Aft => Aft, Exp => 0);
       for I in S'Range loop
          if S (I) /= ' ' then
             return S (I .. S'Last);
@@ -312,8 +315,9 @@ procedure Audio_Host is
                 & "/256: CLK "
                 & Img (Long_Float (Sys_Clock) * 256.0
                          / Long_Float (Cycle_Units) / 2.0 / 1.0E6, 6)
-                & " MHz, 50 % duty; a bit must be valid "
-                & Img (Margin_ns, 1) & " ns after CLK falls");
+                & " MHz, 50 % duty");
+      Put_Line ("  a bit must be valid " & Img (Margin_ns, 1)
+                & " ns after CLK falls");
       Check ("PDM: 3.072 MHz exactly, inside 1 to 3.25 MHz",
              Long_Long_Integer (Sys_Clock) * 256
                mod Long_Long_Integer (PDM_Clock (48_000) * 2) = 0);
@@ -577,8 +581,8 @@ procedure Audio_Host is
             end if;
          end;
       end loop;
-      Check ("A-weighting: within 0.15 dB of IEC 61672-1 from 10 Hz "
-             & "to 5 kHz (worst " & Img (Worst_Alone) & ")",
+      Check ("A-weighting: IEC 61672-1 within 0.15 dB to 5 kHz (worst "
+             & Img (Worst_Alone) & ")",
              Worst_Alone <= 0.15);
       Check ("with the CIC's droop: within 0.3 dB to 3.15 kHz (worst "
              & Img (Worst) & ")", Worst <= 0.3);
@@ -686,8 +690,8 @@ procedure Audio_Host is
          Prev := Y;
       end loop;
       Put_Line ("  E6:" & Cross'Image & " cycles in a second, peak"
-                & Peak_1'Image & " then" & Peak_2'Image
-                & " after 8192 samples, silent after"
+                & Peak_1'Image);
+      Put_Line ("  then" & Peak_2'Image & " after 8192 samples, silent after"
                 & Silent_At'Image);
       Check ("chime: E6 is 1319 Hz, within 1 Hz", abs (Cross - 1_319) <= 1);
       Check ("chime: down to 1/e (within 2 %) after 2**13 samples",
