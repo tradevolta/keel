@@ -17,24 +17,34 @@ is
 
    procedure Reset (F : out Filter; C : Curve) is
    begin
-      F := (C => C, S => [others => (others => 0)]);
+      F := (C => C, S => [others => (others => <>)]);
    end Reset;
 
-   --  Acc / 2**28 rounded to the nearest, then held to full scale
-   function Scale (Acc : Long_Long_Integer) return Sample
+   --  Acc / 2**28 rounded to the nearest, held to full scale, and
+   --  what the rounding lost (nothing, if it was held)
+   procedure Scale
+     (Acc : Long_Long_Integer; Y : out Sample; E : out Residue)
      with Pre => Acc in -2**58 .. 2**58
    is
       Half : constant := 2**27;
-      Q    : constant Long_Long_Integer :=
-        (if Acc >= 0 then (Acc + Half) / 2**28
-         else -((Half - Acc - 1) / 2**28));
+      Lost : constant Residue := (Acc + Half) mod 2**28 - Half;
+      Q    : constant Long_Long_Integer := (Acc - Lost) / 2**28;
    begin
-      return (if Q > Long_Long_Integer (Sample'Last) then Sample'Last
-              elsif Q < Long_Long_Integer (Sample'First) then Sample'First
-              else Sample (Q));
+      if Q > Long_Long_Integer (Sample'Last) then
+         Y := Sample'Last;
+         E := 0;
+      elsif Q < Long_Long_Integer (Sample'First) then
+         Y := Sample'First;
+         E := 0;
+      else
+         Y := Sample (Q);
+         E := Lost;
+      end if;
    end Scale;
 
-   --  One section, direct form I
+   --  One section, direct form I. Without the carried residue, its
+   --  poles so near z = 1 would let rounding hold the output at a
+   --  constant up to 2**16 with no input: a dead band.
    procedure Section_Step
      (S : in out Section; W : Biquad; X : Sample; Y : out Sample)
    is
@@ -42,10 +52,11 @@ is
         (Long_Long_Integer (V));
       Acc : constant Long_Long_Integer :=
         W.B0 * L (X) + W.B1 * L (S.X1) + W.B2 * L (S.X2)
-        - W.A1 * L (S.Y1) - W.A2 * L (S.Y2);
+        - W.A1 * L (S.Y1) - W.A2 * L (S.Y2) + S.E;
+      E   : Residue;
    begin
-      Y := Scale (Acc);
-      S := (X1 => X, X2 => S.X1, Y1 => Y, Y2 => S.Y1);
+      Scale (Acc, Y, E);
+      S := (X1 => X, X2 => S.X1, Y1 => Y, Y2 => S.Y1, E => E);
    end Section_Step;
 
    procedure Step (F : in out Filter; X : Sample; Y : out Sample) is
