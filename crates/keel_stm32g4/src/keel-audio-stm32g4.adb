@@ -66,7 +66,7 @@ package body Keel.Audio.STM32G4 is
    end Set_Clock;
 
    --  I2S2 and I2S3 clocked from SYSCLK (I2S23SEL = 00, 7.4.26),
-   --  SPI2 and SPI3 on (APB1ENR1 bits 14 and 15, 7.4.15), read back
+   --  SPI2 and SPI3 on (APB1ENR1 bits 14 and 15, 7.4.17), read back
    procedure Enable_Blocks is
    begin
       RCC_Periph.RCC_CCIPR.I2S23SEL := B_0x0;
