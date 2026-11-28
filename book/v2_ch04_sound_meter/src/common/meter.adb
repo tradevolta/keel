@@ -13,26 +13,26 @@ package body Meter is
 
    Window_Samples : constant := 6_000;  --  125 ms at 48 kHz
    Settle_Windows : constant := 4;      --  half a second
-   Hold_Windows   : constant := 2;      --  deaf after a chime
-   Second_After   : constant := 7_200;  --  C6 150 ms after E6
+   Hold_Windows : constant := 2;      --  deaf after a chime
+   Second_After : constant := 7_200;  --  C6 150 ms after E6
    Full_Scale_SPL : constant := 12_000; --  0 dBFS is 120 dB SPL
-   No_Signal      : constant := -12_000;
+   No_Signal : constant := -12_000;
 
    Decimator : CIC.Filter;
-   Weights   : Weighting.Filter;
-   Meter_1   : Keel.Audio.Level.Meter;
-   Shown     : Readings;
-   Cal       : Integer := 0;
+   Weights : Weighting.Filter;
+   Meter_1 : Keel.Audio.Level.Meter;
+   Shown : Readings;
+   Cal : Integer := 0;
    Last_dBFS : Integer := Centi_dBFS'First;
-   Counted   : Natural := 0;
-   Deaf      : Natural := 0;       --  windows still to ignore
+   Counted : Natural := 0;
+   Deaf : Natural := 0;       --  windows still to ignore
 
    High, Low : Voice;              --  E6 and C6
-   Low_In    : Natural := 0;       --  samples until C6 starts
+   Low_In : Natural := 0;       --  samples until C6 starts
 
    Work_Last, Work_Max : Natural := 0;
 
-   Bits   : PDM_Half;
+   Bits : PDM_Half;
    Frames : Frame_Half;
 
    function Current return Readings is (Shown);
@@ -115,9 +115,9 @@ package body Meter is
    --  CIC, weighting and level, for a half's 1 024 samples
    procedure Take_In is
       Whole : Boolean;
-      Y, Z  : Sample;
-      Done  : Boolean;
-      Mean  : Power;
+      Y, Z : Sample;
+      Done : Boolean;
+      Mean : Power;
    begin
       Listen (Bits, Whole);
       for I in Natural range 0 .. Half_Samples - 1 loop
@@ -132,9 +132,9 @@ package body Meter is
 
    --  The chime's next 1 024 frames, the same on left and right
    procedure Give_Out is
-      Whole  : Boolean;
+      Whole : Boolean;
       Y1, Y2 : Sample_16;
-      S      : Sample_16;
+      S : Sample_16;
    begin
       for I in Frames'Range loop
          if Low_In > 0 then
@@ -153,7 +153,7 @@ package body Meter is
 
    procedure Poll is
       Start_At : constant Keel.Time.Time := Keel.Time.Bare.Clock;
-      Worked   : Boolean := False;
+      Worked : Boolean := False;
    begin
       if Microphone_Open and then Heard then
          Take_In;

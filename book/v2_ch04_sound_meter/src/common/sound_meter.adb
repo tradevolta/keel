@@ -15,7 +15,7 @@ procedure Sound_Meter is
    Frame_Ms : constant := 250;
    Mic, Speaker, Screen : Status;
    Shown_At : Natural := 0;
-   Now      : Natural;
+   Now : Natural;
 begin
    Board.Initialize;
    Commands.Register_All;

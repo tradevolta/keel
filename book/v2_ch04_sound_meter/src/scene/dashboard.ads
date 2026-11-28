@@ -7,7 +7,7 @@ package Dashboard is
 
    --  The dial: 30 dB at the left, 110 dB at the right
    Dial_Bottom : constant := 3_000;
-   Dial_Top    : constant := 11_000;
+   Dial_Top : constant := 11_000;
 
    History_Length : constant := 48;
    type History is array (1 .. History_Length) of Per_Mille;
@@ -19,16 +19,16 @@ package Dashboard is
    type Readings is record
       --  Levels in hundredths of a decibel: the last 125 ms, the
       --  most since "meter max", and the alarm's threshold
-      Level     : Integer := 0;
-      Max       : Integer := 0;
+      Level : Integer := 0;
+      Max : Integer := 0;
       Threshold : Integer := 8_000;
       A_Weighted : Boolean := True;
-      State     : Mode := Settling;
+      State : Mode := Settling;
       --  The dial's needle, eased towards the level, and the last
       --  48 levels on the dial's scale, oldest first: six seconds
-      Needle    : Per_Mille := 0;
-      Past      : History := [others => 0];
-      Chimes    : Natural := 0;
+      Needle : Per_Mille := 0;
+      Past : History := [others => 0];
+      Chimes : Natural := 0;
    end record;
 
    --  Where Centi falls on the dial, held to its ends

@@ -10,32 +10,32 @@ package body Dashboard.Painter is
    --  seconds of history along the bottom
    Title_Box : constant Rect := (X => 0, Y => 4, Width => 240,
                                  Height => 12);
-   Dial      : constant W.Gauge_Style :=
+   Dial : constant W.Gauge_Style :=
      (X => 120, Y => 120, Radius => 100, Band => 18, Ink => Moss,
       others => <>);
    Level_Box : constant Rect := (X => 0, Y => 132, Width => 240,
                                  Height => 28);
-   Unit_Box  : constant Rect := (X => 0, Y => 162, Width => 240,
+   Unit_Box : constant Rect := (X => 0, Y => 162, Width => 240,
                                  Height => 16);
    State_Box : constant Rect := (X => 0, Y => 180, Width => 240,
                                  Height => 12);
-   Max_Box   : constant Rect := (X => 8, Y => 198, Width => 104,
+   Max_Box : constant Rect := (X => 8, Y => 198, Width => 104,
                                  Height => 18);
-   Max_Name  : constant Rect := (X => 8, Y => 218, Width => 104,
+   Max_Name : constant Rect := (X => 8, Y => 218, Width => 104,
                                  Height => 10);
    Alarm_Box : constant Rect := (X => 8, Y => 228, Width => 104,
                                  Height => 10);
-   Past_Box  : constant Rect := (X => 128, Y => 198, Width => 104,
+   Past_Box : constant Rect := (X => 128, Y => 198, Width => 104,
                                  Height => 26);
-   Span_Box  : constant Rect := (X => 128, Y => 228, Width => 104,
+   Span_Box : constant Rect := (X => 128, Y => 228, Width => 104,
                                  Height => 10);
 
    function State_Name (S : Mode) return String is
      (case S is
-        when Settling  => "settling",
+        when Settling => "settling",
         when Listening => "listening",
-        when Chiming   => "chime",
-        when Quiet     => "no signal");
+        when Chiming => "chime",
+        when Quiet => "no signal");
 
    procedure Paint (C : in out Screen.Canvas; R : Readings) is
       Past : W.Series (1 .. History_Length);

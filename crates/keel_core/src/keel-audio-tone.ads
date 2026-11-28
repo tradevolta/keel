@@ -45,9 +45,9 @@ private
 
    type Voice is record
       At_Phase : Phase := 0;
-      Step     : Phase := 0;
-      Level    : Envelope := 0;
-      Decay    : Decay_Shift := 13;
+      Step : Phase := 0;
+      Level : Envelope := 0;
+      Decay : Decay_Shift := 13;
    end record;
 
    --  Below 2**15 the sample is 0 whatever the sine

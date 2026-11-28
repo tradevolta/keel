@@ -46,9 +46,9 @@ is
 private
    type Meter is record
       Window : Window_Length := 1;
-      Count  : Natural := 0;
+      Count : Natural := 0;
       --  At most Window * 2**46: under 2**62
-      Sum    : Long_Long_Integer := 0;
+      Sum : Long_Long_Integer := 0;
    end record
      with Type_Invariant =>
        Meter.Count < Meter.Window

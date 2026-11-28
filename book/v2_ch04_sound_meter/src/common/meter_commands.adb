@@ -17,11 +17,11 @@ package body Meter_Commands is
 
    --  "75", "-1.5", "80.25" as hundredths; Bad if it isn't one
    function Centi_Value (S : String) return Integer is
-      Sign   : constant Integer :=
+      Sign : constant Integer :=
         (if S'Length > 0 and then S (S'First) = '-' then -1 else 1);
-      First  : constant Positive :=
+      First : constant Positive :=
         (if Sign < 0 then S'First + 1 else S'First);
-      V      : Natural := 0;
+      V : Natural := 0;
       Places : Integer := -1;  --  digits after the point, once seen
    begin
       if First > S'Last then
@@ -58,16 +58,16 @@ package body Meter_Commands is
       Put_Line (Image (Meter.Windows) & " levels, " & Image (R.Chimes)
                 & " chimes, "
                 & (case R.State is
-                     when Settling  => "settling",
+                     when Settling => "settling",
                      when Listening => "listening",
-                     when Chiming   => "chiming",
-                     when Quiet     => "no signal"));
+                     when Chiming => "chiming",
+                     when Quiet => "no signal"));
    end Show;
 
    procedure Meter_Command (Args : Arguments) is
       What : constant String :=
         (if Count (Args) >= 2 then Arg (Args, 2) else "");
-      V    : constant Integer :=
+      V : constant Integer :=
         (if Count (Args) >= 3 then Centi_Value (Arg (Args, 3)) else Bad);
    begin
       if What = "" then

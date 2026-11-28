@@ -38,7 +38,7 @@ is
                   and then Right_Of (Pack'Result) = Right;
 
    --  PDM bits for each sample, and I2S bit clocks in each frame
-   PDM_Ratio  : constant := 64;
+   PDM_Ratio : constant := 64;
    Frame_Bits : constant := 32;
 
    --  A sample rate: the MAX98357A takes 8 kHz to 96 kHz

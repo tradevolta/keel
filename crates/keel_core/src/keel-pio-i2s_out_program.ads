@@ -18,19 +18,19 @@ is
    Cycles_Per_Bit : constant := 2;
 
    --  Side-set values: LRCLK and BCLK
-   Left_Low   : constant := 2#00#;
-   Left_High  : constant := 2#01#;
-   Right_Low  : constant := 2#10#;
+   Left_Low : constant := 2#00#;
+   Left_High : constant := 2#01#;
+   Right_Low : constant := 2#10#;
    Right_High : constant := 2#11#;
 
    --  Labels
-   Left_Loop  : constant Address := 0;
+   Left_Loop : constant Address := 0;
    Right_Loop : constant Address := 4;
    Entry_Slot : constant Address := 7;
 
    Code : constant Program :=
-     (Last          => 7,
-      Code          =>
+     (Last => 7,
+      Code =>
         [Out_To (Pins, 1, Side => Left_Low),
          Jmp (Left_Loop, X_Decrement, Side => Left_High),
          --  The left sample's last bit: LRCLK rises
@@ -42,8 +42,8 @@ is
          Out_To (Pins, 1, Side => Left_Low),
          --  Entry: fifteen more bits, then the last
          Set (X, 14, Side => Left_High)],
-      Wrap_Target   => Left_Loop,
-      Wrap          => Entry_Slot,
-      Side_Bits     => 2,
+      Wrap_Target => Left_Loop,
+      Wrap => Entry_Slot,
+      Side_Bits => 2,
       Side_Optional => False);
 end Keel.PIO.I2S_Out_Program;

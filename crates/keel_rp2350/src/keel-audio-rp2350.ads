@@ -12,7 +12,7 @@ with Keel.GPIO.RP2350;  use type Keel.GPIO.RP2350.Pin_Id;
 package Keel.Audio.RP2350 is
    subtype Pin_Id is Keel.GPIO.RP2350.Pin_Id;
 
-   Sample_Rate  : constant := 48_000;
+   Sample_Rate : constant := 48_000;
    Half_Samples : constant := 1_024;
 
    --  A half of PDM: 64 bits a sample, 32 a word

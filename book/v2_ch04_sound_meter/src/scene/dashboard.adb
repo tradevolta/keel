@@ -11,7 +11,7 @@ package body Dashboard is
 
    function dB_Image (Centi : Integer) return String is
       Tenths : constant Natural := (abs Centi + 5) / 10;
-      Whole  : constant String := Natural'Image (Tenths / 10);
+      Whole : constant String := Natural'Image (Tenths / 10);
    begin
       return (if Centi < 0 and then Tenths > 0 then "-" else "")
         & Whole (2 .. Whole'Last) & "."

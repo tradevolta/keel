@@ -14,7 +14,7 @@ is
    is
       Square : constant Long_Long_Integer :=
         Long_Long_Integer (X) * Long_Long_Integer (X);
-      Sum    : constant Long_Long_Integer := M.Sum + Square;
+      Sum : constant Long_Long_Integer := M.Sum + Square;
    begin
       if M.Count + 1 = M.Window then
          Mean := Sum / Long_Long_Integer (M.Window);
@@ -32,8 +32,8 @@ is
    --  power of two; the second comes from the table, by the eight
    --  bits below the top one.
    function Centi_dB (P : Power) return Centi_Bel is
-      E     : Natural range 0 .. 46 := 0;
-      Top   : Power := P;
+      E : Natural range 0 .. 46 := 0;
+      Top : Power := P;
       Below : Long_Long_Integer range 0 .. 2**54;
       Index : Log_Index;
    begin

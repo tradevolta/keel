@@ -11,7 +11,7 @@ package Keel.Audio.CIC
   with Pure, SPARK_Mode
 is
    Stages : constant := 4;
-   Ratio  : constant := PDM_Ratio;
+   Ratio : constant := PDM_Ratio;
 
    type Filter is private;
 
@@ -30,6 +30,6 @@ private
    type Filter is record
       Integrators : Registers := [others => 0];
       --  Each comb's input one sample ago
-      Delays      : Registers := [others => 0];
+      Delays : Registers := [others => 0];
    end record;
 end Keel.Audio.CIC;

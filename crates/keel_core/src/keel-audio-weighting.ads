@@ -28,7 +28,7 @@ private
    --  A section's last two inputs and outputs
    type Section is record
       X1, X2, Y1, Y2 : Sample := 0;
-      E              : Residue := 0;
+      E : Residue := 0;
    end record;
 
    type Section_Index is range 1 .. 3;

@@ -15,17 +15,17 @@ package body Keel.Audio.RP2350 is
    package PDM renames Keel.PIO.PDM_In_Program;
 
    Audio_Block : constant Block := 0;
-   Speaker_SM  : constant Machine := 0;
-   Mic_SM      : constant Machine := 1;
+   Speaker_SM : constant Machine := 0;
+   Mic_SM : constant Machine := 1;
    Mic_Channel : constant DMA.Channel := 6;
    Out_Channel : constant DMA.Channel := 7;
 
    --  The rings: each the size of two halves, on a multiple of its
    --  size, as a DMA ring must be (12.6.2.2.1)
    Mic_Words : constant := 2 * PDM_Half'Length;
-   Mic_Wrap  : constant := 14;
+   Mic_Wrap : constant := 14;
    Out_Words : constant := 2 * Frame_Half'Length;
-   Out_Wrap  : constant := 13;
+   Out_Wrap : constant := 13;
    pragma Compile_Time_Error
      (Mic_Words * 4 /= 2**Mic_Wrap or else Out_Words * 4 /= 2**Out_Wrap,
       "each ring is two halves, a power of two bytes");
@@ -45,14 +45,14 @@ package body Keel.Audio.RP2350 is
      with Alignment => 2**Out_Wrap;
    Mic_Boxed : Mic_Box;
    Out_Boxed : Out_Box;
-   Mic_Ring  : Mic_Buffers.Buffer renames Mic_Boxed.B;
-   Out_Ring  : Out_Buffers.Buffer renames Out_Boxed.B;
+   Mic_Ring : Mic_Buffers.Buffer renames Mic_Boxed.B;
+   Out_Ring : Out_Buffers.Buffer renames Out_Boxed.B;
 
-   Mic_On, Out_On     : Boolean := False;
+   Mic_On, Out_On : Boolean := False;
    Mic_Clock, Mic_Data : Pin_Id := 0;
    Out_Clock, Out_Data : Pin_Id := 0;
-   Mic_Cursor         : Cursor;
-   Out_Cursor         : Cursor;
+   Mic_Cursor : Cursor;
+   Out_Cursor : Cursor;
 
    function Microphone_Open return Boolean is (Mic_On);
    function Speaker_Open return Boolean is (Out_On);
@@ -90,8 +90,8 @@ package body Keel.Audio.RP2350 is
    procedure Open_Microphone (Clock, Data : Pin_Id; Stat : out Status)
    is
       Offset : Address;
-      Rate   : Divider;
-      Ring   : Region;
+      Rate : Divider;
+      Ring : Region;
    begin
       Exact_Divider
         (PDM_Clock (Sample_Rate) * PDM.Cycles_Per_Bit, Rate, Stat);
@@ -117,15 +117,15 @@ package body Keel.Audio.RP2350 is
       end if;
       Configure
         (Audio_Block, Mic_SM, PDM.Code, Offset,
-         (Clock          => Rate,
-          Side_Base      => Clock,
-          In_Base        => Data,
+         (Clock => Rate,
+          Side_Base => Clock,
+          In_Base => Data,
           --  The first bit in ends up at the top of its word
-          In_Shift       => Shift_Left,
-          Autopush       => True,
+          In_Shift => Shift_Left,
+          Autopush => True,
           Push_Threshold => 32,
-          FIFO           => Join_RX,
-          others         => <>));
+          FIFO => Join_RX,
+          others => <>));
       --  CLK an output, DAT an input
       Set_Directions (Audio_Block, Mic_SM, Clock, 1, 1);
       Set_Directions (Audio_Block, Mic_SM, Data, 1, 0);
@@ -134,14 +134,14 @@ package body Keel.Audio.RP2350 is
       Mic_Buffers.Lend (Mic_Ring, Ring);
       DMA.Start
         (Mic_Channel,
-         (From     => Register (RX_FIFO (Audio_Block, Mic_SM)),
-          To       => Ring,
-          Size     => Keel.DMA.Word,
-          Count    => PDM_Half'Length,
+         (From => Register (RX_FIFO (Audio_Block, Mic_SM)),
+          To => Ring,
+          Size => Keel.DMA.Word,
+          Count => PDM_Half'Length,
           Paced_By => DMA.Request (RX_DREQ (Audio_Block, Mic_SM)),
-          Mode     => DMA.Repeat,
-          Wrap     => Mic_Wrap,
-          others   => <>),
+          Mode => DMA.Repeat,
+          Wrap => Mic_Wrap,
+          others => <>),
          Stat);
       if Stat /= Ok then
          return;
@@ -172,8 +172,8 @@ package body Keel.Audio.RP2350 is
 
    procedure Open_Speaker (Clock, Data : Pin_Id; Stat : out Status) is
       Offset : Address;
-      Rate   : Divider;
-      Ring   : Region;
+      Rate : Divider;
+      Ring : Region;
    begin
       Exact_Divider
         (Bit_Clock (Sample_Rate) * I2S.Cycles_Per_Bit, Rate, Stat);
@@ -202,16 +202,16 @@ package body Keel.Audio.RP2350 is
       end if;
       Configure
         (Audio_Block, Speaker_SM, I2S.Code, Offset,
-         (Clock          => Rate,
-          Out_Base       => Data,
-          Out_Count      => 1,
-          Side_Base      => Clock,
+         (Clock => Rate,
+          Out_Base => Data,
+          Out_Count => 1,
+          Side_Base => Clock,
           --  The left sample's top bit goes first
-          Out_Shift      => Shift_Left,
-          Autopull       => True,
+          Out_Shift => Shift_Left,
+          Autopull => True,
           Pull_Threshold => 32,
-          FIFO           => Join_TX,
-          others         => <>));
+          FIFO => Join_TX,
+          others => <>));
       Set_Directions (Audio_Block, Speaker_SM, Clock, 2, 2#11#);
       Set_Directions (Audio_Block, Speaker_SM, Data, 1, 1);
       --  Start at Entry, which sets X for the first sample
@@ -224,14 +224,14 @@ package body Keel.Audio.RP2350 is
       Out_Buffers.Lend (Out_Ring, Ring);
       DMA.Start
         (Out_Channel,
-         (From     => Ring,
-          To       => Register (TX_FIFO (Audio_Block, Speaker_SM)),
-          Size     => Keel.DMA.Word,
-          Count    => Frame_Half'Length,
+         (From => Ring,
+          To => Register (TX_FIFO (Audio_Block, Speaker_SM)),
+          Size => Keel.DMA.Word,
+          Count => Frame_Half'Length,
           Paced_By => DMA.Request (TX_DREQ (Audio_Block, Speaker_SM)),
-          Mode     => DMA.Repeat,
-          Wrap     => Out_Wrap,
-          others   => <>),
+          Mode => DMA.Repeat,
+          Wrap => Out_Wrap,
+          others => <>),
          Stat);
       if Stat /= Ok then
          return;

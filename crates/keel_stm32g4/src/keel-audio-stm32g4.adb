@@ -39,9 +39,9 @@ package body Keel.Audio.STM32G4 is
    Out_Ring : Out_Buffers.Buffer;
 
    Mic_On, Out_On : Boolean := False;
-   Mic_Cursor     : Cursor;
-   Out_Cursor     : Cursor;
-   Divide         : Natural := 98;  --  the speaker's 2 * I2SDIV + ODD
+   Mic_Cursor : Cursor;
+   Out_Cursor : Cursor;
+   Divide : Natural := 98;  --  the speaker's 2 * I2SDIV + ODD
 
    function Microphone_Open return Boolean is (Mic_On);
    function Speaker_Open return Boolean is (Out_On);
@@ -86,7 +86,7 @@ package body Keel.Audio.STM32G4 is
    end Enable_Blocks;
 
    procedure Open_Microphone (Stat : out Status) is
-      N    : constant Natural := Nearest (SYSCLK, PDM_Clock (48_000));
+      N : constant Natural := Nearest (SYSCLK, PDM_Clock (48_000));
       Ring : Region;
    begin
       if N not in 4 .. 511
@@ -119,14 +119,14 @@ package body Keel.Audio.STM32G4 is
       Mic_Buffers.Lend (Mic_Ring, Ring);
       DMA.Start
         (Mic_Channel,
-         (From     => Register (Mic.DR'Address),
-          To       => Ring,
-          Size     => Half_Word,
-          Count    => Mic_Halfwords,
+         (From => Register (Mic.DR'Address),
+          To => Ring,
+          Size => Half_Word,
+          Count => Mic_Halfwords,
           Paced_By => SPI2_RX,
           Circular => True,
-          Halves   => True,
-          others   => <>),
+          Halves => True,
+          others => <>),
          Stat);
       if Stat /= Ok then
          return;
@@ -158,7 +158,7 @@ package body Keel.Audio.STM32G4 is
    function Microphone_Halves return Natural is (Mic_Cursor.Next);
 
    procedure Open_Speaker (Stat : out Status) is
-      N    : constant Natural := Nearest (SYSCLK, Bit_Clock (48_000));
+      N : constant Natural := Nearest (SYSCLK, Bit_Clock (48_000));
       Ring : Region;
    begin
       if N not in 4 .. 511 then
@@ -192,14 +192,14 @@ package body Keel.Audio.STM32G4 is
       Out_Buffers.Lend (Out_Ring, Ring);
       DMA.Start
         (Out_Channel,
-         (From     => Ring,
-          To       => Register (Amp.DR'Address),
-          Size     => Half_Word,
-          Count    => Out_Halfwords,
+         (From => Ring,
+          To => Register (Amp.DR'Address),
+          Size => Half_Word,
+          Count => Out_Halfwords,
           Paced_By => SPI3_TX,
           Circular => True,
-          Halves   => True,
-          others   => <>),
+          Halves => True,
+          others => <>),
          Stat);
       if Stat /= Ok then
          return;

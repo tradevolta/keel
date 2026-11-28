@@ -28,7 +28,7 @@ is
    is
       Half : constant := 2**27;
       Lost : constant Residue := (Acc + Half) mod 2**28 - Half;
-      Q    : constant Long_Long_Integer := (Acc - Lost) / 2**28;
+      Q : constant Long_Long_Integer := (Acc - Lost) / 2**28;
    begin
       if Q > Long_Long_Integer (Sample'Last) then
          Y := Sample'Last;
@@ -53,7 +53,7 @@ is
       Acc : constant Long_Long_Integer :=
         W.B0 * L (X) + W.B1 * L (S.X1) + W.B2 * L (S.X2)
         - W.A1 * L (S.Y1) - W.A2 * L (S.Y2) + S.E;
-      E   : Residue;
+      E : Residue;
    begin
       Scale (Acc, Y, E);
       S := (X1 => X, X2 => S.X1, Y1 => Y, Y2 => S.Y1, E => E);
