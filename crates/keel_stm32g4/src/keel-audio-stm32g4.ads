@@ -10,8 +10,8 @@
 package Keel.Audio.STM32G4 is
    Half_Samples : constant := 1_024;
 
-   type PDM_Half is array (0 .. Half_Samples * 2 - 1) of Bits_32;
-   type Frame_Half is array (0 .. Half_Samples - 1) of Bits_32;
+   subtype PDM_Half is Bits_Array (0 .. Half_Samples * 2 - 1);
+   subtype Frame_Half is Bits_Array (0 .. Half_Samples - 1);
 
    --  The sample rate both run at, to the nearest hertz: 47 832 at
    --  150 MHz

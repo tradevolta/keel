@@ -16,9 +16,9 @@ package Keel.Audio.RP2350 is
    Half_Samples : constant := 1_024;
 
    --  A half of PDM: 64 bits a sample, 32 a word
-   type PDM_Half is array (0 .. Half_Samples * 2 - 1) of Bits_32;
+   subtype PDM_Half is Bits_Array (0 .. Half_Samples * 2 - 1);
    --  A half of I2S frames, left and right packed
-   type Frame_Half is array (0 .. Half_Samples - 1) of Bits_32;
+   subtype Frame_Half is Bits_Array (0 .. Half_Samples - 1);
 
    --  The microphone: CLK on Clock, DAT on Data. State machine 1 of
    --  PIO0 and DMA channel 6. Not_Supported: clk_sys can't make the

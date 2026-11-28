@@ -45,6 +45,8 @@ directory with `alr build`, or all of them with `tools/ci-build`.
 | `v2_ch02_telemetry_bus_nucleo` | Volume 2, 2, Port it: node 2 on the G474's FDCAN1 (PA11 and PA12) through a 3.3 V transceiver, classic CAN, polled | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
 | `v2_ch03_macro_pad` | Volume 2, 3, "Macro pad + console": one USB device on the micro-USB socket, a CDC-ACM serial port carrying keelsh and a boot keyboard whose four keys (GP2, GP3, GP6, GP7) send shortcuts; keelsh's commands plus `usb` and `macro`. No Debug Probe UART | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
 | `v2_ch03_macro_pad_nucleo` | Volume 2, 3, Port it: the same device on the G474's USB peripheral (PA11 and PA12, CN10 pins 14 and 12, through a USB breakout), the keys on D2, D4, D7 and D8 | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
+| `v2_ch04_sound_meter` | Volume 2, 4, "Sound-level meter & chime": a PDM microphone (GP21, GP22) on PIO0 measured through a CIC filter and A-weighting every 125 ms, shown on Chapter 16's ST7789; a MAX98357A on I2S (GP18 to GP20) chimes when the level reaches the alarm; keelsh's commands plus `meter`, `chime` and `audio` | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
+| `v2_ch04_sound_meter_nucleo` | Volume 2, 4, Port it: the microphone on I2S2 (PB13, PB15), the amplifier on I2S3 (PC10, PA4, PC12), both at 47 832 Hz | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
 
 `listings/` holds every numbered listing of the book, byte for byte,
 as exported by the manuscript build (`listings/INDEX.csv` maps each

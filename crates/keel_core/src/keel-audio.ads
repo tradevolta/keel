@@ -18,6 +18,8 @@ is
    --  32 bits as they cross a FIFO: 32 PDM bits, the first at the
    --  top, or one I2S frame
    type Bits_32 is mod 2**32;
+   --  Words of bits or frames, as the drivers' rings hold them
+   type Bits_Array is array (Natural range <>) of Bits_32;
 
    --  An I2S frame: left in the top half, right in the bottom, each
    --  in two's complement. Shifted out from the top, that is the
