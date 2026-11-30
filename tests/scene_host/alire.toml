@@ -1,0 +1,17 @@
+name = "scene_host"
+description = "Host test: the pipeline's scene, its text and its screen"
+version = "0.6.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["scene_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_core = "*"
+keel_ui = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_ui = { path = "../../crates/keel_ui" }

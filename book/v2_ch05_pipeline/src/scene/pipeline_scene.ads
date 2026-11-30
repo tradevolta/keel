@@ -18,12 +18,12 @@ package Pipeline_Scene is
       Past     : History := [others => 0];
    end record;
 
-   --  A temperature as a place on the history's scale: 10 C is 0
-   --  and 40 C is 1 000
+   --  A temperature as a place on the history's scale: 15 C is 0
+   --  and 30 C is 1 000
    function Scaled (Centi_C : Integer) return Per_Mille is
-     (if Centi_C <= 1_000 then 0
-      elsif Centi_C >= 4_000 then 1_000
-      else (Centi_C - 1_000) / 3);
+     (if Centi_C <= 1_500 then 0
+      elsif Centi_C >= 3_000 then 1_000
+      else (Centi_C - 1_500) * 2 / 3);
 
    --  The oldest drops off the front
    procedure Push (R : in out Readings; Centi_C : Integer);

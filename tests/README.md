@@ -32,6 +32,7 @@
 | `audio_proof/` | GNATprove proves `Keel.Audio` (`Pack`'s round trip), the CIC filter, A-weighting and the level meter free of run-time errors with every sum inside 64 bits, the tone generator and `Mix`'s saturation, both PIO programs, and `Keel.DMA.Ping_Pong` (a kept half was never the one the DMA was filling) (`gnatprove` 16.1.0) | Volume 2, Chapter 4 |
 | `exec_proof/` | GNATprove proves `Keel.Exec.Schedule`, `Keel.Exec.Load`, `Keel.Exec.Stack`, `Keel.Sync.Double_Buffer` and `Keel.Filter` (`gnatprove` 16.1.0) | Volume 2, Chapter 5 |
 | `seam_host/` | The Jorvik seam on the host under `pragma Profile (Jorvik)`: the schedule against a loop, the load against floating point, the double buffer under two tasks, events with deadlines, a periodic task running a Chapter 1 driver (`gnat_native`) | Volume 2, Chapter 5 |
+| `scene_host/` | The pipeline's scene on the host: the numbers as the screen prints them, the history's scale, and `Pipeline_Scene.Painter` drawing a whole frame, with `--svg FILE` (`gnat_native`) | Volume 2, Chapter 5 |
 
 The host tests are plain Ada mains with a small `Check` procedure,
 not AUnit. Planned: `hil/` (hardware-in-the-loop scenarios) and
