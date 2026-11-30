@@ -30,11 +30,13 @@
 | `can_proof/` | GNATprove proves `Keel.Bus.CAN` (the arbitration lemmas, every timing `Solve` returns fits the controller and makes the rate exactly), the fault-confinement rules (a node alone never goes bus off), CRC-15 and bit stuffing free of run-time errors with the stuffed length bounded, the FDCAN element header's round trip, and the MCP2515 driver on a stub bus (its identifier packing's round trip, received frames clean, `Start`'s contract) (`gnatprove` 16.1.0) | Volume 2, Chapter 2 |
 | `audio_host/` | `Keel.Audio`'s PIO programs against pioasm's (`pioasm/*.pio`, `adafruit_pioasm` 1.3.8), the I2S program run cycle by cycle (`Sim_Audio`) and read back by a separate I2S decoder, the PDM program against a model of the MP34DT01-M's timing, the CIC filter against the direct 253-tap FIR, a sigma-delta tone through the whole chain in dBFS, A-weighting against IEC 61672-1's formula, the decibel table, the ping-pong cursor, the chime, and the meter's screen whole and in ten strips; `--svg` writes it for the book (`gnat_native`, `-gnata`) | Volume 2, Chapter 4 |
 | `audio_proof/` | GNATprove proves `Keel.Audio` (`Pack`'s round trip), the CIC filter, A-weighting and the level meter free of run-time errors with every sum inside 64 bits, the tone generator and `Mix`'s saturation, both PIO programs, and `Keel.DMA.Ping_Pong` (a kept half was never the one the DMA was filling) (`gnatprove` 16.1.0) | Volume 2, Chapter 4 |
+| `exec_proof/` | GNATprove proves `Keel.Exec.Schedule`, `Keel.Exec.Load`, `Keel.Exec.Stack`, `Keel.Sync.Double_Buffer` and `Keel.Filter` (`gnatprove` 16.1.0) | Volume 2, Chapter 5 |
+| `seam_host/` | The Jorvik seam on the host under `pragma Profile (Jorvik)`: the schedule against a loop, the load against floating point, the double buffer under two tasks, events with deadlines, a periodic task running a Chapter 1 driver (`gnat_native`) | Volume 2, Chapter 5 |
 
 The host tests are plain Ada mains with a small `Check` procedure,
 not AUnit. Planned: `hil/` (hardware-in-the-loop scenarios) and
 `proof/` (GNATprove projects, Chapter 24; `gpio_proof/`, `clock_proof/`,
-`irq_proof/`, `timer_proof/`, `adc_proof/`, `dma_proof/`, `pio_proof/`, `power_proof/`, `uart_proof/`, `spi_proof/`, `i2c_proof/`, `can_proof/` and `audio_proof/`
+`irq_proof/`, `timer_proof/`, `adc_proof/`, `dma_proof/`, `pio_proof/`, `power_proof/`, `uart_proof/`, `spi_proof/`, `i2c_proof/`, `can_proof/`, `audio_proof/` and `exec_proof/`
 move there).
 `tools/ci-build` builds and runs every crate here, and proves the
 ones that depend on `gnatprove`.

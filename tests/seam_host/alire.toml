@@ -1,0 +1,21 @@
+name = "seam_host"
+description = "Host test: the Jorvik seam, its schedule, load, stack and buffer"
+version = "0.6.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["seam_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_core = "*"
+keel_drivers = "*"
+keel_host = "*"
+keel_seam_jorvik = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_host = { path = "../../crates/keel_host" }
+keel_seam_jorvik = { path = "../../crates/keel_seam_jorvik" }

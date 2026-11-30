@@ -1,0 +1,24 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  keel_seam_jorvik: the kernel seam over any Ada runtime with the
+--  Jorvik profile: a light-tasking runtime on a board, or the
+--  native one on the host. Chip-independent, like keel_core. The
+--  program that uses it names the runtime.
+with "config/keel_seam_jorvik_config.gpr";
+with "keel_core.gpr";
+
+project Keel_Seam_Jorvik is
+   for Library_Name use "Keel_Seam_Jorvik";
+   for Library_Kind use "static";
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & Project'Target & "/"
+     & Keel_Seam_Jorvik_Config.Build_Profile;
+   for Library_Dir use "lib/" & Project'Target;
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Keel_Seam_Jorvik_Config.Ada_Compiler_Switches & ("-gnat2022")
+        & ("-ffunction-sections", "-fdata-sections");
+      for Local_Configuration_Pragmas use "gnat.adc";
+   end Compiler;
+end Keel_Seam_Jorvik;

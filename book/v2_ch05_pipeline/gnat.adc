@@ -1,0 +1,6 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  The profile every task and protected object here is written for.
+--  The raw-register restriction of Volume 1 is not here: the chip
+--  HAL is compiled in this project, and it is where registers live.
+pragma Profile (Jorvik);
+pragma Warning_As_Error ("*fails static predicate*");

@@ -1,0 +1,40 @@
+name = "v2_ch05_pipeline"
+description = "Volume 2, Chapter 5: a dual-core sensor pipeline on Jorvik"
+version = "0.6.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "rp2350", "pico2w", "tasking", "jorvik", "keel"]
+
+executables = ["sensor_pipeline"]
+
+# The light-tasking runtime brings its own startup and vector table.
+# Keel's chip HAL for the RP2350 is compiled from its sources (see
+# the project file), because the keel_rp2350 crate names the light
+# runtime as its own.
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_tasking_rp2350 = "=16.0.0"
+keel_core = "*"
+keel_cli = "*"
+keel_drivers = "*"
+keel_log = "*"
+keel_rp2350_svd = "*"
+keel_seam_jorvik = "*"
+keel_ui = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_cli = { path = "../../crates/keel_cli" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_log = { path = "../../crates/keel_log" }
+keel_rp2350_svd = { path = "../../crates/keel_rp2350_svd" }
+keel_seam_jorvik = { path = "../../crates/keel_seam_jorvik" }
+keel_ui = { path = "../../crates/keel_ui" }
+
+[configuration.values]
+light_tasking_rp2350.Board = "rpi_pico2"
+# TIMER0 and its alarm 3 are Keel.Time.Bare's: the runtime keeps
+# time on TIMER1
+light_tasking_rp2350.Time_Base_Timer = "TIMER1"
+light_tasking_rp2350.Interrupt_Stack_Size = 2048

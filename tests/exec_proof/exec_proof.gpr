@@ -1,0 +1,28 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Proves the SPARK parts of Vol 2 Chapter 5 together: when a job
+--  is next due (Keel.Exec.Schedule), how busy it is (Keel.Exec.Load),
+--  how deep its stack went (Keel.Exec.Stack), the rules of the
+--  double buffer between two tasks (Keel.Sync.Double_Buffer) and
+--  the two filters. The Jorvik backend wraps these in tasks and
+--  protected objects, which the host test runs.
+project Exec_Proof is
+   for Source_Dirs use ("src/", "../../crates/keel_core/src/");
+   for Source_Files use
+     ("keel.ads", "keel-time.ads", "keel-sync.ads",
+      "keel-exec.ads", "keel-exec-schedule.ads",
+      "keel-exec-schedule.adb", "keel-exec-load.ads",
+      "keel-exec-load.adb", "keel-exec-stack.ads",
+      "keel-exec-stack.adb", "keel-filter.ads", "keel-filter.adb",
+      "keel-sync-double_buffer.ads", "keel-sync-double_buffer.adb",
+      "proved.ads", "proved.adb");
+   for Object_Dir use "obj/";
+   for Create_Missing_Dirs use "True";
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022");
+   end Compiler;
+   package Prove is
+      for Proof_Switches ("Ada") use
+        ("--level=2", "--checks-as-errors=on",
+         "-A=info-unrolling-inlining");
+   end Prove;
+end Exec_Proof;

@@ -47,6 +47,8 @@ directory with `alr build`, or all of them with `tools/ci-build`.
 | `v2_ch03_macro_pad_nucleo` | Volume 2, 3, Port it: the same device on the G474's USB peripheral (PA11 and PA12, CN10 pins 14 and 12, through a USB breakout), the keys on D2, D4, D7 and D8 | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
 | `v2_ch04_sound_meter` | Volume 2, 4, "Sound-level meter & chime": a PDM microphone (GP21, GP22) on PIO0 measured through a CIC filter and A-weighting every 125 ms, shown on Chapter 16's ST7789; a MAX98357A on I2S (GP18 to GP20) chimes when the level reaches the alarm; keelsh's commands plus `meter`, `chime` and `audio` | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
 | `v2_ch04_sound_meter_nucleo` | Volume 2, 4, Port it: the microphone on I2S2 (PB13, PB15), the amplifier on I2S3 (PC10, PA4, PC12), both at 47 832 Hz | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
+| `v2_ch05_pipeline` | Volume 2, 5, "Dual-core sensor pipeline": the BME280 and SHT40 sampled every 100 ms by a task on core 0, filtered and drawn on Chapter 16's ST7789 by a task on core 1, with keelsh's `tasks` and `pipe` commands | `light_tasking_rp2350` 16.0.0 (Jorvik, TIMER1 time base), `keel_seam_jorvik`, the chip HAL from `keel_rp2350/src` |
+| `v2_ch05_pipeline_nucleo` | Volume 2, 5, Port it: the same two jobs in two tasks on one core with a synthetic sensor, reported over RTT; build-only | `light_tasking_stm32g4xx` 16.0.0, `keel_seam_jorvik` |
 
 `listings/` holds every numbered listing of the book, byte for byte,
 as exported by the manuscript build (`listings/INDEX.csv` maps each
