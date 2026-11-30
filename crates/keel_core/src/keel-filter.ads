@@ -13,9 +13,12 @@ is
    --  The middle one of three
    function Median3 (A, B, C : Reading) return Reading
      with Post => Median3'Result in A | B | C
-                  and then Median3'Result <= Reading'Max (A, Reading'Max (B, C))
-                  and then Median3'Result >= Reading'Min (A, Reading'Min (B, C))
-                  and then (if A <= B and then B <= C then Median3'Result = B);
+                  and then Median3'Result
+                           <= Reading'Max (A, Reading'Max (B, C))
+                  and then Median3'Result
+                           >= Reading'Min (A, Reading'Min (B, C))
+                  and then
+                    (if A <= B and then B <= C then Median3'Result = B);
 
    --  Each step moves the average a 2**-Shift of the way to the
    --  reading: a time constant of 2**Shift samples
@@ -30,10 +33,13 @@ is
      with Post => Value (Start'Result) = V;
 
    --  The average moves towards X and never past it
-   procedure Update (F : in out Smoother; X : Reading; Shift : Shift_Count)
+   procedure Update
+     (F : in out Smoother; X : Reading; Shift : Shift_Count)
      with Post => (if Value (F)'Old <= X
-                   then Value (F) >= Value (F)'Old and then Value (F) <= X
-                   else Value (F) <= Value (F)'Old and then Value (F) >= X);
+                   then Value (F) >= Value (F)'Old
+                        and then Value (F) <= X
+                   else Value (F) <= Value (F)'Old
+                        and then Value (F) >= X);
 private
    --  The average times 256
    type Smoother is record

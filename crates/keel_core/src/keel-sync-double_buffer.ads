@@ -60,7 +60,8 @@ is
                   and then S.Reading = Got
                   and then not S.Fresh
                   and then S.Front = S.Front'Old
-                  and then S.Taken = S.Taken'Old + (if Got then 1 else 0)
+                  and then S.Taken
+                           = S.Taken'Old + (if Got then 1 else 0)
                   and then S.Written = S.Written'Old;
 
    --  The reader is done with the front

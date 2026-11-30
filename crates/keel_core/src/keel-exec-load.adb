@@ -8,7 +8,8 @@ is
    function Share (Busy : Span; Elapsed : Span) return Per_Mille is
      (if Busy >= Elapsed then 1_000
       else Per_Mille
-        (Long_Long_Integer (Busy) * 1_000 / Long_Long_Integer (Elapsed)));
+        (Long_Long_Integer (Busy) * 1_000
+         / Long_Long_Integer (Elapsed)));
 
    procedure Look
      (M          : in out Meter;

@@ -24,7 +24,8 @@ is
      with Pre  => Count <= Stack'Length,
           Post => (for all I in Stack'First .. Stack'First + Count - 1
                    => Stack (I) = Pattern)
-                  and then (for all I in Stack'First + Count .. Stack'Last
+                  and then (for all I
+                              in Stack'First + Count .. Stack'Last
                             => Stack (I) = Stack'Old (I));
 
    --  How many words from the low end are still painted
@@ -35,8 +36,9 @@ is
                                 Stack'First + Untouched'Result - 1
                             => Stack (I) = Pattern)
                   and then (Untouched'Result = Stack'Length
-                            or else Stack (Stack'First + Untouched'Result)
-                                    /= Pattern);
+                            or else
+                              Stack (Stack'First + Untouched'Result)
+                              /= Pattern);
 
    --  The most the stack has used, in bytes
    function Used_Bytes (Stack : Words) return Natural

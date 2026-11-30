@@ -29,7 +29,8 @@ is
    --  The first release: Phase microseconds after Now
    function Start
      (Now : Keel.Time.Time; Phase : Keel.Time.Time_Span) return State
-     with Pre  => Now <= Keel.Time.Max_Clock and then Phase in 0 .. 2**40,
+     with Pre  => Now <= Keel.Time.Max_Clock
+                  and then Phase in 0 .. 2**40,
           Post => Start'Result.Next = Now + Phase
                   and then Start'Result.Releases = 0
                   and then Start'Result.Overruns = 0;
@@ -47,7 +48,8 @@ is
       Period : Period_Span)
      with Pre  => Now <= Keel.Time.Max_Clock and then S.Next <= Now,
           Post => S.Next > Now
-                  and then Between (Now, S.Next) <= Long_Long_Integer (Period)
+                  and then Between (Now, S.Next)
+                           <= Long_Long_Integer (Period)
                   and then Between (S.Next'Old, S.Next)
                            mod Long_Long_Integer (Period) = 0
                   and then S.Releases = Count'Min (Count'Last,

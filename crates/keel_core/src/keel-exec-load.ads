@@ -45,7 +45,8 @@ is
      with Pre  => Busy_Total >= M.Last_Busy
                   and then Now >= M.Last_At
                   and then Now <= Keel.Time.Max_Clock
-                  and then Keel.Time.Time_Span (Now - M.Last_At) in Span,
+                  and then Keel.Time.Time_Span (Now - M.Last_At)
+                           in Span,
           Post => M.Last_Busy = Busy_Total
                   and then M.Last_At = Now
                   and then M.Peak >= M.Current

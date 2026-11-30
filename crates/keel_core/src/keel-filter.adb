@@ -9,9 +9,11 @@ is
    function Start (V : Reading) return Smoother is
      ((Y => Long_Long_Integer (V) * 256));
 
-   procedure Update (F : in out Smoother; X : Reading; Shift : Shift_Count)
+   procedure Update
+     (F : in out Smoother; X : Reading; Shift : Shift_Count)
    is
-      Target : constant Long_Long_Integer := Long_Long_Integer (X) * 256;
+      Target : constant Long_Long_Integer :=
+        Long_Long_Integer (X) * 256;
       Pow    : constant Long_Long_Integer := 2**Shift;
       Gap    : constant Long_Long_Integer := Target - F.Y;
    begin
