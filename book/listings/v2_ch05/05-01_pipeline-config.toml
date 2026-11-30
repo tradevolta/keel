@@ -1,0 +1,6 @@
+[configuration.values]
+light_tasking_rp2350.Board = "rpi_pico2"
+# TIMER0 and its alarm 3 are Keel.Time.Bare's: the runtime keeps
+# time on TIMER1
+light_tasking_rp2350.Time_Base_Timer = "TIMER1"
+light_tasking_rp2350.Interrupt_Stack_Size = 2048
