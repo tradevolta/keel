@@ -1,0 +1,49 @@
+--  SPDX-License-Identifier: Apache-2.0
+with "config/v2_ch06_motor_config.gpr";
+with "runtime_build.gpr";
+with "ravenscar_build.gpr";
+with "keel_core.gpr";
+with "keel_cli.gpr";
+with "keel_drivers.gpr";
+with "keel_log.gpr";
+with "keel_rp2350_svd.gpr";
+with "keel_seam_jorvik.gpr";
+with "keel_ui.gpr";
+
+project V2_Ch06_Motor is
+   for Target use Runtime_Build'Target;
+   for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+
+   --  As Chapter 5: Volume 1's keelsh and Chapter 16's board,
+   --  Chapter 1's sensor bus, the RP2350 chip HAL from its sources.
+   --  control/ the loop (the host test compiles it too), plot/ the
+   --  OLED's picture, common/ the supervisor, the commands and the
+   --  main program, pico2w/ the pins, the tasks and the bridges.
+   Chip := "../../crates/keel_rp2350/src/";
+   for Source_Dirs use
+     ("../ch15_keelsh/src/common/", "../ch16_pocket_dashboard/src/pico2w/",
+      "../v2_ch01_weather_station/src/common/",
+      "../v2_ch01_weather_station/src/pico2w/",
+      Chip, "src/control/", "src/plot/", "src/common/", "src/pico2w/",
+      "config/");
+   for Excluded_Source_Files use
+     ("keelsh.adb", "display.adb", "station.ads", "station.adb",
+      "weather_station.adb", "i2c_commands.ads", "i2c_commands.adb");
+   for Object_Dir use "obj/" & V2_Ch06_Motor_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("motor_speed.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        V2_Ch06_Motor_Config.Ada_Compiler_Switches &
+        ("-gnat2022", "-ffunction-sections", "-fdata-sections",
+         "-fstack-usage");
+      for Local_Configuration_Pragmas use "gnat.adc";
+   end Compiler;
+
+   package Linker is
+      for Switches ("Ada") use
+        Runtime_Build.Linker_Switches & ("-Wl,--gc-sections");
+   end Linker;
+end V2_Ch06_Motor;

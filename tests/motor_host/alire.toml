@@ -1,0 +1,19 @@
+name = "motor_host"
+description = "Host test: motor control, encoder, PIO program, timing"
+version = "0.6.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["motor_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_core = "*"
+keel_drivers = "*"
+keel_ui = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_ui = { path = "../../crates/keel_ui" }

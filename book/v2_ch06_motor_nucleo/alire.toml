@@ -1,0 +1,31 @@
+name = "v2_ch06_motor_nucleo"
+description = "Volume 2, Chapter 6, NUCLEO-G474RE: the motor's loop, one core"
+version = "0.6.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "stm32g4", "nucleo", "motor", "pid", "keel"]
+
+executables = ["nucleo_motor"]
+
+# The chip HAL's GPIO, PWM and encoder are compiled from their
+# sources (see the project file): they don't use Keel.Time.Bare,
+# whose SysTick the tasking runtime keeps. The runtime's default
+# clock is 170 MHz from HSI16, with APB1 undivided.
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_tasking_stm32g4xx = "=16.0.0"
+keel_core = "*"
+keel_drivers = "*"
+keel_seam_jorvik = "*"
+keel_stm32g4_svd = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_seam_jorvik = { path = "../../crates/keel_seam_jorvik" }
+keel_stm32g4_svd = { path = "../../crates/keel_stm32g4_svd" }
+
+[configuration.values]
+light_tasking_stm32g4xx.MCU_Sub_Family = "G474"
+light_tasking_stm32g4xx.MCU_Flash_Memory_Size = "E"

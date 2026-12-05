@@ -23,9 +23,11 @@ is
    end record;
 
    --  SMS = 7 with TS = TI1FP1 (5): external clock mode 1, the
-   --  counter counts edges on channel 1's pin
-   type Slave_Mode is (Off, External_Clock_1) with Size => 3;
-   for Slave_Mode use (Off => 0, External_Clock_1 => 7);
+   --  counter counts edges on channel 1's pin. SMS = 3: encoder
+   --  mode 3, up or down on every edge of TI1 and TI2 (30.4.18).
+   type Slave_Mode is (Off, Encoder_3, External_Clock_1)
+     with Size => 3;
+   for Slave_Mode use (Off => 0, Encoder_3 => 3, External_Clock_1 => 7);
    type Trigger is (ITR0, TI1FP1) with Size => 3;
    for Trigger use (ITR0 => 0, TI1FP1 => 5);
 
@@ -61,6 +63,8 @@ is
    --  CCxS: what a channel does, compare (an output) or capture.
    --  OCxM: PWM mode 1 is high while CNT < CCRx. OCxM's fourth bit
    --  is elsewhere in the register and stays 0.
+   --  Input_TI1 (CCxS = 01) is the channel's own pin: TI1 for
+   --  channel 1, TI2 for channel 2
    type Channel_Use is (Compare, Input_TI1) with Size => 2;
    for Channel_Use use (Compare => 0, Input_TI1 => 1);
    type Compare_Mode is (Frozen, PWM_1) with Size => 3;

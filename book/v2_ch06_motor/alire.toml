@@ -1,0 +1,39 @@
+name = "v2_ch06_motor"
+description = "Volume 2, Chapter 6: a speed-controlled motor on Jorvik"
+version = "0.6.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "rp2350", "pico2w", "motor", "pid", "keel"]
+
+executables = ["motor_speed"]
+
+# The light-tasking runtime brings its own startup and vector table;
+# Keel's RP2350 chip HAL is compiled from its sources, as in
+# Chapter 5.
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_tasking_rp2350 = "=16.0.0"
+keel_core = "*"
+keel_cli = "*"
+keel_drivers = "*"
+keel_log = "*"
+keel_rp2350_svd = "*"
+keel_seam_jorvik = "*"
+keel_ui = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_cli = { path = "../../crates/keel_cli" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_log = { path = "../../crates/keel_log" }
+keel_rp2350_svd = { path = "../../crates/keel_rp2350_svd" }
+keel_seam_jorvik = { path = "../../crates/keel_seam_jorvik" }
+keel_ui = { path = "../../crates/keel_ui" }
+
+[configuration.values]
+light_tasking_rp2350.Board = "rpi_pico2"
+# TIMER0 and its alarm 3 are Keel.Time.Bare's: the runtime keeps
+# time on TIMER1
+light_tasking_rp2350.Time_Base_Timer = "TIMER1"
+light_tasking_rp2350.Interrupt_Stack_Size = 2048

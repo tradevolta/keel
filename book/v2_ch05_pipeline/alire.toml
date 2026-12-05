@@ -1,6 +1,6 @@
 name = "v2_ch05_pipeline"
 description = "Volume 2, Chapter 5: a dual-core sensor pipeline on Jorvik"
-version = "0.6.0-dev"
+version = "0.6.0"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
 website = "https://github.com/tradevolta/keel"

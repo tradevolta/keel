@@ -14,7 +14,9 @@ package body Keel.Exec.Jorvik is
       end Wait_Open;
 
       procedure Record_Run
-        (S : Keel.Exec.Schedule.State; Run : Keel.Time.Time_Span) is
+        (S : Keel.Exec.Schedule.State;
+         Run : Keel.Time.Time_Span;
+         Late : Keel.Time.Time_Span := 0) is
       begin
          Stats.Releases := S.Releases;
          Stats.Overruns := S.Overruns;
@@ -22,7 +24,21 @@ package body Keel.Exec.Jorvik is
          if Run > Stats.Longest_Run then
             Stats.Longest_Run := Run;
          end if;
+         Stats.Last_Late := Late;
+         if Late < Stats.Least_Late then
+            Stats.Least_Late := Late;
+         end if;
+         if Late > Stats.Most_Late then
+            Stats.Most_Late := Late;
+         end if;
       end Record_Run;
+
+      procedure Clear is
+      begin
+         Stats.Longest_Run := 0;
+         Stats.Least_Late := Keel.Time.Time_Span'Last;
+         Stats.Most_Late := 0;
+      end Clear;
 
       function Get return Statistics is (Stats);
    end Ledger;

@@ -87,9 +87,11 @@ package body Keel.PIO.RP2350 is
       end if;
    end Claim;
 
-   procedure Use_Pin (B : Block; Id : Pin_Id; Stat : out Status) is
+   procedure Use_Pin
+     (B : Block; Id : Pin_Id; Stat : out Status;
+      Bias : Keel.GPIO.Pull := Keel.GPIO.Floating) is
    begin
-      Keel.GPIO.RP2350.Reserve (Id, Stat);
+      Keel.GPIO.RP2350.Reserve (Id, Stat, Bias);
       if Stat = Ok then
          --  PIO0 is function 6, PIO1 7, PIO2 8 (9.4, Table 677)
          Keel.GPIO.RP2350.Select_Function
@@ -240,6 +242,15 @@ package body Keel.PIO.RP2350 is
       end loop;
       Regs (B).TXF (PIO_Blocks.Machine (M)) := UInt32 (W);
    end Put;
+
+   procedure Take
+     (B : Block; M : Machine; W : out Word; Got : out Boolean)
+   is
+   begin
+      Got := not RX_Empty (B, M);
+      W := (if Got then Word (Regs (B).RXF (PIO_Blocks.Machine (M)))
+            else 0);
+   end Take;
 
    procedure Get
      (B        : Block;

@@ -70,4 +70,27 @@ is
       end loop;
       Stat := To_Reading (Dev.Last);
    end Flush;
+
+   procedure Flush_Page
+     (Dev  : in out Device;
+      Port : in out Bus.Controller;
+      F    : Frame;
+      P    : Page;
+      Stat : out Reading_Status)
+   is
+      Chunk : Byte_Array (0 .. Width) := [others => 0];
+   begin
+      Bus.Write
+        (Port, Dev.Addr,
+         [Commands, 16#21#, 0, Width - 1, 16#22#, Byte (P), Byte (P)],
+         Dev.Last);
+      if Dev.Last = Ok then
+         Chunk (0) := Data;
+         for X in Column loop
+            Chunk (X + 1) := F (P, X);
+         end loop;
+         Bus.Write (Port, Dev.Addr, Chunk, Dev.Last);
+      end if;
+      Stat := To_Reading (Dev.Last);
+   end Flush_Page;
 end Keel.Drivers.SSD1306;

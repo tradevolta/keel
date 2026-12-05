@@ -7,18 +7,20 @@ package body Keel.Exec.Jorvik.Periodic is
    Books : Ledger;
 
    procedure Run is
-      S            : Keel.Exec.Schedule.State;
+      S : Keel.Exec.Schedule.State;
+      Release : Keel.Time.Time;
       Began, Ended : Keel.Time.Time;
    begin
       Books.Wait_Open;
       S := Keel.Exec.Schedule.Start (Keel.Time.Jorvik.Clock, Phase);
       loop
-         Keel.Time.Jorvik.Wait_Until (S.Next);
+         Release := S.Next;
+         Keel.Time.Jorvik.Wait_Until (Release);
          Began := Keel.Time.Jorvik.Clock;
          Job;
          Ended := Keel.Time.Jorvik.Clock;
          Keel.Exec.Schedule.Advance (S, Ended, Period);
-         Books.Record_Run (S, Ended - Began);
+         Books.Record_Run (S, Ended - Began, Began - Release);
       end loop;
    end Run;
 
@@ -28,6 +30,11 @@ package body Keel.Exec.Jorvik.Periodic is
    end Start;
 
    function Statistics return Keel.Exec.Jorvik.Statistics is (Books.Get);
+
+   procedure Clear is
+   begin
+      Books.Clear;
+   end Clear;
 
    function Releases return Natural is
      (Natural (Long_Long_Integer'Min

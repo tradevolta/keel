@@ -33,11 +33,13 @@
 | `exec_proof/` | GNATprove proves `Keel.Exec.Schedule`, `Keel.Exec.Load`, `Keel.Exec.Stack`, `Keel.Sync.Double_Buffer` and `Keel.Filter` (`gnatprove` 16.1.0) | Volume 2, Chapter 5 |
 | `seam_host/` | The Jorvik seam on the host under `pragma Profile (Jorvik)`: the schedule against a loop, the load against floating point, the double buffer under two tasks, events with deadlines, a periodic task running a Chapter 1 driver (`gnat_native`) | Volume 2, Chapter 5 |
 | `scene_host/` | The pipeline's scene on the host: the numbers as the screen prints them, the history's scale, and `Pipeline_Scene.Painter` drawing a whole frame, with `--svg FILE` (`gnat_native`) | Volume 2, Chapter 5 |
+| `control_proof/` | GNATprove proves `Keel.Control.PID` (the output within the bound, the integral clamped), `Keel.Encoder`, the quadrature program for PIO, `Keel.Drivers.TB6612`'s table and interlocks, and the motor project's current rule (`gnatprove` 16.1.0) | Volume 2, Chapter 6 |
+| `motor_host/` | The TB6612 against the datasheet's table, the encoder's arithmetic, the PIO quadrature program run instruction by instruction, the motor project's own control job on a model motor (step response, anti-windup, stall and encoder faults), the current rule, response-time analysis of the task set, and the OLED's plot as an SVG (`gnat_native`) | Volume 2, Chapter 6 |
 
 The host tests are plain Ada mains with a small `Check` procedure,
 not AUnit. Planned: `hil/` (hardware-in-the-loop scenarios) and
 `proof/` (GNATprove projects, Chapter 24; `gpio_proof/`, `clock_proof/`,
-`irq_proof/`, `timer_proof/`, `adc_proof/`, `dma_proof/`, `pio_proof/`, `power_proof/`, `uart_proof/`, `spi_proof/`, `i2c_proof/`, `can_proof/`, `audio_proof/` and `exec_proof/`
+`irq_proof/`, `timer_proof/`, `adc_proof/`, `dma_proof/`, `pio_proof/`, `power_proof/`, `uart_proof/`, `spi_proof/`, `i2c_proof/`, `can_proof/`, `audio_proof/`, `exec_proof/` and `control_proof/`
 move there).
 `tools/ci-build` builds and runs every crate here, and proves the
 ones that depend on `gnatprove`.

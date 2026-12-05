@@ -15,11 +15,17 @@ package Keel.Exec.Jorvik
   with Preelaborate
 is
    type Statistics is record
-      Releases    : Keel.Exec.Schedule.Count := 0;
-      Overruns    : Keel.Exec.Schedule.Count := 0;
+      Releases : Keel.Exec.Schedule.Count := 0;
+      Overruns : Keel.Exec.Schedule.Count := 0;
       --  The last run and the longest, start to end of the job
-      Last_Run    : Keel.Time.Time_Span := 0;
+      Last_Run : Keel.Time.Time_Span := 0;
       Longest_Run : Keel.Time.Time_Span := 0;
+      --  How late the job began after its release: the last time,
+      --  and the least and the most since the last Clear. Their
+      --  difference is the release jitter.
+      Last_Late : Keel.Time.Time_Span := 0;
+      Least_Late : Keel.Time.Time_Span := Keel.Time.Time_Span'Last;
+      Most_Late : Keel.Time.Time_Span := 0;
    end record;
 
    --  What a job's task and its owner share. The ceiling is high
@@ -31,10 +37,14 @@ is
       procedure Open;
       entry Wait_Open;
       procedure Record_Run
-        (S : Keel.Exec.Schedule.State; Run : Keel.Time.Time_Span);
+        (S : Keel.Exec.Schedule.State;
+         Run : Keel.Time.Time_Span;
+         Late : Keel.Time.Time_Span := 0);
+      --  Forget the longest run and the extremes of lateness
+      procedure Clear;
       function Get return Statistics;
    private
       Opened : Boolean := False;
-      Stats  : Statistics;
+      Stats : Statistics;
    end Ledger;
 end Keel.Exec.Jorvik;

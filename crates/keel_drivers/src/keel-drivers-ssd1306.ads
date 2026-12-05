@@ -81,6 +81,16 @@ is
       Port : in out Bus.Controller;
       F    : Frame;
       Stat : out Reading_Status);
+
+   --  Send one page of the frame: a window of that page, then the
+   --  control byte and its 128 bytes. Eight calls send a frame in
+   --  slices, for a program that can't hold the bus for a whole one.
+   procedure Flush_Page
+     (Dev  : in out Device;
+      Port : in out Bus.Controller;
+      F    : Frame;
+      P    : Page;
+      Stat : out Reading_Status);
 private
    type Device is limited record
       Addr : Device_Address := Address_SA0_Low;

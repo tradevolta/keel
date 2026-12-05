@@ -1,6 +1,6 @@
 name = "scene_host"
 description = "Host test: the pipeline's scene, its text and its screen"
-version = "0.6.0-dev"
+version = "0.6.0"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
 website = "https://github.com/tradevolta/keel"

@@ -58,11 +58,12 @@ is
    type Alternate_Function is range 0 .. 15;
 
    --  Give a pin to a peripheral: mark it taken and switch it to
-   --  alternate function AF at the very high speed setting. In_Use:
+   --  alternate function AF at the very high speed setting, with
+   --  Bias on the pin (Floating leaves the pull as it is). In_Use:
    --  it has an owner.
    procedure Reserve
      (Id : Port_Id; P : Pin_Number; AF : Alternate_Function;
-      Stat : out Status);
+      Stat : out Status; Bias : Pull := Floating);
 
    --  Give a pin to an analog peripheral (ADC, DAC, comparator):
    --  mark it taken, analog mode, no pull. In_Use: it has an owner.

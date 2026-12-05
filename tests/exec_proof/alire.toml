@@ -1,6 +1,6 @@
 name = "exec_proof"
 description = "Proof: GNATprove on Keel.Exec, the double buffer and filters"
-version = "0.6.0-dev"
+version = "0.6.0"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
 website = "https://github.com/tradevolta/keel"

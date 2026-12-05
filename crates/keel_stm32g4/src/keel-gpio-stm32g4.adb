@@ -155,7 +155,7 @@ package body Keel.GPIO.STM32G4 is
 
    procedure Reserve
      (Id : Port_Id; P : Pin_Number; AF : Alternate_Function;
-      Stat : out Status)
+      Stat : out Status; Bias : Pull := Floating)
    is
    begin
       if Taken (Id, P) then
@@ -181,6 +181,11 @@ package body Keel.GPIO.STM32G4 is
          Speeds.Arr (Integer (P)) := Speed_Code (Fast);
          Port (Id).OSPEEDR := Speeds;
       end;
+      --  The pull stays as it was unless one is asked for, as
+      --  before Bias was added
+      if Bias /= Floating then
+         Set_Pull (Id, P, Bias);
+      end if;
       Set_Mode (Port (Id).all, Pin (P), Alternate);
 
       Taken (Id, P) := True;

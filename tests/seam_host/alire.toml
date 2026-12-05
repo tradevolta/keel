@@ -1,6 +1,6 @@
 name = "seam_host"
 description = "Host test: the Jorvik seam, its schedule, load, stack and buffer"
-version = "0.6.0-dev"
+version = "0.6.0"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
 website = "https://github.com/tradevolta/keel"

@@ -5,6 +5,7 @@
 --  Configure sets a state machine up to run it, and Start runs it.
 --  A pin a block drives is given to it with Use_Pin.
 with System;
+with Keel.GPIO;
 with Keel.GPIO.RP2350;
 with Keel.Time;
 
@@ -33,8 +34,10 @@ package Keel.PIO.RP2350 is
    function Is_Claimed (B : Block; M : Machine) return Boolean;
 
    --  Reserve pin Id and connect it to block B (function PIO0, PIO1
-   --  or PIO2). In_Use: the pin has an owner.
-   procedure Use_Pin (B : Block; Id : Pin_Id; Stat : out Status)
+   --  or PIO2), with Bias on its pad. In_Use: the pin has an owner.
+   procedure Use_Pin
+     (B : Block; Id : Pin_Id; Stat : out Status;
+      Bias : Keel.GPIO.Pull := Keel.GPIO.Floating)
      with Pre => Is_Enabled (B)
                  and then Keel.GPIO.RP2350.Is_Enabled;
 
@@ -123,6 +126,12 @@ package Keel.PIO.RP2350 is
 
    --  Put W in M's TX FIFO, waiting while it is full
    procedure Put (B : Block; M : Machine; W : Word)
+     with Pre => Is_Claimed (B, M);
+
+   --  Take a word from M's RX FIFO if it holds one; Got says so.
+   --  Never waits.
+   procedure Take
+     (B : Block; M : Machine; W : out Word; Got : out Boolean)
      with Pre => Is_Claimed (B, M);
 
    --  Take a word from M's RX FIFO, waiting for one until Deadline.

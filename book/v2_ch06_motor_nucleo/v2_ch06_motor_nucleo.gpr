@@ -1,0 +1,36 @@
+--  SPDX-License-Identifier: Apache-2.0
+with "config/v2_ch06_motor_nucleo_config.gpr";
+with "runtime_build.gpr";
+with "ravenscar_build.gpr";
+with "keel_core.gpr";
+with "keel_drivers.gpr";
+with "keel_seam_jorvik.gpr";
+with "keel_stm32g4_svd.gpr";
+
+project V2_Ch06_Motor_Nucleo is
+   for Target use Runtime_Build'Target;
+   for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+
+   --  The Pico project's control package as it is; the pins, the
+   --  tasks and the main program are this board's. Keel's STM32G4
+   --  HAL from its sources, without its startup.
+   Chip := "../../crates/keel_stm32g4/src/";
+   for Source_Dirs use
+     ("../v2_ch06_motor/src/control/", Chip, "src/", "config/");
+   for Object_Dir use "obj/" & V2_Ch06_Motor_Nucleo_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("nucleo_motor.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        V2_Ch06_Motor_Nucleo_Config.Ada_Compiler_Switches &
+        ("-gnat2022", "-ffunction-sections", "-fdata-sections");
+      for Local_Configuration_Pragmas use "gnat.adc";
+   end Compiler;
+
+   package Linker is
+      for Switches ("Ada") use
+        Runtime_Build.Linker_Switches & ("-Wl,--gc-sections");
+   end Linker;
+end V2_Ch06_Motor_Nucleo;
