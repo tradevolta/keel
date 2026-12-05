@@ -1,0 +1,19 @@
+name = "fs_host"
+description = "Host test: CRCs, KV store, FAT16/32, power cuts, SD card, EEPROM"
+version = "0.7.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["fs_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_core = "*"
+keel_fs = "*"
+keel_drivers = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_fs = { path = "../../crates/keel_fs" }
+keel_drivers = { path = "../../crates/keel_drivers" }

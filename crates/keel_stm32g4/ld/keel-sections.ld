@@ -148,15 +148,22 @@ SECTIONS
     __keel_time_critical_end = .;
   } > sram AT > flash
   __keel_data_load = LOADADDR(.time_critical);
-  .data :
+  /* .data's load address follows from its address, so that an
+     alignment gap in RAM is the same gap in flash */
+  .data : AT (__keel_data_load + (ADDR(.data) - __keel_data_start))
   {
     *(.data .data.*)
     . = ALIGN(4);
     __keel_data_end = .;
-  } > sram AT > flash
+  } > sram
   ASSERT(LOADADDR(.data) - __keel_data_load
          == ADDR(.data) - __keel_data_start,
          "keel: .time_critical and .data must be one block")
+  /* The end of everything the image puts in flash: a store in the
+     chip's flash must start after it (Keel.Flash). */
+  __keel_flash_end = LOADADDR(.data) + SIZEOF(.data);
+  ASSERT(__keel_flash_end <= ORIGIN(flash) + LENGTH(flash),
+         "keel: the image doesn't fit in flash")
   .bss (NOLOAD) :
   {
     __keel_bss_start = .;

@@ -1,0 +1,13 @@
+name = "keel_fs"
+description = "Keel storage: a flash key/value store, FAT16/32, SD cards on SPI"
+version = "0.7.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "filesystem", "fat", "flash", "spark", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }

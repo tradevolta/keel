@@ -63,6 +63,23 @@ package Keel.Bus.SPI.RP2350 is
    --  A stream from D is on its way
    function Is_Streaming (D : Device) return Boolean;
 
+   --  Change the fastest clock D asks for, to take effect at its next
+   --  Acquire: an SD card wants 400 kHz until it is ready, then far
+   --  more. Not_Supported, and nothing changes, if the divider can't
+   --  go that slow.
+   procedure Set_Rate
+     (D : in out Device; Max : Bit_Rate; Stat : out Status)
+     with Pre => Is_Attached (D) and then not Holds (D);
+
+   --  Send Data with the bus set up for D but its chip select left
+   --  high: the clocks an SD card needs before its first command, and
+   --  after each one to let go of its data line. In_Use if another
+   --  device holds the bus.
+   procedure Write_Deselected
+     (D : in out Device; Data : Byte_Array; Stat : out Status)
+     with Pre  => Is_Attached (D) and then not Holds (D),
+          Post => not Holds (D);
+
    --  The rate D's divider gives, in Hz, rounded down
    function Rate_Of (D : Device) return Natural
      with Pre => Is_Attached (D);

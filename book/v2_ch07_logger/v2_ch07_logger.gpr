@@ -1,0 +1,43 @@
+--  SPDX-License-Identifier: Apache-2.0
+with "config/v2_ch07_logger_config.gpr";
+with "runtime_build.gpr";
+with "keel_core.gpr";
+with "keel_cli.gpr";
+with "keel_drivers.gpr";
+with "keel_fs.gpr";
+with "keel_log.gpr";
+with "keel_rp2350.gpr";
+with "keel_rp2350_svd.gpr";
+with "keel_ui.gpr";
+
+project V2_Ch07_Logger is
+   for Target use Runtime_Build'Target;
+   for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+
+   --  Volume 1's keelsh and Chapter 16's Pico board; Chapter 1's
+   --  station and its bus; common/ the logger, pico2w/ its flash
+   --  region, clock and card
+   for Source_Dirs use
+     ("../ch15_keelsh/src/common/", "../ch16_pocket_dashboard/src/pico2w/",
+      "../v2_ch01_weather_station/src/common/",
+      "../v2_ch01_weather_station/src/pico2w/",
+      "src/common/", "src/pico2w/", "config/");
+   for Excluded_Source_Files use
+     ("keelsh.adb", "display.adb", "weather_station.adb");
+   for Object_Dir use "obj/" & V2_Ch07_Logger_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("data_logger.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        V2_Ch07_Logger_Config.Ada_Compiler_Switches &
+        ("-gnat2022", "-ffunction-sections", "-fdata-sections");
+      for Local_Configuration_Pragmas use "gnat.adc";
+   end Compiler;
+
+   package Linker is
+      for Switches ("Ada") use
+        Keel_RP2350.Linker_Switches & ("-Wl,--gc-sections");
+   end Linker;
+end V2_Ch07_Logger;

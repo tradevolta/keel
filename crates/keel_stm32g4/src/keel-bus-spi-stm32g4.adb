@@ -295,4 +295,37 @@ package body Keel.Bus.SPI.STM32G4 is
       R.CR1.SPE := True;
       D.Streaming := False;
    end Finish_Stream;
+
+   procedure Set_Rate
+     (D : in out Device; Max : Bit_Rate; Stat : out Status)
+   is
+      Div   : Baud_Shift;
+      Found : Boolean;
+   begin
+      Solve_Power_Of_Two (Clock, Max, Div, Found);
+      if not Found then
+         Stat := Not_Supported;
+         return;
+      end if;
+      D.Shift := Div;
+      D.Want.Max_Rate := Max;
+      Stat := Ok;
+   end Set_Rate;
+
+   procedure Write_Deselected
+     (D : in out Device; Data : Byte_Array; Stat : out Status)
+   is
+      Again : Boolean;
+   begin
+      Acquire (Bus, D.Number, D.Want, Again, Stat);
+      if Stat /= Ok then
+         return;
+      end if;
+      if Again then
+         Configure (D);
+      end if;
+      Write (D, Data);
+      Release (Bus, D.Number);
+   end Write_Deselected;
+
 end Keel.Bus.SPI.STM32G4;

@@ -35,6 +35,9 @@ jobs:
           exe=$(find "$HOME/picotool" -type f -name picotool | head -n1)
           dirname "$exe" >> "$GITHUB_PATH"
 
+      - name: Install dosfstools and mtools (fs_host checks FAT with them)
+        run: sudo apt-get update && sudo apt-get install -y dosfstools mtools
+
       - name: Build all crates (each pins gnat_arm_elf 16.1.0)
         run: tools/ci-build
 

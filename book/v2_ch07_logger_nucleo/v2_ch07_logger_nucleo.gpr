@@ -1,0 +1,45 @@
+--  SPDX-License-Identifier: Apache-2.0
+with "config/v2_ch07_logger_nucleo_config.gpr";
+with "runtime_build.gpr";
+with "keel_core.gpr";
+with "keel_cli.gpr";
+with "keel_drivers.gpr";
+with "keel_fs.gpr";
+with "keel_log.gpr";
+with "keel_stm32g4.gpr";
+with "keel_stm32g4_svd.gpr";
+with "keel_ui.gpr";
+
+project V2_Ch07_Logger_Nucleo is
+   for Target use Runtime_Build'Target;
+   for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+
+   --  The Pico project's logger, station and shell; Chapter 16's
+   --  NUCLEO board and Chapter 1's bus on I2C1; src/ the flash
+   --  region, a clock that isn't set, and the console as the sink
+   for Source_Dirs use
+     ("../ch15_keelsh/src/common/",
+      "../ch16_pocket_dashboard_nucleo/src/",
+      "../v2_ch01_weather_station/src/common/",
+      "../v2_ch01_weather_station_nucleo/src/",
+      "../v2_ch07_logger/src/common/", "src/", "config/");
+   for Excluded_Source_Files use
+     ("keelsh.adb", "display.adb", "weather_station.adb");
+   for Object_Dir use
+     "obj/" & V2_Ch07_Logger_Nucleo_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("data_logger.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        V2_Ch07_Logger_Nucleo_Config.Ada_Compiler_Switches &
+        ("-gnat2022", "-ffunction-sections", "-fdata-sections");
+      for Local_Configuration_Pragmas use "gnat.adc";
+   end Compiler;
+
+   package Linker is
+      for Switches ("Ada") use
+        Keel_STM32G4.Linker_Switches & ("-Wl,--gc-sections");
+   end Linker;
+end V2_Ch07_Logger_Nucleo;
