@@ -1,0 +1,24 @@
+name = "docs_host"
+description = "The host examples on Keel's documentation site: no board needed"
+version = "0.7.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["host", "keel", "examples"]
+
+# Each example is a main of its own: see docs_host.gpr. tools/ci-build
+# runs the first executable, Run_All, which runs them all.
+executables = ["run_all"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_adl_compat = "*"
+keel_core = "*"
+keel_drivers = "*"
+keel_host = "*"
+
+[[pins]]
+keel_adl_compat = { path = "../../crates/keel_adl_compat" }
+keel_core = { path = "../../crates/keel_core" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_host = { path = "../../crates/keel_host" }

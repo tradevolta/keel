@@ -1,0 +1,72 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  The documentation site's examples for the Pico 2 W. Every file in
+--  Main is a complete program that a page shows whole.
+with "config/docs_pico2w_config.gpr";
+with "runtime_build.gpr";
+with "keel_core.gpr";
+with "keel_cli.gpr";
+with "keel_drivers.gpr";
+with "keel_fs.gpr";
+with "keel_log.gpr";
+with "keel_rp2350.gpr";
+with "keel_rp2350_svd.gpr";
+with "keel_ui.gpr";
+
+project Docs_Pico2w is
+   for Target use Runtime_Build'Target;
+   for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & Docs_Pico2w_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use
+     ("adc_read.adb",
+      "audio_chime.adb",
+      "bme280_read.adb",
+      "cli_shell.adb",
+      "clock_pll.adb",
+      "dac_pwm.adb",
+      "dma_copy.adb",
+      "eeprom_24lc.adb",
+      "encoder_count.adb",
+      "gpio_blink.adb",
+      "gpio_button.adb",
+      "gpio_edges.adb",
+      "i2c_scan.adb",
+      "ina219_meter.adb",
+      "kv_settings.adb",
+      "mcp2515_can.adb",
+      "motor_pid.adb",
+      "onewire_ds18b20.adb",
+      "pio_blink.adb",
+      "power_sleep.adb",
+      "pwm_fade.adb",
+      "rtc_calendar.adb",
+      "sd_logger.adb",
+      "sensor_logger.adb",
+      "sht4x_read.adb",
+      "spi_exchange.adb",
+      "ssd1306_hello.adb",
+      "st7789_canvas.adb",
+      "time_periodic.adb",
+      "timer_alarm.adb",
+      "trace_hello.adb",
+      "uart_echo.adb",
+      "usb_keyboard.adb",
+      "usb_serial.adb",
+      "veml7700_lux.adb",
+      "watchdog_feed.adb",
+      "ws2812_rainbow.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Docs_Pico2w_Config.Ada_Compiler_Switches &
+        ("-gnat2022", "-ffunction-sections", "-fdata-sections");
+   end Compiler;
+
+   package Linker is
+      for Switches ("Ada") use
+        Keel_RP2350.Linker_Switches & ("-Wl,--gc-sections");
+   end Linker;
+end Docs_Pico2w;

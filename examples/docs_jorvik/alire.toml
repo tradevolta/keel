@@ -1,0 +1,25 @@
+name = "docs_jorvik"
+description = "Docs example: the Jorvik tasking seam on the NUCLEO-G474RE"
+version = "0.7.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "stm32g4", "nucleo", "tasking", "jorvik", "keel", "examples"]
+
+executables = ["tasks_demo"]
+
+# The light-tasking runtime owns SysTick and the vector table, so no
+# chip HAL here: the seam's time, events and periodic jobs only.
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_tasking_stm32g4xx = "=16.0.0"
+keel_core = "*"
+keel_seam_jorvik = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_seam_jorvik = { path = "../../crates/keel_seam_jorvik" }
+
+[configuration.values]
+light_tasking_stm32g4xx.MCU_Sub_Family = "G474"
+light_tasking_stm32g4xx.MCU_Flash_Memory_Size = "E"

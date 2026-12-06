@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # tools/ci-build -- build every Alire crate in the repo, as CI does.
 #   tools/ci-build             all crates under crates/, book/,
-#                              tools/ and tests/
+#                              tools/, tests/ and examples/
 #   tools/ci-build book/ch01_hello_photon ...
 # Book projects cross-compiled for a board (they depend on
 # gnat_arm_elf) also get a size report; RP2350 ones, with picotool,
@@ -19,7 +19,7 @@ root=$PWD
 if [ $# -gt 0 ]; then
   crates=("$@")
 else
-  mapfile -t crates < <(find crates book tools tests \
+  mapfile -t crates < <(find crates book tools tests examples \
     -mindepth 2 -maxdepth 2 \
     -name alire.toml -printf '%h\n' | sort)
 fi
@@ -49,6 +49,18 @@ for c in "${crates[@]}"; do
         echo "ok: $c passed"
       else
         echo "FAILED: $c tests"; fail=1
+      fi
+      ;;
+    examples/*)
+      # The documentation site's examples: host ones run too
+      if grep -q '^gnat_native' "$c/alire.toml"; then
+        exe=$(sed -n 's/^executables *= *\[ *"\([^"]*\)".*/\1/p' \
+          "$c/alire.toml")
+        if "$c/bin/$exe"; then
+          echo "ok: $c ran"
+        else
+          echo "FAILED: $c run"; fail=1
+        fi
       fi
       ;;
   esac

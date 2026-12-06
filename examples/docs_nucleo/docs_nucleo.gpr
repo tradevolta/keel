@@ -1,0 +1,42 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  The documentation site's examples for the NUCLEO-G474RE. Every
+--  file in Main is a complete program that a page shows whole.
+with "config/docs_nucleo_config.gpr";
+with "runtime_build.gpr";
+with "keel_core.gpr";
+with "keel_drivers.gpr";
+with "keel_fs.gpr";
+with "keel_stm32g4.gpr";
+with "keel_stm32g4_svd.gpr";
+
+project Docs_Nucleo is
+   for Target use Runtime_Build'Target;
+   for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & Docs_Nucleo_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use
+     ("nucleo_blink.adb",
+      "nucleo_can.adb",
+      "nucleo_dac.adb",
+      "nucleo_encoder.adb",
+      "nucleo_i2c.adb",
+      "nucleo_pwm.adb",
+      "nucleo_settings.adb",
+      "nucleo_spi.adb",
+      "nucleo_uart.adb",
+      "nucleo_watchdog.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Docs_Nucleo_Config.Ada_Compiler_Switches &
+        ("-gnat2022", "-ffunction-sections", "-fdata-sections");
+   end Compiler;
+
+   package Linker is
+      for Switches ("Ada") use
+        Keel_STM32G4.Linker_Switches & ("-Wl,--gc-sections");
+   end Linker;
+end Docs_Nucleo;

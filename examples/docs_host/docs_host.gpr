@@ -1,0 +1,27 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  The documentation site's host examples: Keel's portable packages
+--  and its fakes, built with the native compiler and run on a PC.
+with "config/docs_host_config.gpr";
+with "keel_adl_compat.gpr";
+with "keel_core.gpr";
+with "keel_drivers.gpr";
+with "keel_host.gpr";
+
+project Docs_Host is
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & Docs_Host_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use
+     ("run_all.adb",
+      "host_filter_pid.adb",
+      "host_parsing.adb",
+      "host_fake_gpio.adb",
+      "host_fake_i2c.adb",
+      "host_adl.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Docs_Host_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnata");
+   end Compiler;
+end Docs_Host;

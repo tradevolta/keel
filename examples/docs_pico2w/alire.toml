@@ -1,0 +1,38 @@
+name = "docs_pico2w"
+description = "The examples on Keel's documentation site, for the Raspberry Pi Pico 2 W"
+version = "0.7.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "rp2350", "pico2w", "keel", "examples"]
+
+# Each example is a main of its own: see docs_pico2w.gpr
+executables = ["gpio_blink"]
+
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_rp2350 = "=16.0.0"
+keel_core = "*"
+keel_cli = "*"
+keel_drivers = "*"
+keel_fs = "*"
+keel_log = "*"
+keel_rp2350 = "*"
+keel_rp2350_svd = "*"
+keel_ui = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_cli = { path = "../../crates/keel_cli" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_fs = { path = "../../crates/keel_fs" }
+keel_log = { path = "../../crates/keel_log" }
+keel_rp2350 = { path = "../../crates/keel_rp2350" }
+keel_rp2350_svd = { path = "../../crates/keel_rp2350_svd" }
+keel_ui = { path = "../../crates/keel_ui" }
+
+[configuration.values]
+light_rp2350.Board = "rpi_pico2"
+# Keel's startup and vector table: interrupt handlers are procedures
+# exported as keel_isr_N
+keel_rp2350.Startup = "keel"
