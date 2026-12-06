@@ -19,3 +19,9 @@ capture-sim.txt
 # The USB host test's usbmon capture and decodes (tests/usb_host),
 # written where the test runs: the repo root under tools/ci-build
 capture/
+
+# The documentation site (mkdocs.yml, sources in guide/): the built
+# site, and the API reference pages tools/docs-reference generates
+/pages-out/
+/guide/reference/
+/.venv-docs/

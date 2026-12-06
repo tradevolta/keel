@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Generate the API reference pages of the documentation site.
+
+For every package spec (.ads) of the Keel crates, one page under
+guide/reference/<crate>/ shows the spec's visible part as it is in
+the repo: its declarations, contracts and comments. The private part
+is left out. guide/reference/index.md lists them all. The pages are
+generated on every site build (the pages workflow runs this first),
+so they never drift from the code; they are not committed.
+
+    tools/docs-reference
+"""
+import pathlib
+import re
+import shutil
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "guide" / "reference"
+
+# The register crates are generated from SVD files: thousands of
+# declarations nobody reads as documentation.
+CRATES = {
+    "keel_core": "Portable HAL: the types, signatures and logic every board shares",
+    "keel_rp2350": "The RP2350 chip HAL (Pico 2 and Pico 2 W)",
+    "keel_stm32g4": "The STM32G474 chip HAL (NUCLEO-G474RE)",
+    "keel_drivers": "Device drivers: sensors, displays, LEDs, CAN, EEPROM, motors",
+    "keel_fs": "Storage: SD cards, FAT, the flash key-value store and logs",
+    "keel_cli": "The command shell",
+    "keel_log": "The logger and its sinks",
+    "keel_ui": "Drawing, fonts and widgets for displays",
+    "keel_seam_jorvik": "The seam on Ada tasks (the Jorvik profile)",
+    "keel_host": "Fakes for testing on a PC",
+    "keel_adl_compat": "Compatibility with the Ada Drivers Library",
+}
+
+
+def unit_name(text, path):
+    # The library unit's own declaration starts at the margin
+    m = re.search(r"^(?:private\s+)?(?:package|procedure|function)\s+([\w.]+)",
+                  text, re.M)
+    return m.group(1) if m else path.stem
+
+
+def visible_part(text):
+    lines = text.splitlines()
+    out = []
+    for line in lines:
+        if line.startswith("--  SPDX-License-Identifier"):
+            continue
+        # The private part of the library unit: "private" alone at
+        # the margin (nested packages' private parts are indented)
+        if re.match(r"^private\s*$", line):
+            name = None
+            out.append("private")
+            out.append("   --  (the private part is not shown)")
+            # keep the closing "end X;"
+            for tail in reversed(lines):
+                if re.match(r"^end\s+[\w.]+\s*;", tail):
+                    out.append(tail)
+                    break
+            return "\n".join(out).strip("\n")
+        out.append(line)
+    return "\n".join(out).strip("\n")
+
+
+def header_comment(text):
+    out = []
+    for line in text.splitlines():
+        if line.startswith("--  SPDX"):
+            continue
+        if line.startswith("--"):
+            out.append(line[2:].strip())
+        elif out:
+            break
+    return " ".join(out)
+
+
+def main():
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True)
+    index = ["# API reference", "",
+             "Every package's visible part, generated from the specs in the "
+             "repository on each build of this site, so it always matches the "
+             "code. The component pages explain the packages; these pages are "
+             "the exact declarations, with their contracts and comments.", ""]
+    for crate, blurb in CRATES.items():
+        src = ROOT / "crates" / crate / "src"
+        specs = sorted(src.rglob("*.ads"))
+        if not specs:
+            continue
+        (OUT / crate).mkdir()
+        index += [f"## {crate}", "", blurb + ".", "",
+                  "| Package | What it is |", "|---|---|"]
+        for spec in specs:
+            text = spec.read_text(encoding="utf-8", errors="replace")
+            name = unit_name(text, spec)
+            summary = header_comment(text)
+            short = summary.split(". ")[0].rstrip(".")
+            if len(short) > 140:
+                short = short[:137].rstrip() + "..."
+            short = short.replace("|", "\\|")
+            rel = spec.relative_to(ROOT).as_posix()
+            page = OUT / crate / (spec.stem + ".md")
+            page.write_text(
+                f"# {name}\n\n"
+                f"Crate `{crate}`, file "
+                f"[`{rel}`](https://github.com/tradevolta/keel/blob/main/{rel}).\n\n"
+                f"```ada\n{visible_part(text)}\n```\n",
+                encoding="utf-8")
+            index.append(f"| [{name}]({crate}/{spec.stem}.md) | {short} |")
+        index.append("")
+    (OUT / "index.md").write_text("\n".join(index) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

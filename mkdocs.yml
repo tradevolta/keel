@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: Apache-2.0
+# Keel's documentation site: MkDocs with the Material theme. Sources
+# are in guide/; the examples the pages show are included from the
+# compiled crates under examples/, so a page shows exactly the code CI
+# builds. Build locally:
+#   python3 -m venv .venv-docs && .venv-docs/bin/pip install -r guide/requirements.txt
+#   tools/docs-reference && .venv-docs/bin/mkdocs build --strict
+# .github/workflows/pages.yml builds and publishes it on push to main.
+site_name: Keel
+site_description: >-
+  Using Keel, an Ada 2022 / SPARK hardware abstraction layer for the
+  Raspberry Pi Pico 2 (W) and the ST NUCLEO-G474RE, to build applications.
+site_url: https://tradevolta.github.io/keel/
+repo_url: https://github.com/tradevolta/keel
+repo_name: tradevolta/keel
+edit_uri: edit/main/guide/
+copyright: Keel is licensed under the Apache License 2.0.
+
+docs_dir: guide
+site_dir: pages-out
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - content.code.copy
+    - search.suggest
+  palette:
+    - scheme: default
+      primary: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+    - scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+
+validation:
+  omitted_files: info
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+not_in_nav: |
+  /reference/**
+
+exclude_docs: |
+  requirements.txt
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Concepts:
+      - concepts/index.md
+      - Crates and layers: concepts/crates.md
+      - The seams: concepts/seams.md
+      - Boards and project setup: concepts/boards.md
+      - Errors, contracts and SPARK: concepts/errors.md
+      - Units and time: concepts/units.md
+  - HAL:
+      - hal/index.md
+      - Clocks: hal/clock.md
+      - Time and the RTT console: hal/time.md
+      - GPIO: hal/gpio.md
+      - Interrupts and timers: hal/interrupts.md
+      - PWM: hal/pwm.md
+      - ADC: hal/adc.md
+      - DAC: hal/dac.md
+      - DMA: hal/dma.md
+      - PIO: hal/pio.md
+      - UART: hal/uart.md
+      - I2C: hal/i2c.md
+      - SPI: hal/spi.md
+      - CAN: hal/can.md
+      - 1-Wire: hal/onewire.md
+      - USB device: hal/usb.md
+      - Quadrature encoder: hal/encoder.md
+      - Watchdog: hal/watchdog.md
+      - Power and sleep: hal/power.md
+      - Real-time clock: hal/rtc.md
+      - Flash: hal/flash.md
+      - Audio: hal/audio.md
+  - Drivers:
+      - drivers/index.md
+      - BME280: drivers/bme280.md
+      - SHT4x: drivers/sht4x.md
+      - VEML7700: drivers/veml7700.md
+      - INA219: drivers/ina219.md
+      - DS18B20: drivers/ds18b20.md
+      - WS2812: drivers/ws2812.md
+      - SSD1306: drivers/ssd1306.md
+      - ST7789: drivers/st7789.md
+      - MCP2515: drivers/mcp2515.md
+      - 24LC EEPROM: drivers/eeprom.md
+      - TB6612FNG: drivers/tb6612.md
+  - Libraries:
+      - libraries/index.md
+      - Storage (keel_fs): libraries/fs.md
+      - Command shell (keel_cli): libraries/cli.md
+      - Logging (keel_log): libraries/log.md
+      - Graphics (keel_ui): libraries/ui.md
+      - Control and filters: libraries/control.md
+      - Parsing and buffers: libraries/parsing.md
+      - Tasking (keel_seam_jorvik): libraries/tasking.md
+      - Testing on the host: libraries/testing.md
+      - Ada Drivers Library: libraries/adl.md
+  - Recipes:
+      - recipes/index.md
+      - Your own application crate: recipes/new-crate.md
+      - A sensor logger: recipes/sensor-logger.md
+      - Troubleshooting: recipes/troubleshooting.md
+      - The book: recipes/book.md
+  - Reference: reference/index.md
