@@ -8,20 +8,23 @@ Devices on the Raspberry Pi Pico 2 W* (Vincent Donkor).
 Primary board: Raspberry Pi Pico 2 W (RP2350). Secondary board:
 ST NUCLEO-G474RE (STM32G474).
 
-**Status: 0.0.3, skeleton, L0 startup, linker generator and RTT
-console (book Chapters 1-5).** Nothing here is a usable HAL yet:
-`keel_rp2350` brings a chip from reset to your main subprogram
-(Chapter 4), `tools/memgen` writes its memory map from
-`memory.toml` and `Keel.Trace` prints over RTT (Chapter 5), and
-`Keel.GPIO` arrives with Chapter 7 (Keel 0.1.0).
+**Status: 0.7.0, pre-1.0.** The HAL, drivers and libraries built
+through the book's Volume 1 and Volume 2 Chapter 7. APIs can still
+change before 1.0.
+
+**Guide: <https://tradevolta.github.io/keel/>**: how to build
+applications with Keel, with a compile-checked example for every HAL
+component, driver and library (sources in `guide/` and `examples/`).
 
 ## Layout
 
 | Path | What lives there |
 |---|---|
-| `crates/` | The Keel Alire crates (`keel_core` today; `keel_rp2350`, `keel_stm32g4`, drivers and middleware later) |
+| `crates/` | The Keel Alire crates: `keel_core`, the boards (`keel_rp2350`, `keel_stm32g4`), drivers and libraries |
+| `examples/` | The guide's example programs, one crate per board (built by CI; the host ones run) |
+| `guide/` | The guide's pages (MkDocs Material, `mkdocs.yml`), published to GitHub Pages |
 | `book/` | One Alire crate per chapter project (`chNN_<slug>`), plus `book/listings/` exported from the manuscript |
-| `tools/` | Host tools: `flash` (UF2/BOOTSEL/SWD), `ci-build`, `memgen` (`memory.toml` to linker script) |
+| `tools/` | Host tools: `flash` (UF2/BOOTSEL/SWD), `ci-build`, `memgen` (`memory.toml` to linker script), `docs-reference` (the guide's API pages) |
 | `tests/` | Host tests (`trace_host` from Chapter 5), HIL scenarios and proof projects (from Chapter 24) |
 | `docs/` | Documentation and architecture decision records (`docs/adr/`) |
 | `alire/` | Index fragments and release scripts (from Keel 0.1.0) |
