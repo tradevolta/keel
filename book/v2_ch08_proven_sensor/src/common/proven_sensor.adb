@@ -21,6 +21,9 @@ procedure Proven_Sensor is
    Queue : Rings.Ring;
    Stat  : Keel.Status;
    Sum   : Window.Summary;
+
+   function Count (C : Run.Counter) return String is
+     (Image (Natural (Run.Counter'Pos (C) mod 2**30)));
 begin
    Board.Initialize;
    Sensor_Bus.Open (Stat);
@@ -41,13 +44,10 @@ begin
                    & Fixed (Sum.Min, 2) & " mean "
                    & Fixed (Sum.Mean, 2) & " max "
                    & Fixed (Sum.Max, 2) & " C");
-         Log.Info ("counts: pushed " & Image (Natural (Run.Pushed (State)))
-                   & ", dropped "
-                   & Image (Natural (Run.Dropped (State)))
-                   & ", rejected "
-                   & Image (Natural (Run.Rejected (State)))
-                   & ", restarts "
-                   & Image (Natural (Run.Restarts (State))));
+         Log.Info ("counts: pushed " & Count (Run.Pushed (State))
+                   & ", dropped " & Count (Run.Dropped (State))
+                   & ", rejected " & Count (Run.Rejected (State))
+                   & ", restarts " & Count (Run.Restarts (State)));
       end if;
       Board.Idle;
    end loop;

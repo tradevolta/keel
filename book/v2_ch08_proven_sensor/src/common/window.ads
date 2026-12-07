@@ -34,5 +34,6 @@ is
                    and then
                      (for all I in 1 .. Sum.Count =>
                         Sum.Min <= Contents (Q)'Old.Items (I).T
-                        and then Contents (Q)'Old.Items (I).T <= Sum.Max));
+                        and then
+                          Contents (Q)'Old.Items (I).T <= Sum.Max));
 end Window;
