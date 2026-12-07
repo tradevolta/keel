@@ -1,0 +1,19 @@
+name = "sampler_host"
+description = "Host test: the proven sensor's sampler and window, Vol 2 Ch8"
+version = "0.8.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["sampler_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_core = "*"
+keel_drivers = "*"
+keel_host = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_host = { path = "../../crates/keel_host" }

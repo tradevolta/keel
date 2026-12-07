@@ -1,0 +1,2 @@
+last_build_profile = "gnat_native=RELEASE,keel_core=RELEASE,keel_drivers=RELEASE,keel_host=RELEASE,sampler_host=DEVELOPMENT"
+
