@@ -37,11 +37,13 @@
 | `motor_host/` | The TB6612 against the datasheet's table, the encoder's arithmetic, the PIO quadrature program run instruction by instruction, the motor project's own control job on a model motor (step response, anti-windup, stall and encoder faults), the current rule, response-time analysis of the task set, and the OLED's plot as an SVG (`gnat_native`) | Volume 2, Chapter 6 |
 | `fs_proof/` | GNATprove proves `Keel.FS.Bytes`, the CRCs, `Keel.FS.KV` over a stub flash (records inside the sector, the store mounted after every operation) and `Keel.Drivers.EEPROM_24LC` (no write crosses a page) (`gnatprove` 16.1.0) | Volume 2, Chapter 7 |
 | `fs_host/` | The CRCs against their check values; the key/value store on a simulated NOR flash, worn and cut off at every program unit; FAT16 and FAT32 on images that `mkfs.fat` made, checked with `fsck.fat` and `mcopy`, with a power cut at every block write; `Keel.FS.SD_SPI` against a byte-level model card; the 24LC32 driver against a model chip. Needs dosfstools and mtools (`gnat_native`) | Volume 2, Chapter 7 |
+| `spark_proof/` | GNATprove proves `Keel.Ring_Buffers` on sensor readings, the SHT4x driver (its CRC against the definition, its Start and Collect state machine), and the proven sensor's sampler and window (the clock as external state, every reading queued, dropped or rejected exactly once). `bad.sh` breaks the proved code six ways, on a copy, and checks that GNATprove refuses each (`gnatprove` 16.1.0) | Volume 2, Chapter 8 |
+| `sampler_host/` | The sampler and the window on the host: a model SHT40 on `Keel.Bus.I2C.Fake` with its own CRC, a clock the test moves; a reading a second, a full queue, bad checksums, a sensor too slow, a sensor unplugged (`gnat_native`) | Volume 2, Chapter 8 |
 
 The host tests are plain Ada mains with a small `Check` procedure,
-not AUnit. Planned: `hil/` (hardware-in-the-loop scenarios) and
-`proof/` (GNATprove projects, Chapter 24; `gpio_proof/`, `clock_proof/`,
-`irq_proof/`, `timer_proof/`, `adc_proof/`, `dma_proof/`, `pio_proof/`, `power_proof/`, `uart_proof/`, `spi_proof/`, `i2c_proof/`, `can_proof/`, `audio_proof/`, `exec_proof/`, `control_proof/` and `fs_proof/`
-move there).
+not AUnit. Planned: `hil/` (hardware-in-the-loop scenarios). The proof projects
+stay where they are, one `*_proof/` per chapter, so that every tagged
+chapter's paths keep working; `tools/proof-report` gathers their
+results into the documentation's proof page.
 `tools/ci-build` builds and runs every crate here, and proves the
 ones that depend on `gnatprove`.

@@ -82,6 +82,7 @@ so in its aspects and comments:
 - **Not in SPARK:** the chip HALs, which touch registers, are ordinary
   Ada checked by their contracts at run time and by the hardware tests.
 
-The proofs run in CI (`tests/*_proof`). You don't need GNATprove to use
+The proofs run in CI (`tests/*_proof`); [Proof status](proof.md) has the
+counts. You don't need GNATprove to use
 Keel. If you want to prove your own code, write it in SPARK and call
 Keel's SPARK packages: their contracts are what the prover works with.

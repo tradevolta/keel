@@ -78,6 +78,7 @@ nav:
       - The seams: concepts/seams.md
       - Boards and project setup: concepts/boards.md
       - Errors, contracts and SPARK: concepts/errors.md
+      - Proof status: concepts/proof.md
       - Units and time: concepts/units.md
   - HAL:
       - hal/index.md

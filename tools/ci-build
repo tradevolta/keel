@@ -10,8 +10,9 @@
 # Host crates (gnat_native) and libraries are only built; the host
 # tests under tests/ also run, and the proof projects there (they
 # depend on gnatprove) are proved. Without arguments, it also checks
-# that every memory.ld matches the memory.toml it was generated from
-# and, with svd2ada on PATH, that every gen/ directory is current.
+# that the proof page matches the proofs' logs, that every memory.ld
+# matches the memory.toml it was generated from and, with svd2ada on
+# PATH, that every gen/ directory is current.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD
@@ -42,6 +43,15 @@ for c in "${crates[@]}"; do
         gpr=$(basename "$c").gpr
         if (cd "$c" && alr -n exec -- gnatprove -P "$gpr" -j0); then
           echo "ok: $c proved"
+          # A bad.sh breaks the proved code and expects GNATprove to
+          # refuse every change
+          if [ -x "$c/bad.sh" ]; then
+            if "$c/bad.sh"; then
+              echo "ok: $c refuses its broken variants"
+            else
+              echo "FAILED: $c broken variants"; fail=1
+            fi
+          fi
         else
           echo "FAILED: $c proof"; fail=1
         fi
@@ -90,6 +100,7 @@ if [ $# -eq 0 ]; then
       fail=1
     fi
   done
+  tools/proof-report --check || fail=1
   if command -v svd2ada >/dev/null; then
     tools/svd-gen --check || fail=1
   fi
