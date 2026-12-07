@@ -48,7 +48,16 @@ for m in "${mutations[@]}"; do
   out=$(cd "$tmp/tests/spark_proof" \
         && alr -n exec -- gnatprove -P spark_proof.gpr -j0 2>&1)
   rc=$?
-  echo "$out" | grep -E '^ ?(medium|high|low|error):|^-->|\+ (possible|reason)' | head -4 | sed 's/^/   /'
+  # The first message, without the instantiation chain, wrapped
+  echo "$out" | grep -E -A1 '^ ?(medium|high|low|error):' | head -2 \
+    | sed -E 's/, in instantiation at .*$//' \
+    | while IFS= read -r l; do
+        case "$l" in
+          --)  ;;
+          --*) echo "   $l" ;;
+          *)   echo "   ${l# }" | fold -s -w 66 | sed '2,$s/^/      /' ;;
+        esac
+      done
   if [ $rc -eq 0 ]; then
     echo "   NOT REFUSED: GNATprove accepted the broken code"
     bad=1
