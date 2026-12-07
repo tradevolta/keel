@@ -15,6 +15,10 @@ package Keel.Drivers.SHT4x
   with SPARK_Mode
 is
    use type Interfaces.Unsigned_8;
+   use type Interfaces.Unsigned_32;
+
+   --  'Old under "and then" and "if" is evaluated on entry anyway
+   pragma Unevaluated_Use_Of_Old (Allow);
 
    --  SHT40-AD1B and SHT41 and SHT45 (datasheet, page 1)
    Default_Address : constant Device_Address := 16#44#;
@@ -63,7 +67,8 @@ is
    type Device is limited private;
 
    --  The bus status behind the last Bus_Error or No_Device
-   function Last_Bus_Status (Dev : Device) return Keel.Bus.I2C.Status;
+   function Last_Bus_Status (Dev : Device) return Keel.Bus.I2C.Status
+     with Global => null;
 
    --  Send the measure command. The result is ready Measure_Time
    --  later; until Collect reads it, the device is Measuring.
@@ -76,15 +81,19 @@ is
      (Dev  : in out Device;
       Port : in out Bus.Controller;
       Stat : out Reading_Status;
-      Addr : Device_Address := Default_Address);
+      Addr : Device_Address := Default_Address)
+     with Global => null,
+          Post   => Measuring (Dev) = (Stat = Ok);
    pragma Warnings
      (GNATprove, On, "unused initial value of ""Dev""");
 
-   function Measuring (Dev : Device) return Boolean;
+   function Measuring (Dev : Device) return Boolean
+     with Global => null;
 
    --  Read what Start measured. Not_Ready: Start wasn't called, or
    --  the sensor is still measuring and refused the read. Bad_CRC:
-   --  either word failed its checksum; T and RH are then 0.
+   --  either word failed its checksum; T and RH are then 0. Ok
+   --  ends the measurement: the device is no longer Measuring.
    procedure Collect
      (Dev  : in out Device;
       Port : in out Bus.Controller;
@@ -92,16 +101,26 @@ is
       RH   : out Centi_Percent;
       Stat : out Reading_Status;
       Addr : Device_Address := Default_Address)
-     with Post => (if Stat /= Ok then T = 0 and then RH = 0);
+     with Global => null,
+          Post   =>
+            (if Stat /= Ok then T = 0 and then RH = 0)
+            and then (if Stat = Ok then not Measuring (Dev))
+            and then (if not Measuring (Dev)'Old
+                      then Stat = Not_Ready);
 
    --  The sensor's 32-bit serial number, two CRC-checked words. Not
-   --  while it measures: Not_Ready.
+   --  while it measures: Not_Ready. It leaves a measurement as it
+   --  found it.
    procedure Serial_Number
      (Dev    : in out Device;
       Port   : in out Bus.Controller;
       Serial : out Interfaces.Unsigned_32;
       Stat   : out Reading_Status;
-      Addr   : Device_Address := Default_Address);
+      Addr   : Device_Address := Default_Address)
+     with Global => null,
+          Post   =>
+            Measuring (Dev) = Measuring (Dev)'Old
+            and then (if Stat /= Ok then Serial = 0);
 private
    type Device is limited record
       Last  : Keel.Bus.I2C.Status := Ok;

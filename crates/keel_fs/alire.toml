@@ -1,6 +1,6 @@
 name = "keel_fs"
 description = "Keel storage: a flash key/value store, FAT16/32, SD cards on SPI"
-version = "0.7.0"
+version = "0.8.0-dev"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
 website = "https://github.com/tradevolta/keel"
