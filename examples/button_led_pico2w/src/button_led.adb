@@ -16,11 +16,24 @@ is
    D : Keel.LED.LED;
    E : Keel.Button.Event;
    S : Keel.Status;
+
+   procedure Boot_Signal is
+   begin
+      for I in 1 .. 3 loop
+         Keel.LED.On (D, Board.LED_Line.all, S);
+         Keel.Time.Bare.Wait_Until
+           (Board.Now + Keel.Time.Milliseconds (120));
+         Keel.LED.Off (D, Board.LED_Line.all, S);
+         Keel.Time.Bare.Wait_Until
+           (Board.Now + Keel.Time.Milliseconds (120));
+      end loop;
+   end Boot_Signal;
 begin
    Board.Initialize;
    Keel.Button.Initialize (B);
    Keel.LED.Initialize (D, Board.LED_Line.all, Stat => S);
    Board.Check (S, "LED initialize");
+   Boot_Signal;
 
    loop
       Keel.Button.Poll (B, Board.Button_Line.all, Board.Now, E);
