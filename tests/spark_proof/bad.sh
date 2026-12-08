@@ -42,7 +42,8 @@ for m in "${mutations[@]}"; do
     echo "bad.sh: $name: the change did not apply to $file"
     bad=1; rm -rf "$tmp"; continue
   fi
-  echo "== $name: $what ($file)"
+  echo "== $name: $what"
+  echo "   in $file"
   diff -u "$root/$file" "$tmp/$file" | sed -n '3,$p' | grep '^[-+]' \
     | sed 's/^/   /'
   out=$(cd "$tmp/tests/spark_proof" \

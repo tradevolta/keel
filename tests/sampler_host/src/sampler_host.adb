@@ -181,7 +181,7 @@ begin
              Rejected (S) >= 3 and then Pushed (S) = 0);
       SHT_Model.Attach;
       Run_For (S, Q, 2_000);
-      Counts (S, Q, "plugged in, 2 s more");
+      Counts (S, Q, "back in, 2 s more");
       Check ("readings resume", Pushed (S) >= 1);
    end;
 
