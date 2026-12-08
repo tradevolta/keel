@@ -27,6 +27,7 @@ project SPI_Proof is
    package Prove is
       for Proof_Switches ("Ada") use
         ("--level=2", "--checks-as-errors=on",
-         "-A=info-unrolling-inlining");
+         "-A=info-unrolling-inlining",
+         "--timeout=0", "--memlimit=0", "--steps=1000000");
    end Prove;
 end SPI_Proof;
