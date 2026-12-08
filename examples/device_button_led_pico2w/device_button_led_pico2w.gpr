@@ -1,24 +1,28 @@
 --  SPDX-License-Identifier: Apache-2.0
-with "config/button_led_pico2w_config.gpr";
+with "config/device_button_led_pico2w_config.gpr";
 with "runtime_build.gpr";
-with "keel_core.gpr";
 with "keel_rp2350.gpr";
-with "keel_rp2350_svd.gpr";
-project Button_Led_Pico2w is
+with "keel_device_button.gpr";
+with "keel_device_led.gpr";
+with "keel_device_rp2350.gpr";
+
+project Device_Button_Led_Pico2w is
    for Target use Runtime_Build'Target;
    for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
    for Source_Dirs use ("src/", "config/");
-   for Object_Dir use "obj/" & Button_Led_Pico2w_Config.Build_Profile;
+   for Object_Dir use "obj/" & Device_Button_Led_Pico2w_Config.Build_Profile;
    for Create_Missing_Dirs use "True";
    for Exec_Dir use "bin";
    for Main use ("button_led.adb");
+
    package Compiler is
       for Default_Switches ("Ada") use
-        Button_Led_Pico2w_Config.Ada_Compiler_Switches &
+        Device_Button_Led_Pico2w_Config.Ada_Compiler_Switches &
         ("-gnat2022", "-ffunction-sections", "-fdata-sections");
    end Compiler;
+
    package Linker is
       for Switches ("Ada") use
         Keel_RP2350.Linker_Switches & ("-Wl,--gc-sections");
    end Linker;
-end Button_Led_Pico2w;
+end Device_Button_Led_Pico2w;

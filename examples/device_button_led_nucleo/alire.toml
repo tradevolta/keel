@@ -1,0 +1,35 @@
+name = "device_button_led_nucleo"
+description = "Experimental: Keel.Device button and LED on the NUCLEO-G474RE"
+version = "0.1.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "stm32g4", "nucleo", "button", "led", "keel"]
+
+executables = ["button_led"]
+
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_stm32g4xx = "=16.0.0"
+keel_core = "*"
+keel_stm32g4 = "*"
+keel_stm32g4_svd = "*"
+keel_device = "*"
+keel_device_button = "*"
+keel_device_led = "*"
+keel_device_stm32g4 = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_stm32g4 = { path = "../../crates/keel_stm32g4" }
+keel_stm32g4_svd = { path = "../../crates/keel_stm32g4_svd" }
+keel_device = { path = "../../crates/keel_device" }
+keel_device_button = { path = "../../crates/keel_device_button" }
+keel_device_led = { path = "../../crates/keel_device_led" }
+keel_device_stm32g4 = { path = "../../crates/keel_device_stm32g4" }
+
+[configuration.values]
+light_stm32g4xx.MCU_Sub_Family = "G474"
+light_stm32g4xx.MCU_Flash_Memory_Size = "E"
+# SysTick drives Keel.Time.Bare through Keel's vector table.
+keel_stm32g4.Startup = "keel"
