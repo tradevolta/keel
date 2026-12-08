@@ -13,5 +13,15 @@ is
    --  Not_Supported: this chip cannot do what was asked.
    --  Timeout: the hardware did not report ready in time.
    --  Later chapters add the bus results.
-   type Status is (Ok, In_Use, Not_Supported, Timeout);
+   --  Not_Open: the caller used a line that was not opened.
+   --  Invalid_Config: the request is malformed or out of range.
+   --  Io_Error: the provider failed below the HAL contract.
+   type Status is
+     (Ok,
+      In_Use,
+      Not_Open,
+      Not_Supported,
+      Invalid_Config,
+      Timeout,
+      Io_Error);
 end Keel;
