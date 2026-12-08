@@ -67,4 +67,9 @@ for m in "${mutations[@]}"; do
   fi
   rm -rf "$tmp"
 done
+if [ $bad -eq 0 ]; then
+  echo "bad.sh: every change refused"
+else
+  echo "bad.sh: FAILED"
+fi
 exit $bad

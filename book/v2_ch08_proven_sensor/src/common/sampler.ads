@@ -42,9 +42,9 @@ is
    --  Do whatever is due. A reading goes in the queue, or is
    --  dropped and counted if the queue is full.
    procedure Step
-     (S    : in out State;
+     (S : in out State;
       Port : in out Bus.Controller;
-      Q    : in out Rings.Ring)
+      Q : in out Rings.Ring)
      with Post =>
        --  One reading at most, and it is counted exactly once
        (if Pushed (S) = Pushed (S)'Old + 1 then

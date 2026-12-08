@@ -26,12 +26,12 @@ is
    end Begin_Measurement;
 
    procedure Step
-     (S    : in out State;
+     (S : in out State;
       Port : in out Bus.Controller;
-      Q    : in out Rings.Ring)
+      Q : in out Rings.Ring)
    is
-      Now  : constant Natural := Uptime.Ms;
-      Age  : constant Natural := Elapsed (Now, S.Began);
+      Now : constant Natural := Uptime.Ms;
+      Age : constant Natural := Elapsed (Now, S.Began);
       Good : Boolean;
    begin
       if SHT.Measuring (S.Dev) then
@@ -43,8 +43,8 @@ is
             end if;
          elsif Age >= Ready_Ms then
             declare
-               T    : SHT.Centi_Celsius;
-               RH   : SHT.Centi_Percent;
+               T : SHT.Centi_Celsius;
+               RH : SHT.Centi_Percent;
                Stat : Reading_Status;
             begin
                SHT.Collect (S.Dev, Port, T, RH, Stat);
@@ -53,9 +53,8 @@ is
                      if Rings.Is_Full (Q) then
                         S.Dropped := S.Dropped + 1;
                      else
-                        Rings.Push (Q, (At_Ms => S.Began,
-                                        T     => T,
-                                        RH    => RH));
+                        Rings.Push
+                          (Q, (At_Ms => S.Began, T => T, RH => RH));
                         S.Pushed := S.Pushed + 1;
                      end if;
                   when Not_Ready =>

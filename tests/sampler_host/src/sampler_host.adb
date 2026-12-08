@@ -71,8 +71,9 @@ procedure Sampler_Host is
 
    procedure Show (X : Sample) is
    begin
-      Put_Line ("  t=" & Img (Long_Long_Integer (X.At_Ms)) & " ms  T="
-                & Fixed (X.T) & " C  RH=" & Fixed (X.RH) & " %");
+      Put_Line ("reading: t=" & Img (Long_Long_Integer (X.At_Ms))
+                & " ms, T=" & Fixed (X.T) & " C, RH=" & Fixed (X.RH)
+                & " %");
    end Show;
 
    X : Sample;
@@ -113,7 +114,7 @@ begin
          Sum : Window.Summary;
       begin
          Window.Drain (Q, Sum);
-         Put_Line ("  count" & Sum.Count'Image & ", from t="
+         Put_Line ("window: count" & Sum.Count'Image & ", from t="
                    & Img (Long_Long_Integer (Sum.First)) & " ms, min "
                    & Fixed (Sum.Min) & ", mean " & Fixed (Sum.Mean)
                    & ", max " & Fixed (Sum.Max) & " C");
@@ -136,7 +137,8 @@ begin
       end loop;
       Counts (S, Q, "after 8 s");
       Window.Drain (Q, Sum);
-      Put_Line ("  count" & Sum.Count'Image & ", min " & Fixed (Sum.Min)
+      Put_Line ("window: count" & Sum.Count'Image & ", min "
+                & Fixed (Sum.Min)
                 & ", mean " & Fixed (Sum.Mean) & ", max "
                 & Fixed (Sum.Max) & " C");
       Check ("the window sees the rise",
@@ -185,7 +187,6 @@ begin
       Check ("readings resume", Pushed (S) >= 1);
    end;
 
-   New_Line;
    if Failures = 0 then
       Put_Line ("sampler_host: all checks passed");
    else
