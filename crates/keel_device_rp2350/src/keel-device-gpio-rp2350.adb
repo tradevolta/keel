@@ -1,292 +1,125 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.IO.RP2350
+package body Keel.Device.Gpio.RP2350
   with SPARK_Mode => Off
 is
-   use Keel.GPIO;
-   use Keel.GPIO.RP2350;
+   Last : constant Pin_Number := Pin_Number (Chip.Pin_Id'Last);
 
-   procedure Initialize (C : out Controller) is
-   begin
-      C.Ready := False;
-      C.Slots := [others => Closed];
-      Enable;
-      C.Ready := True;
-   end Initialize;
+   --  The HAL's Status in this layer's terms
+   function To_Status (S : Keel.Status) return Status is
+     (case S is
+        when Keel.Ok            => Ok,
+        when Keel.In_Use        => In_Use,
+        when Keel.Not_Supported => Not_Supported,
+        when Keel.Timeout       => Io_Error);
 
-   function Initialized (C : Controller) return Boolean is
-     (C.Ready);
+   overriding function Pin_Count (C : Controller) return Natural is
+     (Natural (Last) + 1);
 
-   function Pin_Count (C : Controller) return Natural is
-      pragma Unreferenced (C);
-   begin
-      return 30;
-   end Pin_Count;
+   overriding function Is_Pin_Mode_Supported
+     (C : Controller; Number : Pin_Number; Mode : Pin_Mode)
+      return Boolean is
+     (Number <= Last and then Mode /= Output_Open_Drain);
 
-   function Supports
-     (C   : Controller;
-      Id  : Keel.IO.Pin_Id;
-      Cap : Keel.IO.Capability) return Boolean
-   is
-      pragma Unreferenced (C);
-   begin
-      if Id > 29 then
-         return False;
-      end if;
+   overriding function Is_Pin_Open
+     (C : Controller; Number : Pin_Number) return Boolean is
+     (Number <= Last
+      and then C.Slots (Chip.Pin_Id (Number)).Kind /= Closed);
 
-      case Cap is
-         when Keel.IO.Input
-            | Keel.IO.Output
-            | Keel.IO.Pull_Up
-            | Keel.IO.Pull_Down
-            | Keel.IO.Edge_Interrupt =>
-            return True;
-         when Keel.IO.Open_Drain
-            | Keel.IO.Analog
-            | Keel.IO.PWM =>
-            return False;
-      end case;
-   end Supports;
-
-   procedure Open_Pin
-     (C      : in out Controller;
-      Id     : Keel.IO.Pin_Id;
-      Config : Keel.IO.Line_Config;
-      Stat   : out Keel.Status)
+   overriding procedure Open_Pin
+     (C       : in out Controller;
+      Number  : Pin_Number;
+      Mode    : Pin_Mode;
+      Initial : Pin_Value;
+      Slew    : Keel.GPIO.Slew_Rate;
+      Stat    : out Status)
    is
       S : Keel.Status;
-      P : Rp_Pin;
    begin
-      if not C.Ready then
-         Stat := Keel.Io_Error;
+      if Number > Last then
+         Stat := Invalid_Config;
+         return;
+      elsif Mode = Output_Open_Drain then
+         Stat := Not_Supported;
          return;
       end if;
-      if Id > 29 then
-         Stat := Keel.Not_Supported;
-         return;
-      end if;
-
-      P := Rp_Pin (Id);
-      if C.Slots (P) /= Closed then
-         Stat := Keel.In_Use;
-         return;
-      end if;
-
-      case Config.Kind is
-         when Keel.IO.Input =>
-            if Is_Claimed (Inputs (P).all) then
-               Stat := Keel.In_Use;
-               return;
-            end if;
-            Claim (Inputs (P).all, (Bias => Config.Bias), S);
+      declare
+         P : Slot renames C.Slots (Chip.Pin_Id (Number));
+      begin
+         if P.Kind /= Closed then
+            Stat := In_Use;
+            return;
+         end if;
+         if not Chip.Is_Enabled then
+            Chip.Enable;
+         end if;
+         if Mode = Output then
+            Chip.Claim (P.O, (Initial => Initial, Slew => Slew), S);
             if S = Keel.Ok then
-               C.Slots (P) := Input_Open;
+               P.Kind := As_Output;
             end if;
-            Stat := S;
-
-         when Keel.IO.Output =>
-            if Config.Open_Drain then
-               Stat := Keel.Not_Supported;
-               return;
-            end if;
-            if Is_Claimed (Outputs (P).all) then
-               Stat := Keel.In_Use;
-               return;
-            end if;
-            Claim
-              (Outputs (P).all,
-               (Initial => Config.Initial, Slew => Config.Slew),
-               S);
+         else
+            Chip.Claim (P.I, (Bias => Bias_Of (Mode)), S);
             if S = Keel.Ok then
-               C.Slots (P) := Output_Open;
+               P.Kind := As_Input;
             end if;
-            Stat := S;
-      end case;
+         end if;
+         Stat := To_Status (S);
+      end;
    end Open_Pin;
 
-   procedure Close_Pin
-     (C    : in out Controller;
-      Id   : Keel.IO.Pin_Id;
-      Stat : out Keel.Status)
-   is
-      P : Rp_Pin;
+   overriding procedure Close_Pin
+     (C : in out Controller; Number : Pin_Number; Stat : out Status) is
    begin
-      if not C.Ready then
-         Stat := Keel.Io_Error;
+      if not C.Is_Pin_Open (Number) then
+         Stat := Not_Open;
          return;
       end if;
-      if Id > 29 then
-         Stat := Keel.Not_Supported;
-         return;
-      end if;
-
-      P := Rp_Pin (Id);
-      case C.Slots (P) is
-         when Closed =>
-            Stat := Keel.Not_Open;
-
-         when Input_Open =>
-            Release (Inputs (P).all);
-            C.Slots (P) := Closed;
-            Stat := Keel.Ok;
-
-         when Output_Open =>
-            Release (Outputs (P).all);
-            C.Slots (P) := Closed;
-            Stat := Keel.Ok;
-      end case;
+      declare
+         P : Slot renames C.Slots (Chip.Pin_Id (Number));
+      begin
+         case P.Kind is
+            when As_Output => Chip.Release (P.O);
+            when As_Input  => Chip.Release (P.I);
+            when Closed    => null;
+         end case;
+         P.Kind := Closed;
+         Stat := Ok;
+      end;
    end Close_Pin;
 
-   procedure Write
-     (C    : in out Controller;
-      Id   : Keel.IO.Pin_Id;
-      To   : Keel.GPIO.Level;
-      Stat : out Keel.Status)
-   is
-      P : Rp_Pin;
-   begin
-      if not C.Ready then
-         Stat := Keel.Io_Error;
-         return;
-      end if;
-      if Id > 29 then
-         Stat := Keel.Not_Supported;
-         return;
-      end if;
-
-      P := Rp_Pin (Id);
-      case C.Slots (P) is
-         when Output_Open =>
-            Set (Outputs (P).all, To);
-            Stat := Keel.Ok;
-         when Input_Open =>
-            Stat := Keel.Not_Supported;
-         when Closed =>
-            Stat := Keel.Not_Open;
-      end case;
-   end Write;
-
-   procedure Read
-     (C     : in out Controller;
-      Id    : Keel.IO.Pin_Id;
-      Value : out Keel.GPIO.Level;
-      Stat  : out Keel.Status)
-   is
-      P : Rp_Pin;
+   overriding procedure Read
+     (C      : in out Controller;
+      Number : Pin_Number;
+      Value  : out Pin_Value;
+      Stat   : out Status) is
    begin
       Value := Keel.GPIO.Low;
-      if not C.Ready then
-         Stat := Keel.Io_Error;
+      if not C.Is_Pin_Open (Number) then
+         Stat := Not_Open;
          return;
       end if;
-      if Id > 29 then
-         Stat := Keel.Not_Supported;
-         return;
-      end if;
-
-      P := Rp_Pin (Id);
-      case C.Slots (P) is
-         when Input_Open =>
-            Value := Get (Inputs (P).all);
-            Stat := Keel.Ok;
-         when Output_Open =>
-            Stat := Keel.Not_Supported;
-         when Closed =>
-            Stat := Keel.Not_Open;
-      end case;
+      declare
+         P : Slot renames C.Slots (Chip.Pin_Id (Number));
+      begin
+         Value := (if P.Kind = As_Output then Chip.Driven (P.O)
+                   else Chip.Get (P.I));
+         Stat := Ok;
+      end;
    end Read;
 
-   procedure Watch
-     (C    : in out Controller;
-      Id   : Keel.IO.Pin_Id;
-      On   : Keel.IO.Edge_Set;
-      Stat : out Keel.Status)
-   is
-      P : Rp_Pin;
+   overriding procedure Write
+     (C      : in out Controller;
+      Number : Pin_Number;
+      Value  : Pin_Value;
+      Stat   : out Status) is
    begin
-      if not C.Ready then
-         Stat := Keel.Io_Error;
-         return;
+      if not C.Is_Pin_Open (Number) then
+         Stat := Not_Open;
+      elsif C.Slots (Chip.Pin_Id (Number)).Kind /= As_Output then
+         Stat := Not_Supported;
+      else
+         Chip.Set (C.Slots (Chip.Pin_Id (Number)).O, Value);
+         Stat := Ok;
       end if;
-      if Id > 29 then
-         Stat := Keel.Not_Supported;
-         return;
-      end if;
-
-      P := Rp_Pin (Id);
-      if C.Slots (P) /= Input_Open then
-         Stat := (if C.Slots (P) = Closed
-                  then Keel.Not_Open else Keel.Not_Supported);
-         return;
-      end if;
-
-      Watch
-        (Inputs (P).all,
-         (Falling => On (Keel.IO.Falling),
-          Rising  => On (Keel.IO.Rising)));
-      Stat := Keel.Ok;
-   end Watch;
-
-   procedure Pending
-     (C     : in out Controller;
-      Id    : Keel.IO.Pin_Id;
-      Edges : out Keel.IO.Edge_Set;
-      Stat  : out Keel.Status)
-   is
-      P : Rp_Pin;
-      E : Keel.GPIO.RP2350.Edges;
-   begin
-      Edges := Keel.IO.No_Edges;
-      if not C.Ready then
-         Stat := Keel.Io_Error;
-         return;
-      end if;
-      if Id > 29 then
-         Stat := Keel.Not_Supported;
-         return;
-      end if;
-
-      P := Rp_Pin (Id);
-      if C.Slots (P) /= Input_Open then
-         Stat := (if C.Slots (P) = Closed
-                  then Keel.Not_Open else Keel.Not_Supported);
-         return;
-      end if;
-
-      E := Seen (Inputs (P).all);
-      Edges (Keel.IO.Falling) := E.Falling;
-      Edges (Keel.IO.Rising) := E.Rising;
-      Stat := Keel.Ok;
-   end Pending;
-
-   procedure Acknowledge
-     (C    : in out Controller;
-      Id   : Keel.IO.Pin_Id;
-      On   : Keel.IO.Edge_Set;
-      Stat : out Keel.Status)
-   is
-      P : Rp_Pin;
-   begin
-      if not C.Ready then
-         Stat := Keel.Io_Error;
-         return;
-      end if;
-      if Id > 29 then
-         Stat := Keel.Not_Supported;
-         return;
-      end if;
-
-      P := Rp_Pin (Id);
-      if C.Slots (P) /= Input_Open then
-         Stat := (if C.Slots (P) = Closed
-                  then Keel.Not_Open else Keel.Not_Supported);
-         return;
-      end if;
-
-      Acknowledge
-        (Inputs (P).all,
-         (Falling => On (Keel.IO.Falling),
-          Rising  => On (Keel.IO.Rising)));
-      Stat := Keel.Ok;
-   end Acknowledge;
-
-end Keel.IO.RP2350;
+   end Write;
+end Keel.Device.Gpio.RP2350;
