@@ -1,95 +1,70 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Button turns a raw digital input into application-level events.
---  It is deliberately a polled state machine:
+--  Keel.Device.Button.Gpio (experimental): nanoFramework's
+--  GpioButton. It opens its own pin on any controller, debounces
+--  with Keel.GPIO.Debounce and runs Keel.Device.Button.Base. Poll it
+--  at a steady rate; a press must be seen on Samples polls in a row
+--  (Samples 1, the default, doesn't debounce, like nanoFramework's
+--  default of no debounce time), so the debounce time is Samples
+--  times the poll period. Poll at least as often as the shortest
+--  window you care about.
 --
---    * no heap allocation, callbacks, tasks, or hidden timers;
---    * time is an explicit parameter, so behavior is deterministic in
---      host tests and can be called from a cooperative scheduler;
---    * debounce, click, double-click, and hold windows are configuration;
---    * a small fixed event queue preserves events between polls.
---
---  The application still owns the input line. A board maps the logical
---  button to a controller pin and an electrical polarity.
+--  Not tasking-safe yet: poll a button from one task only.
 with Keel.GPIO;
-with Keel.IO;
+with Keel.GPIO.Debounce;
 with Keel.Time;
+with Keel.Device.Gpio;
 
-package Keel.Button
-  with SPARK_Mode => Off
+private with Keel.Device.Button.Base;
+
+package Keel.Device.Button.Gpio
+  with Preelaborate, SPARK_Mode => Off
 is
-   type Event_Kind is
-     (None,
-      Pressed,
-      Released,
-      Click,
-      Double_Click,
-      Hold);
+   type Gpio_Button
+     (Samples : Keel.GPIO.Debounce.Sample_Count := 1) is
+     limited private;
 
-   type Event is record
-      Kind     : Event_Kind := None;
-      Stamp    : Keel.Time.Time := Keel.Time.Time'First;
-      Duration : Keel.Time.Time_Span := 0;
-   end record;
+   function Is_Open (B : Gpio_Button) return Boolean;
 
-   type Configuration is record
-      Debounce     : Keel.Time.Duration := Keel.Time.Milliseconds (20);
-      Long_Press   : Keel.Time.Duration := Keel.Time.Milliseconds (800);
-      Double_Click : Keel.Time.Duration := Keel.Time.Milliseconds (300);
-      Polarity     : Keel.GPIO.Polarity := Keel.GPIO.Active_Low;
-   end record;
+   --  Opens pin Number in Mode. A button to ground with a pull-up
+   --  is pressed when Low (the defaults); with Input_Pull_Down,
+   --  pass Active_High. A button held at Open reports Button_Down
+   --  once it has been seen.
+   procedure Open
+     (B        : in out Gpio_Button;
+      C        : aliased in out Keel.Device.Gpio.Controller'Class;
+      Number   : Pin_Number;
+      Now      : Keel.Time.Time;
+      Stat     : out Status;
+      Mode     : Pin_Mode := Input_Pull_Up;
+      Active   : Keel.GPIO.Polarity := Keel.GPIO.Active_Low;
+      Config   : Settings := (others => <>));
 
-   Default_Configuration : constant Configuration := (others => <>);
+   procedure Close (B : in out Gpio_Button; Stat : out Status);
 
-   Max_Events : constant := 8;
+   --  IsHoldingEnabled, IsDoublePressEnabled and the windows
+   procedure Configure (B : in out Gpio_Button; Config : Settings);
+   function Current (B : Gpio_Button) return Settings;
 
-   type Button is limited private;
-
-   procedure Initialize
-     (B      : out Button;
-      Config : Configuration := Default_Configuration);
-
-   --  Sample the line and return the next queued event, if any. It is
-   --  safe to call from a cooperative scheduler at a regular cadence;
-   --  callers must not call it concurrently with themselves.
+   --  What happened since the last poll, in Event_Kind order. On a
+   --  failed read, no events and the button keeps its state.
    procedure Poll
-     (B     : in out Button;
-      L     : in out Keel.IO.Line;
-      Now   : Keel.Time.Time;
-      Event : out Keel.Button.Event);
+     (B      : in out Gpio_Button;
+      Now    : Keel.Time.Time;
+      Events : out Event_Set;
+      Stat   : out Status);
 
-   --  The debounced logical state. A held button remains pressed until
-   --  release even after Hold has been emitted.
-   function Is_Pressed (B : Button) return Boolean;
-
-   --  The raw electrical state from the most recent successful Poll.
-   function Is_Down (B : Button) return Boolean;
-
-   function Held_For
-     (B   : Button;
-      Now : Keel.Time.Time) return Keel.Time.Time_Span;
+   --  IsPressed, after debouncing
+   function Is_Pressed (B : Gpio_Button) return Boolean;
+   function Is_Holding (B : Gpio_Button) return Boolean;
 
 private
-   type Event_Index is mod Max_Events;
-   type Event_Array is array (Event_Index) of Event;
-
-   type Button is limited record
-      Config          : Configuration := Default_Configuration;
-      Initialized     : Boolean := False;
-      Raw             : Keel.GPIO.Level := Keel.GPIO.High;
-      Stable          : Keel.GPIO.Level := Keel.GPIO.High;
-      Candidate       : Keel.GPIO.Level := Keel.GPIO.High;
-      Candidate_Since : Keel.Time.Time := Keel.Time.Time'First;
-      Pressed         : Boolean := False;
-      Press_At        : Keel.Time.Time := Keel.Time.Time'First;
-      Long_Fired      : Boolean := False;
-      Last_Release_At : Keel.Time.Time := Keel.Time.Time'First;
-      Have_Release    : Boolean := False;
-      Pending_Click   : Boolean := False;
-      Pending_At      : Keel.Time.Time := Keel.Time.Time'First;
-      Events          : Event_Array :=
-        [others => (Kind => None, Stamp => 0, Duration => 0)];
-      Head            : Event_Index := 0;
-      Tail            : Event_Index := 0;
-      Count           : Natural := 0;
+   type Gpio_Button
+     (Samples : Keel.GPIO.Debounce.Sample_Count := 1) is
+   limited record
+      Pin    : aliased Keel.Device.Gpio.Gpio_Pin;
+      Active : Keel.GPIO.Polarity := Keel.GPIO.Active_Low;
+      Config : Settings;
+      Filter : Keel.GPIO.Debounce.Debouncer (Samples);
+      Logic  : Keel.Device.Button.Base.State;
    end record;
-end Keel.Button;
+end Keel.Device.Button.Gpio;

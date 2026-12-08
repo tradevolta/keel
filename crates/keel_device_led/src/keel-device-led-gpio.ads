@@ -1,87 +1,63 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.LED is a stateful output behavior over a digital line. It knows
---  about polarity and blink timing, but not about a particular GPIO,
---  expander, PWM channel, or board. The line is passed explicitly on
---  every call; the board owns it and the LED never retains a hidden
---  reference. That keeps lifetime rules visible and avoids access-type
---  accessibility traps on embedded targets.
+--  Keel.Device.LED.Gpio (experimental): an LED on a pin of any
+--  controller. It opens its own pin as an output, dark from the
+--  start. While it blinks, call Update on every poll; it writes the
+--  pin only when the LED changes. On, Off, Set and Toggle stop a
+--  blink.
+--
+--  Not tasking-safe yet: drive an LED from one task only.
 with Keel.GPIO;
-with Keel.IO;
 with Keel.Time;
+with Keel.Device.Gpio;
 
-package Keel.LED
-  with SPARK_Mode => Off
+package Keel.Device.LED.Gpio
+  with Preelaborate, SPARK_Mode => Off
 is
-   type Configuration is record
-      Polarity : Keel.GPIO.Polarity := Keel.GPIO.Active_High;
-   end record;
+   type Gpio_LED is limited private;
 
-   Default_Configuration : constant Configuration := (others => <>);
+   function Is_Open (D : Gpio_LED) return Boolean;
 
-   type Blink_State is (Stopped, On_Phase, Off_Phase);
+   --  Mode is Output, or Output_Open_Drain for an LED from the
+   --  supply to the pin (then Active_Low)
+   procedure Open
+     (D      : in out Gpio_LED;
+      C      : aliased in out Keel.Device.Gpio.Controller'Class;
+      Number : Pin_Number;
+      Stat   : out Status;
+      Active : Keel.GPIO.Polarity := Keel.GPIO.Active_High;
+      Mode   : Pin_Mode := Output);
 
-   type LED is limited private;
+   procedure Close (D : in out Gpio_LED; Stat : out Status);
 
-   procedure Initialize
-     (D      : out LED;
-      L      : in out Keel.IO.Line;
-      Config : Configuration := Default_Configuration;
-      Stat   : out Keel.Status);
+   procedure On (D : in out Gpio_LED; Stat : out Status);
+   procedure Off (D : in out Gpio_LED; Stat : out Status);
+   procedure Set (D : in out Gpio_LED; Lit : Boolean;
+                  Stat : out Status);
+   procedure Toggle (D : in out Gpio_LED; Stat : out Status);
 
-   procedure On
-     (D    : in out LED;
-      L    : in out Keel.IO.Line;
-      Stat : out Keel.Status);
-
-   procedure Off
-     (D    : in out LED;
-      L    : in out Keel.IO.Line;
-      Stat : out Keel.Status);
-
-   procedure Set
-     (D      : in out LED;
-      L      : in out Keel.IO.Line;
-      Active : Boolean;
-      Stat   : out Keel.Status);
-
-   procedure Toggle
-     (D    : in out LED;
-      L    : in out Keel.IO.Line;
-      Stat : out Keel.Status);
-
-   --  Start a blink at Now. Duty is the on-time percentage (1 .. 99).
-   --  The first phase is on. Update must be called at least once per
-   --  phase for smooth blinking; a late call advances one phase.
    procedure Blink
-     (D      : in out LED;
-      L      : in out Keel.IO.Line;
-      Period : Keel.Time.Duration;
-      Duty   : Natural;
+     (D      : in out Gpio_LED;
+      Period : Blink_Period;
+      Duty   : Percent;
       Now    : Keel.Time.Time;
-      Stat   : out Keel.Status);
+      Stat   : out Status);
 
    procedure Update
-     (D    : in out LED;
-      L    : in out Keel.IO.Line;
+     (D    : in out Gpio_LED;
       Now  : Keel.Time.Time;
-      Stat : out Keel.Status);
+      Stat : out Status);
 
-   procedure Stop
-     (D    : in out LED;
-      L    : in out Keel.IO.Line;
-      Stat : out Keel.Status);
+   --  Stops a blink and leaves the LED dark
+   procedure Stop (D : in out Gpio_LED; Stat : out Status);
 
-   function Is_On (D : LED) return Boolean;
-   function State_Of (D : LED) return Blink_State;
+   function Is_On (D : Gpio_LED) return Boolean;
+   function Is_Blinking (D : Gpio_LED) return Boolean;
 
 private
-   type LED is limited record
-      Config      : Configuration := Default_Configuration;
-      Active      : Boolean := False;
-      Blink       : Blink_State := Stopped;
-      Period      : Keel.Time.Time_Span := Keel.Time.Milliseconds (1_000);
-      On_Time     : Keel.Time.Time_Span := Keel.Time.Milliseconds (500);
-      Off_Time    : Keel.Time.Time_Span := Keel.Time.Milliseconds (500);
-      Phase_Start : Keel.Time.Time := Keel.Time.Time'First;
+   type Gpio_LED is limited record
+      Pin    : Keel.Device.Gpio.Gpio_Pin;
+      Active : Keel.GPIO.Polarity := Keel.GPIO.Active_High;
+      Lit    : Boolean := False;
+      Blinks : Blinker;
    end record;
-end Keel.LED;
+end Keel.Device.LED.Gpio;
