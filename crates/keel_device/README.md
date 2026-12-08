@@ -1,0 +1,141 @@
+# keel_device: Keel's device layer (experimental)
+
+**Experimental.** Not part of Keel's API, not covered by the 1.0
+freeze, not published to Alire, and free to change or go. Keel's
+documented GPIO API is still `Keel.GPIO`, which this layer builds
+on and leaves untouched.
+
+This crate family is the start of a library of drivers for commonly
+used devices, written once against a chip-neutral pin controller and
+run on any chip Keel supports. Its shape and names follow .NET
+nanoFramework's `System.Device.Gpio` and `Iot.Device.*` bindings, so
+a nanoFramework developer finds familiar parts; the differences are
+the ones Ada and SPARK ask for: status results instead of
+exceptions, polling with an explicit time instead of events and
+timers, and the logic of each binding proved with SPARK.
+
+It reworks [PR #1](https://github.com/tradevolta/keel/pull/1)
+(Vincent Donkor's `Keel.IO`, `Keel.Button` and `Keel.LED`, whose
+commits this branch keeps) into crates of their own, so that
+`keel_core`, `Keel.Status` and `Keel.Time` stay as they are.
+
+## The crates
+
+| Crate | Packages | nanoFramework | SPARK |
+| --- | --- | --- | --- |
+| `keel_device` | `Keel.Device` (Status, Pin_Mode, Pin_Value) | `System.Device.Gpio` enums | proved |
+| | `Keel.Device.Gpio` (Controller, Gpio_Pin) | `GpioController`, `GpioPin`, `GpioDriver` | off |
+| | `Keel.Device.Gpio.Fake` | (test double) | off |
+| | `Keel.Device.Gpio.Lines_View` | (bridge to `Keel.GPIO.Lines`) | off |
+| `keel_device_button` | `Keel.Device.Button` (events, settings) | `Iot.Device.Button` | proved |
+| | `Keel.Device.Button.Base` | `ButtonBase` | proved |
+| | `Keel.Device.Button.Gpio` | `GpioButton` | off |
+| `keel_device_led` | `Keel.Device.LED` (Blinker) | (no nanoFramework binding) | proved |
+| | `Keel.Device.LED.Gpio` | | off |
+| `keel_device_rp2350` | `Keel.Device.Gpio.RP2350` | a target's `GpioDriver` | off |
+| `keel_device_stm32g4` | `Keel.Device.Gpio.STM32G4` | a target's `GpioDriver` | off |
+
+The "proved" units have no pins and no clock: `tests/device_proof`
+proves them at GNATprove level 2 with every check as an error. The
+`Gpio` shells around them are thin and tested on the host with the
+fake controller (`tests/device_host`).
+
+## From nanoFramework to Keel
+
+| nanoFramework (C#) | Keel (Ada) |
+| --- | --- |
+| `var gpio = new GpioController();` | `Gpio : aliased Keel.Device.Gpio.RP2350.Controller;` (one per chip crate) |
+| `gpio.PinCount` | `Gpio.Pin_Count` |
+| `gpio.IsPinModeSupported(15, PinMode.Output)` | `Gpio.Is_Pin_Mode_Supported (15, Output)` |
+| `GpioPin led = gpio.OpenPin(15, PinMode.Output);` | `Open_Pin (Gpio, 15, Output, Led, Stat);` |
+| (write after open) | `Open_Pin (..., Initial => High)`: no glitch |
+| `gpio.IsPinOpen(15)` | `Gpio.Is_Pin_Open (15)` |
+| `led.Write(PinValue.High)` | `Write (Led, High, Stat);` |
+| `led.Read()` | `Read (Led, Value, Stat);` |
+| `led.Toggle()` | `Toggle (Led, Stat);` |
+| `led.PinNumber`, `led.GetPinMode()` | `Get_Pin_Number (Led)`, `Get_Pin_Mode (Led)` |
+| `gpio.ClosePin(15)` / `led.Dispose()` | `Close_Pin (Led, Stat);` |
+| `PinMode.Input`, `InputPullUp`, `InputPullDown`, `Output`, `OutputOpenDrain` | `Input`, `Input_Pull_Up`, `Input_Pull_Down`, `Output`, `Output_Open_Drain` |
+| `PinValue.Low`, `PinValue.High` | `Low`, `High` (`Keel.GPIO.Level`) |
+| `InvalidOperationException` (pin in use) | `Stat = In_Use` |
+| `ArgumentException` (bad pin, bad mode) | `Stat = Invalid_Config` / `Not_Supported` |
+| `ObjectDisposedException` | `Stat = Not_Open` |
+| `new GpioButton(16, ...)` | `Open (Button, Gpio, 16, Now, Stat);` |
+| `button.IsHoldingEnabled = true` | `Config.Holding_Enabled := True` (`Settings`, `Configure`) |
+| `button.IsDoublePressEnabled = true` | `Config.Double_Press_Enabled := True` |
+| `button.Press += (s, e) => ...` | `Poll (Button, Now, Events, Stat); if Events (Press) then ...` |
+| `ButtonDown`, `ButtonUp`, `Press`, `DoublePress` | `Button_Down`, `Button_Up`, `Press`, `Double_Press` |
+| `Holding` with `ButtonHoldingState.Started` / `Completed` | `Holding_Started` / `Holding_Completed` |
+| `button.IsPressed` | `Is_Pressed (Button)` |
+| double press 1.5 s, holding 2 s, no debounce | the same defaults; debounce is `Samples` polls |
+| `pin.ValueChanged`, `DebounceTimeout` | not yet: poll, and debounce in the binding |
+| NuGet package per binding | an Alire crate per binding (not published) |
+
+Behaviour follows nanoFramework's `ButtonBase` source: events of one
+poll come in the order `Button_Down`, `Holding_Started`, `Button_Up`,
+`Press`, `Holding_Completed`, `Double_Press`; every release is a
+`Press`, a hold included. One deliberate change: a release that
+comes too late for a double press starts a new window, where
+`ButtonBase` forgets it.
+
+## A program
+
+```ada
+Gpio   : aliased Keel.Device.Gpio.RP2350.Controller;
+Button : Gpio_Button (Samples => 2);   --  20 ms at a 10 ms poll
+LED    : Gpio_LED;
+...
+Open (Button, Gpio, 16, Clock, Stat,
+      Config => (Double_Press_Enabled => True, others => <>));
+Open (LED, Gpio, 15, Stat);
+loop
+   Poll (Button, Clock, Events, Stat);
+   if Events (Press) then
+      Toggle (LED, Stat);
+   end if;
+   if Events (Double_Press) then
+      Blink (LED, Milliseconds (250), 50, Clock, Stat);
+   end if;
+   Update (LED, Clock, Stat);
+   Wait_Until (Clock + Milliseconds (10));
+end loop;
+```
+
+`examples/device_button_led_pico2w` and
+`examples/device_button_led_nucleo` run the same main program on
+both boards; only `Board` differs.
+
+## Layering and adding a chip
+
+```
+bindings   Keel.Device.Button, Keel.Device.LED, ...   (no chip)
+contract   Keel.Device.Gpio.Controller                (no chip)
+adapter    keel_device_rp2350, keel_device_stm32g4    (one per chip)
+HAL        Keel.GPIO.RP2350, Keel.GPIO.STM32G4        (unchanged)
+```
+
+A new chip needs one new adapter crate that implements the seven
+operations of `Controller` over that chip's `Keel.GPIO` HAL; nothing
+above it changes. Pin numbers go to 255, so a chip with more pins,
+or a numbering of its own (the STM32G4 adapter numbers sixteen to a
+port), fits. The adapters keep their HAL pin objects in the
+controller, one slot per pin, with no heap and no named object per
+pin, and the HAL's own ownership still applies: a pin opened here
+can't also be claimed through `Keel.GPIO`.
+
+## What it is not yet
+
+- **Not tasking-safe.** A controller, its pins and the bindings on
+  them belong to one task (or the main loop). Under Jorvik, share
+  them through a protected object of your own.
+- **No interrupts.** No `ValueChanged`; bindings poll. Poll at least
+  as often as the shortest window that matters.
+- **GPIO only.** Buses (`System.Device.I2c`, `Spi`) and sensor
+  bindings come later, on `Keel.Bus`.
+- **Not on hardware in this form.** PR #1's Pico 2 W example passed
+  on a board; the reworked crates have run only on the host. The
+  examples' READMEs list the bench checks.
+- `Toggle` on an open drain pin reads the pin itself, so a line held
+  low from outside toggles to high.
+- `Input_Pull_Down` reports `Not_Supported` on an RP2350 A2 (erratum
+  RP2350-E9); the RP2350 has no open drain output.

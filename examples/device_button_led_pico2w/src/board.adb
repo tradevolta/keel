@@ -15,7 +15,8 @@ package body Board is
       Keel.Time.Bare.Start (12_000_000);
    end Initialize;
 
-   function Gpio return not null access Keel.Device.Gpio.Controller'Class
+   function Gpio
+     return not null access Keel.Device.Gpio.Controller'Class
    is (Controller'Access);
 
    function Now return Keel.Time.Time is (Keel.Time.Bare.Clock);
@@ -28,7 +29,8 @@ package body Board is
    procedure Check (Stat : Keel.Device.Status; What : String) is
    begin
       if Stat /= Keel.Device.Ok then
-         Keel.Trace.Put_Line ("button_led: " & What & ": " & Stat'Image);
+         Keel.Trace.Put_Line
+           ("button_led: " & What & ": " & Stat'Image);
          loop
             null;
          end loop;

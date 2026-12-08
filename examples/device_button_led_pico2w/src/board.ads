@@ -8,7 +8,8 @@ with Keel.Device.Gpio;
 package Board is
    procedure Initialize;
 
-   function Gpio return not null access Keel.Device.Gpio.Controller'Class;
+   function Gpio
+     return not null access Keel.Device.Gpio.Controller'Class;
 
    --  A button from GP16 to GND, on the internal pull-up
    Button_Pin    : constant Keel.Device.Pin_Number := 16;

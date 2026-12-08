@@ -62,9 +62,11 @@ begin
       Open_Pin (C, 30, Input, Again, Stat);
       Check ("pin 30 of 30 -> Invalid_Config", Stat = Invalid_Config);
       Toggle (Led, Stat);
-      Check ("Toggle -> Low", Stat = Ok and then C.Output_Level (15) = Low);
+      Check ("Toggle -> Low",
+             Stat = Ok and then C.Output_Level (15) = Low);
       Read (Led, Value, Stat);
-      Check ("Read an output: its level", Stat = Ok and then Value = Low);
+      Check ("Read an output: its level",
+             Stat = Ok and then Value = Low);
 
       Open_Pin (C, 16, Input_Pull_Up, Btn, Stat);
       Check ("Open_Pin 16 Input_Pull_Up -> Ok", Stat = Ok);
@@ -124,7 +126,8 @@ begin
       Open_Pin (C, 2, Output, Pin, Stat);
       Light (Out_View);
       Check ("Output_Line'Class Set: High",
-             C.Output_Level (2) = High and then Out_View.Last_Status = Ok);
+             C.Output_Level (2) = High
+               and then Out_View.Last_Status = Ok);
       Open_Pin (C, 3, Input, In_Pin, Stat);
       C.Drive (3, High);
       Check ("Input_Line Get: High", In_View.Get = High);
@@ -147,7 +150,8 @@ begin
       Check ("holding off: no Holding_Started", Is_Empty (E));
       Update (S, Plain, False, Ms (5_010), E);
       Check ("release -> Button_Up and Press",
-             E = Event_Set'[Button_Up | Press => True, others => False]);
+             E = Event_Set'[Button_Up | Press => True,
+                            others => False]);
       Update (S, Plain, True, Ms (5_100), E);
       Update (S, Plain, False, Ms (5_200), E);
       Check ("double press off: none",
@@ -164,7 +168,8 @@ begin
       Check ("Holding_Started once", Is_Empty (E));
       Update (S, Cfg, False, Ms (4_100), E);
       Check ("release after hold: Up, Press, Holding_Completed",
-             E = Event_Set'[Button_Up | Press | Holding_Completed => True,
+             E = Event_Set'[Button_Up | Press
+                            | Holding_Completed => True,
                   others => False]);
 
       Update (S, Cfg, True, Ms (4_200), E);
@@ -227,7 +232,8 @@ begin
       Poll_At (5);
       Poll_At (5);
       Poll_At (5);
-      Check ("released -> Press", E (Press) and then not E (Double_Press));
+      Check ("released -> Press",
+             E (Press) and then not E (Double_Press));
       C.Drive (16, Low);
       for J in 1 .. 3 loop
          Poll_At (5);
@@ -295,7 +301,8 @@ begin
       Check ("LED Open active low: dark is High",
              Stat = Ok and then C.Output_Level (15) = High);
       On (D, Stat);
-      Check ("On drives Low", C.Output_Level (15) = Low and then Is_On (D));
+      Check ("On drives Low",
+             C.Output_Level (15) = Low and then Is_On (D));
       Toggle (D, Stat);
       Check ("Toggle: off", C.Output_Level (15) = High
              and then not Is_On (D));

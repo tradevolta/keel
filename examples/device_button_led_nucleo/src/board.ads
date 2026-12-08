@@ -11,7 +11,8 @@ package Board is
 
    procedure Initialize;
 
-   function Gpio return not null access Keel.Device.Gpio.Controller'Class;
+   function Gpio
+     return not null access Keel.Device.Gpio.Controller'Class;
 
    --  B1, the blue user button on PC13: high when pressed, with
    --  the board's own pull-down
