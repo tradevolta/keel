@@ -18,4 +18,5 @@ keel_rp2350 = { path = "../../crates/keel_rp2350" }
 keel_rp2350_svd = { path = "../../crates/keel_rp2350_svd" }
 [configuration.values]
 light_rp2350.Board = "rpi_pico2"
-keel_rp2350.Startup = "runtime"
+# Keel.Time.Bare's TIMER0 alarm is wired through Keel's vector table.
+keel_rp2350.Startup = "keel"
