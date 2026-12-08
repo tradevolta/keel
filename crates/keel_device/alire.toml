@@ -1,0 +1,13 @@
+name = "keel_device"
+description = "Experimental: device layer after nanoFramework System.Device.Gpio"
+version = "0.1.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "gpio", "device", "spark", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }

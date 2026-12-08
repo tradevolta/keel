@@ -13,7 +13,6 @@ is
    --  plus a span always fits in the type.
    type Time is range 0 .. 2**63 - 1;
    Max_Clock : constant Time := 2**62 - 1;
-   Zero : constant Time := 0;
 
    --  The difference of two times, in microseconds
    type Time_Span is range -(2**62 - 1) .. 2**62 - 1;
@@ -36,9 +35,6 @@ is
      (Time_Span (N));
    function Milliseconds (N : Natural) return Time_Span is
      (Time_Span (N) * 1_000);
-
-   --  A positive duration, used by debounce and blink configurations
-   subtype Duration is Time_Span range 1 .. Time_Span'Last;
 
    --  What a backend provides. Clock never passes Max_Clock.
    --  Wait_Until returns at or after Deadline; at once if it has
