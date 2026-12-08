@@ -1,0 +1,21 @@
+name = "device_host"
+description = "Host test: Keel.Device (experimental) on a fake controller"
+version = "0.1.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["device_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_core = "*"
+keel_device = "*"
+keel_device_button = "*"
+keel_device_led = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_device = { path = "../../crates/keel_device" }
+keel_device_button = { path = "../../crates/keel_device_button" }
+keel_device_led = { path = "../../crates/keel_device_led" }

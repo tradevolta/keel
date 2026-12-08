@@ -1,0 +1,24 @@
+name = "keel_device_rp2350"
+description = "Experimental: Keel.Device.Gpio controller for the RP2350"
+version = "0.1.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "rp2350", "gpio", "device", "keel"]
+
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_rp2350 = "=16.0.0"
+keel_core = "*"
+keel_device = "*"
+keel_rp2350 = "*"
+keel_rp2350_svd = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }
+keel_device = { path = "../keel_device" }
+keel_rp2350 = { path = "../keel_rp2350" }
+keel_rp2350_svd = { path = "../keel_rp2350_svd" }
+
+[configuration.values]
+light_rp2350.Board = "rpi_pico2"

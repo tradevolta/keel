@@ -1,0 +1,15 @@
+name = "keel_device_led"
+description = "Experimental: an LED binding (on, off, toggle, blink)"
+version = "0.1.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "led", "device", "spark", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+keel_device = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }
+keel_device = { path = "../keel_device" }

@@ -1,0 +1,28 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Experimental: the pure units of the keel_device crates and the
+--  keel_core units they need, straight from the sources: gnatprove
+--  proves every unit of this project.
+project Device_Proof is
+   for Source_Dirs use
+     ("../../crates/keel_core/src/",
+      "../../crates/keel_device/src/",
+      "../../crates/keel_device_button/src/",
+      "../../crates/keel_device_led/src/");
+   for Source_Files use
+     ("keel.ads", "keel-gpio.ads", "keel-time.ads",
+      "keel-device.ads",
+      "keel-device-button.ads",
+      "keel-device-button-base.ads", "keel-device-button-base.adb",
+      "keel-device-led.ads", "keel-device-led.adb");
+   for Object_Dir use "obj/";
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022");
+   end Compiler;
+
+   package Prove is
+      for Proof_Switches ("Ada") use
+        ("--level=2", "--checks-as-errors=on");
+   end Prove;
+end Device_Proof;
