@@ -59,6 +59,31 @@ is
       Value  : Pin_Value;
       Stat   : out Status) is abstract;
 
+   --  What a pin can do, as one value an OS can inspect before it
+   --  configures a device. The default is built from
+   --  Is_Pin_Mode_Supported; an adapter with more to say (interrupts,
+   --  drive strength, ...) can override it.
+   type Mode_Set is array (Pin_Mode) of Boolean;
+
+   type Pin_Capabilities is record
+      Modes : Mode_Set;
+   end record;
+
+   function Get_Pin_Capabilities
+     (C : Controller'Class; Number : Pin_Number)
+      return Pin_Capabilities;
+
+   --  Controller-wide features. Interrupts and pin muxing are false
+   --  until an adapter reports them; Pin_Count is always available.
+   type Controller_Capabilities is record
+      Pin_Count  : Natural;
+      Interrupts : Boolean;
+      Pin_Muxing : Boolean;
+   end record;
+
+   function Get_Controller_Capabilities
+     (C : Controller'Class) return Controller_Capabilities;
+
    --  GpioPin: a handle to one open pin. It borrows its controller
    --  and must not outlive it; it is limited, so it can't be copied.
    type Gpio_Pin is limited private;

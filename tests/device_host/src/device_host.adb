@@ -61,6 +61,11 @@ begin
       Btn   : Gpio_Pin;
    begin
       Check ("Pin_Count 30", C.Pin_Count = 30);
+      Check ("controller capabilities: 30 pins, no interrupts",
+             Get_Controller_Capabilities (C).Pin_Count = 30
+             and then not Get_Controller_Capabilities (C).Interrupts);
+      Check ("pin 3 capabilities include Output",
+             Get_Pin_Capabilities (C, 3).Modes (Output));
       Write (Led, High, Stat);
       Check ("Write before Open_Pin -> Not_Open", Stat = Not_Open);
       Open_Pin (C, 15, Output, Led, Stat, Initial => High);
@@ -111,6 +116,8 @@ begin
       C.Refuse (Input_Pull_Down);
       Check ("refused mode unsupported",
              not C.Is_Pin_Mode_Supported (3, Input_Pull_Down));
+      Check ("capability descriptor follows the refusal",
+             not Get_Pin_Capabilities (C, 3).Modes (Input_Pull_Down));
       Open_Pin (C, 3, Input_Pull_Down, Led, Stat);
       Check ("refused mode -> Not_Supported", Stat = Not_Supported);
 
@@ -357,12 +364,18 @@ begin
       V : Pin_Value;
    begin
       Check ("MCP23017 Pin_Count 16", C.Pin_Count = 16);
+      Check ("MCP23017 capability descriptor: 16 pins",
+             Get_Controller_Capabilities (C).Pin_Count = 16);
       Check ("MCP23017 supports output",
              C.Is_Pin_Mode_Supported (0, Output));
       Check ("MCP23017 no pull-down",
              not C.Is_Pin_Mode_Supported (0, Input_Pull_Down));
       Check ("MCP23017 no open drain",
              not C.Is_Pin_Mode_Supported (0, Output_Open_Drain));
+      Check ("MCP23017 capability descriptor matches its modes",
+             Get_Pin_Capabilities (C, 0).Modes (Output)
+             and then not Get_Pin_Capabilities (C, 0).Modes
+               (Output_Open_Drain));
 
       Open_Pin (C, 0, Output, P0, Stat, Initial => High, Slew => Slow);
       Check ("MCP23017 open output 0 -> Ok", Stat = Ok);

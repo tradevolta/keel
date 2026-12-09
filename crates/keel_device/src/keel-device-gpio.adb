@@ -6,6 +6,26 @@ is
 
    function Is_Open (P : Gpio_Pin) return Boolean is (P.C /= null);
 
+   function Get_Pin_Capabilities
+     (C : Controller'Class; Number : Pin_Number)
+      return Pin_Capabilities
+   is
+      Result : Pin_Capabilities;
+   begin
+      for M in Pin_Mode loop
+         Result.Modes (M) := C.Is_Pin_Mode_Supported (Number, M);
+      end loop;
+      return Result;
+   end Get_Pin_Capabilities;
+
+   function Get_Controller_Capabilities
+     (C : Controller'Class) return Controller_Capabilities is
+   begin
+      return (Pin_Count  => C.Pin_Count,
+              Interrupts => False,
+              Pin_Muxing => False);
+   end Get_Controller_Capabilities;
+
    procedure Open_Pin
      (C       : aliased in out Controller'Class;
       Number  : Pin_Number;

@@ -178,6 +178,20 @@ The handle is limited and borrowed: the bus must outlive it, and
 there is still no bus locking between tasks. It replaces repeated
 address arguments; it does not replace a bus manager.
 
+## Capabilities as a value
+
+`Get_Pin_Capabilities (Gpio, 16)` returns a `Pin_Capabilities`
+record whose `Modes` set answers every `Pin_Mode` question at once.
+The default is built from `Is_Pin_Mode_Supported`, so an existing
+adapter gets the descriptor without new code; an adapter with more
+to report can override it. `Get_Controller_Capabilities (Gpio)`
+returns the pin count plus controller-wide `Interrupts` and
+`Pin_Muxing` flags, false until an adapter supports them.
+
+This makes the RP2350 A2 pull-down case visible before a device is
+opened: the descriptor reports the same answer the open would get,
+instead of leaving the caller to discover it by failure.
+
 ## What it is not yet
 
 - **Not tasking-safe.** A controller, its pins and the bindings on
