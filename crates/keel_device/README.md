@@ -34,6 +34,7 @@ commits this branch keeps) into crates of their own, so that
 | | `Keel.Device.LED.Gpio` | | off |
 | `keel_device_rp2350` | `Keel.Device.Gpio.RP2350` | a target's `GpioDriver` | off |
 | `keel_device_stm32g4` | `Keel.Device.Gpio.STM32G4` | a target's `GpioDriver` | off |
+| `keel_device_mcp23017` | `Keel.Device.Gpio.MCP23017` | an I2C expander as a `GpioDriver` | off |
 
 The "proved" units have no pins and no clock: `tests/device_proof`
 proves them at GNATprove level 2 with every check as an error. The
@@ -123,6 +124,34 @@ controller, one slot per pin, with no heap and no named object per
 pin, and the HAL's own ownership still applies: a pin opened here
 can't also be claimed through `Keel.GPIO`.
 
+## An expander as a controller
+
+`keel_device_mcp23017` is the first controller that is not on the
+chip: a 16-pin MCP23017 behind I2C. It takes any bus that matches
+`Keel.Bus.I2C.Controller_Signature`, borrows it, and binds to one
+7-bit address. Pins 0 to 7 are port A, 8 to 15 port B. Several
+expanders can share one bus, each with its own controller and address:
+
+```ada
+package Port is new Keel.Bus.I2C.Controller_Signature
+  (Bus.Controller, Bus.Write, Bus.Read, Bus.Write_Read);
+package Expander is new Keel.Device.Gpio.MCP23017 (Port);
+
+Bus  : aliased Bus.Controller;
+Gpio : aliased Expander.Controller (Port => Bus'Access,
+                                    Address => 16#20#);
+LED  : Gpio_Pin;
+...
+Open_Pin (Gpio, 0, Output, LED, Stat, Initial => High);
+```
+
+The adapter keeps shadow copies of `IODIR`, `GPPU` and `OLAT`. A
+failed transfer invalidates the shadow, so the next call reads the
+device back before changing it. `Last_Bus_Status` keeps the bus
+result behind an `Io_Error`. The expander has pull-ups but no
+pull-downs and no open-drain outputs, so those two modes report
+`Not_Supported`; `Slew` is accepted and ignored.
+
 ## What it is not yet
 
 - **Not tasking-safe.** A controller, its pins and the bindings on
@@ -132,6 +161,12 @@ can't also be claimed through `Keel.GPIO`.
   as often as the shortest window that matters.
 - **GPIO only.** Buses (`System.Device.I2c`, `Spi`) and sensor
   bindings come later, on `Keel.Bus`.
+- **No bus ownership or locking.** An expander controller borrows a
+  bus, and several controllers may share it, but nothing arbitrates
+  between tasks. That belongs in a bus manager or a protected object.
+- **No address discovery.** The MCP23017 address is a construction
+  parameter; a board description that assigns addresses does not
+  exist yet.
 - **Hardware-verified on Pico 2 W.** The reworked
   `device_button_led_pico2w` example passed its bench checks on
   2026-12-08: three boot blinks, press/release toggle, single click,

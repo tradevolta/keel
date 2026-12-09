@@ -1,0 +1,15 @@
+name = "keel_device_mcp23017"
+description = "Experimental: an MCP23017 I2C expander as a GPIO controller"
+version = "0.1.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "i2c", "gpio", "expander", "spark", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+keel_device = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }
+keel_device = { path = "../keel_device" }
