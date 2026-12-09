@@ -152,6 +152,46 @@ result behind an `Io_Error`. The expander has pull-ups but no
 pull-downs and no open-drain outputs, so those two modes report
 `Not_Supported`; `Slew` is accepted and ignored.
 
+## One address, one handle
+
+`Keel.Bus.I2C.Device` is the bus-level counterpart of a `Gpio_Pin`:
+it borrows a bus and binds one 7-bit address once, so a driver passes
+only data after construction. `Keel.Bus.I2C.Device_Registers` adds
+the common register read and write on top. The MCP23017 controller
+uses this handle internally; a sensor driver can use the same pair
+instead of taking `Port` and `Addr` on every call.
+
+```ada
+package Port is new Keel.Bus.I2C.Controller_Signature
+  (Bus.Controller, Bus.Write, Bus.Read, Bus.Write_Read);
+package Link is new Keel.Bus.I2C.Device (Port);
+package Regs is new Keel.Bus.I2C.Device_Registers (Link);
+
+Sensor : Link.Device (Port => Bus'Access, Addr => 16#44#);
+Value  : Keel.Bus.I2C.Byte;
+Stat   : Keel.Bus.I2C.Status;
+...
+Regs.Read_8 (Sensor, 16#00#, Value, Stat);
+```
+
+The handle is limited and borrowed: the bus must outlive it, and
+there is still no bus locking between tasks. It replaces repeated
+address arguments; it does not replace a bus manager.
+
+## Capabilities as a value
+
+`Get_Pin_Capabilities (Gpio, 16)` returns a `Pin_Capabilities`
+record whose `Modes` set answers every `Pin_Mode` question at once.
+The default is built from `Is_Pin_Mode_Supported`, so an existing
+adapter gets the descriptor without new code; an adapter with more
+to report can override it. `Get_Controller_Capabilities (Gpio)`
+returns the pin count plus controller-wide `Interrupts` and
+`Pin_Muxing` flags, false until an adapter supports them.
+
+This makes the RP2350 A2 pull-down case visible before a device is
+opened: the descriptor reports the same answer the open would get,
+instead of leaving the caller to discover it by failure.
+
 ## What it is not yet
 
 - **Not tasking-safe.** A controller, its pins and the bindings on

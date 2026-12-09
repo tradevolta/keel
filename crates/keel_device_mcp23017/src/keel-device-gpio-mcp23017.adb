@@ -1,12 +1,9 @@
 --  SPDX-License-Identifier: Apache-2.0
-with Keel.Bus.I2C.Registers;
 with Interfaces; use type Interfaces.Unsigned_8;
 
 package body Keel.Device.Gpio.MCP23017
   with SPARK_Mode => Off
 is
-   package Registers is new Keel.Bus.I2C.Registers (Bus);
-
    subtype Device_Status is Keel.Device.Status;
    subtype Pin_Mode is Keel.Device.Pin_Mode;
    subtype Pin_Number is Keel.Device.Pin_Number;
@@ -62,7 +59,7 @@ is
    is
       S : Keel.Bus.I2C.Status;
    begin
-      Registers.Read_8 (C.Port.all, C.Address, Reg, Value, S);
+      Registers.Read_8 (C.Dev, Reg, Value, S);
       C.Last_Bus := S;
       Stat := To_Status (S);
    end Read_Byte;
@@ -75,7 +72,7 @@ is
    is
       S : Keel.Bus.I2C.Status;
    begin
-      Registers.Write_8 (C.Port.all, C.Address, Reg, Data, S);
+      Registers.Write_8 (C.Dev, Reg, Data, S);
       C.Last_Bus := S;
       Stat := To_Status (S);
    end Write_Byte;
@@ -87,19 +84,19 @@ is
       S       : Keel.Bus.I2C.Status;
    begin
       for P in Port_Index loop
-         Registers.Read_8 (C.Port.all, C.Address, IODIR_Address (P), D, S);
+         Registers.Read_8 (C.Dev, IODIR_Address (P), D, S);
          if S /= Keel.Bus.I2C.Ok then
             C.Last_Bus := S;
             C.Shadow_Valid := False;
             return False;
          end if;
-         Registers.Read_8 (C.Port.all, C.Address, GPPU_Address (P), U, S);
+         Registers.Read_8 (C.Dev, GPPU_Address (P), U, S);
          if S /= Keel.Bus.I2C.Ok then
             C.Last_Bus := S;
             C.Shadow_Valid := False;
             return False;
          end if;
-         Registers.Read_8 (C.Port.all, C.Address, OLAT_Address (P), O, S);
+         Registers.Read_8 (C.Dev, OLAT_Address (P), O, S);
          if S /= Keel.Bus.I2C.Ok then
             C.Last_Bus := S;
             C.Shadow_Valid := False;

@@ -18,11 +18,13 @@ with Keel.Device.Button.Gpio;
 with Keel.Device.LED;
 with Keel.Device.LED.Gpio;
 with Keel.Bus.I2C;
+with Keel.Bus.I2C.Device;
 with Keel.Device.Gpio.MCP23017;
 with Fake_I2C;
 with Interfaces; use type Interfaces.Unsigned_8;
 
 use type Keel.Bus.I2C.Status;
+use type Keel.Bus.I2C.Address;
 
 procedure Device_Host is
    package Fake_Bus is
@@ -31,6 +33,7 @@ procedure Device_Host is
         Fake_I2C.Write_Read);
    package Expander is
      new Keel.Device.Gpio.MCP23017 (Fake_Bus);
+   package Addressed is new Keel.Bus.I2C.Device (Fake_Bus);
 
    Failures : Natural := 0;
 
@@ -58,6 +61,11 @@ begin
       Btn   : Gpio_Pin;
    begin
       Check ("Pin_Count 30", C.Pin_Count = 30);
+      Check ("controller capabilities: 30 pins, no interrupts",
+             Get_Controller_Capabilities (C).Pin_Count = 30
+             and then not Get_Controller_Capabilities (C).Interrupts);
+      Check ("pin 3 capabilities include Output",
+             Get_Pin_Capabilities (C, 3).Modes (Output));
       Write (Led, High, Stat);
       Check ("Write before Open_Pin -> Not_Open", Stat = Not_Open);
       Open_Pin (C, 15, Output, Led, Stat, Initial => High);
@@ -108,6 +116,8 @@ begin
       C.Refuse (Input_Pull_Down);
       Check ("refused mode unsupported",
              not C.Is_Pin_Mode_Supported (3, Input_Pull_Down));
+      Check ("capability descriptor follows the refusal",
+             not Get_Pin_Capabilities (C, 3).Modes (Input_Pull_Down));
       Open_Pin (C, 3, Input_Pull_Down, Led, Stat);
       Check ("refused mode -> Not_Supported", Stat = Not_Supported);
 
@@ -354,12 +364,18 @@ begin
       V : Pin_Value;
    begin
       Check ("MCP23017 Pin_Count 16", C.Pin_Count = 16);
+      Check ("MCP23017 capability descriptor: 16 pins",
+             Get_Controller_Capabilities (C).Pin_Count = 16);
       Check ("MCP23017 supports output",
              C.Is_Pin_Mode_Supported (0, Output));
       Check ("MCP23017 no pull-down",
              not C.Is_Pin_Mode_Supported (0, Input_Pull_Down));
       Check ("MCP23017 no open drain",
              not C.Is_Pin_Mode_Supported (0, Output_Open_Drain));
+      Check ("MCP23017 capability descriptor matches its modes",
+             Get_Pin_Capabilities (C, 0).Modes (Output)
+             and then not Get_Pin_Capabilities (C, 0).Modes
+               (Output_Open_Drain));
 
       Open_Pin (C, 0, Output, P0, Stat, Initial => High, Slew => Slow);
       Check ("MCP23017 open output 0 -> Ok", Stat = Ok);
@@ -412,6 +428,38 @@ begin
              (Fake_I2C.Register (B, 16#00#) and 1) = 1);
       Close_Pin (P0, Stat);
       Check ("MCP23017 close twice -> Not_Open", Stat = Not_Open);
+   end;
+
+   --  Keel.Bus.I2C.Device: the bus and address bound once
+   declare
+      B : aliased Fake_I2C.Controller;
+      D : Addressed.Device (Port => B'Access, Addr => 16#20#);
+      Other : Addressed.Device (Port => B'Access, Addr => 16#21#);
+      One : constant Keel.Bus.I2C.Byte_Array := [16#15#];
+      Two : constant Keel.Bus.I2C.Byte_Array := [16#15#, 16#5A#];
+      Data : Keel.Bus.I2C.Byte_Array (1 .. 1);
+      I2C_Stat : Keel.Bus.I2C.Status;
+   begin
+      Check ("I2C device keeps its address",
+             Addressed.Address_Of (D) = 16#20#);
+      Addressed.Write (D, Two, I2C_Stat);
+      Check ("I2C device write reaches its target",
+             I2C_Stat = Keel.Bus.I2C.Ok
+             and then Fake_I2C.Register (B, 16#15#) = 16#5A#);
+      Addressed.Write (D, One, I2C_Stat);
+      Addressed.Read (D, Data, I2C_Stat);
+      Check ("I2C device read",
+             I2C_Stat = Keel.Bus.I2C.Ok and then Data (1) = 16#5A#);
+      Addressed.Write_Read (D, One, Data, I2C_Stat);
+      Check ("I2C device write/read",
+             I2C_Stat = Keel.Bus.I2C.Ok and then Data (1) = 16#5A#);
+      Addressed.Read (Other, Data, I2C_Stat);
+      Check ("I2C device at another address -> No_Device",
+             I2C_Stat = Keel.Bus.I2C.No_Device);
+      Fake_I2C.Fail_Next (B, Keel.Bus.I2C.Timeout);
+      Addressed.Write (D, One, I2C_Stat);
+      Check ("I2C device bus failure is passed through",
+             I2C_Stat = Keel.Bus.I2C.Timeout);
    end;
 
    if Failures = 0 then
