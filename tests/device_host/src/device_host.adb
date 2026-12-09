@@ -17,8 +17,21 @@ with Keel.Device.Button.Base;
 with Keel.Device.Button.Gpio;
 with Keel.Device.LED;
 with Keel.Device.LED.Gpio;
+with Keel.Bus.I2C;
+with Keel.Device.Gpio.MCP23017;
+with Fake_I2C;
+with Interfaces; use type Interfaces.Unsigned_8;
+
+use type Keel.Bus.I2C.Status;
 
 procedure Device_Host is
+   package Fake_Bus is
+     new Keel.Bus.I2C.Controller_Signature
+       (Fake_I2C.Controller, Fake_I2C.Write, Fake_I2C.Read,
+        Fake_I2C.Write_Read);
+   package Expander is
+     new Keel.Device.Gpio.MCP23017 (Fake_Bus);
+
    Failures : Natural := 0;
 
    procedure Check (Name : String; OK : Boolean) is
@@ -326,6 +339,131 @@ begin
       Stop (D, Stat);
       Check ("Stop: dark, not blinking",
              not Is_On (D) and then not Is_Blinking (D));
+      On (D, Stat);
+      Check ("On again: lit",
+             Stat = Ok and then Is_On (D));
+      Close (D, Stat);
+      Check ("Close while lit: closed, dark, not blinking",
+             Stat = Ok and then not Is_Open (D)
+             and then not Is_On (D) and then not Is_Blinking (D));
+   end;
+
+   --  MCP23017: an address-bound expander behind a fake I2C bus
+   declare
+      B : aliased Fake_I2C.Controller;
+      C : aliased Expander.Controller
+        (Port => B'Access, Address => 16#20#);
+      P0, P1, P8, P16 : Gpio_Pin;
+      V : Pin_Value;
+   begin
+      Check ("MCP23017 Pin_Count 16", C.Pin_Count = 16);
+      Check ("MCP23017 supports output",
+             C.Is_Pin_Mode_Supported (0, Output));
+      Check ("MCP23017 no pull-down",
+             not C.Is_Pin_Mode_Supported (0, Input_Pull_Down));
+      Check ("MCP23017 no open drain",
+             not C.Is_Pin_Mode_Supported (0, Output_Open_Drain));
+
+      Check ("MCP23017 reset: IODIRA all inputs",
+             Fake_I2C.Register (B, 16#00#) = 16#FF#);
+      Check ("MCP23017 reset: IODIRB all inputs",
+             Fake_I2C.Register (B, 16#01#) = 16#FF#);
+      Fake_I2C.Set_Register (B, 16#0C#, 16#FF#);  --  GPPUA all pull-ups
+
+      Open_Pin (C, 0, Output, P0, Stat, Initial => High, Slew => Slow);
+      Check ("MCP23017 open output 0 -> Ok", Stat = Ok);
+      Check ("MCP23017 open output leaves GPPUA alone",
+             Fake_I2C.Register (B, 16#0C#) = 16#FF#);
+      Check ("MCP23017 IODIRA bit 0 is output",
+             (Fake_I2C.Register (B, 16#00#) and 1) = 0);
+      Check ("MCP23017 OLATA bit 0 starts High",
+             (Fake_I2C.Register (B, 16#14#) and 1) = 1);
+      Write (P0, Low, Stat);
+      Check ("MCP23017 write output Low",
+             Stat = Ok and then (Fake_I2C.Register (B, 16#14#) and 1) = 0);
+      Read (P0, V, Stat);
+      Check ("MCP23017 read output Low",
+             Stat = Ok and then V = Low);
+
+      Open_Pin (C, 8, Input_Pull_Up, P8, Stat,
+                Initial => Low, Slew => Slow);
+      Check ("MCP23017 open input 8 pull-up -> Ok", Stat = Ok);
+      Check ("MCP23017 IODIRB bit 0 is input",
+             (Fake_I2C.Register (B, 16#01#) and 1) = 1);
+      Check ("MCP23017 GPPUB bit 0 is pull-up",
+             (Fake_I2C.Register (B, 16#0D#) and 1) = 1);
+      Fake_I2C.Set_Register (B, 16#13#, 1);
+      Read (P8, V, Stat);
+      Check ("MCP23017 read input High",
+             Stat = Ok and then V = High);
+      Write (P8, High, Stat);
+      Check ("MCP23017 write input -> Not_Supported",
+             Stat = Not_Supported);
+
+      Open_Pin (C, 1, Input_Pull_Down, P1, Stat,
+                Initial => Low, Slew => Slow);
+      Check ("MCP23017 pull-down -> Not_Supported",
+             Stat = Not_Supported);
+      Open_Pin (C, 16, Output, P16, Stat, Initial => Low, Slew => Slow);
+      Check ("MCP23017 pin 16 -> Invalid_Config",
+             Stat = Invalid_Config);
+
+      Fake_I2C.Fail_Next (B, Keel.Bus.I2C.Bus_Stuck);
+      Write (P0, High, Stat);
+      Check ("MCP23017 bus failure -> Io_Error",
+             Stat = Io_Error
+             and then C.Last_Bus_Status = Keel.Bus.I2C.Bus_Stuck);
+      Write (P0, High, Stat);
+      Check ("MCP23017 next write resyncs", Stat = Ok);
+
+      Close_Pin (P0, Stat);
+      Check ("MCP23017 close output -> Ok",
+             Stat = Ok and then not C.Is_Pin_Open (0));
+      Check ("MCP23017 close releases IODIRA bit 0",
+             (Fake_I2C.Register (B, 16#00#) and 1) = 1);
+      Close_Pin (P0, Stat);
+      Check ("MCP23017 close twice -> Not_Open", Stat = Not_Open);
+   end;
+
+   --  MCP23017: a failed output open leaves no driven, unowned pin,
+   --  and a failed input read invalidates the shadows
+   declare
+      B : aliased Fake_I2C.Controller;
+      C : aliased Expander.Controller
+        (Port => B'Access, Address => 16#20#);
+      P0, P1, P8 : Gpio_Pin;
+      V : Pin_Value;
+   begin
+      --  First open: 6 sync reads, the OLATA write, then the IODIRA
+      --  write, which fails here
+      Fake_I2C.Fail_After (B, 7, Keel.Bus.I2C.Bus_Stuck);
+      Open_Pin (C, 0, Output, P0, Stat, Initial => High, Slew => Slow);
+      Check ("MCP23017 open output, IODIR write fails -> Io_Error",
+             Stat = Io_Error);
+      Check ("MCP23017 failed open: pin 0 not open",
+             not C.Is_Pin_Open (0) and then not Is_Open (P0));
+      Check ("MCP23017 failed open: IODIRA bit 0 still input",
+             (Fake_I2C.Register (B, 16#00#) and 1) = 1);
+      Check ("MCP23017 failed open: OLATA write went through first",
+             (Fake_I2C.Register (B, 16#14#) and 1) = 1);
+
+      Open_Pin (C, 0, Output, P0, Stat, Initial => High, Slew => Slow);
+      Check ("MCP23017 retry open output 0 -> Ok",
+             Stat = Ok and then (Fake_I2C.Register (B, 16#00#) and 1) = 0);
+      Open_Pin (C, 1, Output, P1, Stat, Initial => Low, Slew => Slow);
+      Check ("MCP23017 open output 1 -> Ok", Stat = Ok);
+      Open_Pin (C, 8, Input, P8, Stat, Initial => Low, Slew => Slow);
+      Check ("MCP23017 open input 8 -> Ok", Stat = Ok);
+
+      --  Another master sets OLATA bit 1 behind the shadow's back
+      Fake_I2C.Set_Register
+        (B, 16#14#, Fake_I2C.Register (B, 16#14#) or 2);
+      Fake_I2C.Fail_Next (B, Keel.Bus.I2C.No_Device);
+      Read (P8, V, Stat);
+      Check ("MCP23017 failed input read -> Io_Error", Stat = Io_Error);
+      Write (P0, Low, Stat);
+      Check ("MCP23017 write after failed read resyncs OLATA",
+             Stat = Ok and then (Fake_I2C.Register (B, 16#14#) and 2) = 2);
    end;
 
    if Failures = 0 then

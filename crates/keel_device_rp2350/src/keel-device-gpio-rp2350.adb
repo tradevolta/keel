@@ -18,7 +18,10 @@ is
    overriding function Is_Pin_Mode_Supported
      (C : Controller; Number : Pin_Number; Mode : Pin_Mode)
       return Boolean is
-     (Number <= Last and then Mode /= Output_Open_Drain);
+     (Number <= Last
+      and then Mode /= Output_Open_Drain
+      and then (Mode /= Input_Pull_Down
+                or else Chip.Supports_Pull_Down));
 
    overriding function Is_Pin_Open
      (C : Controller; Number : Pin_Number) return Boolean is
