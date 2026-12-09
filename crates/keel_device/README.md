@@ -152,6 +152,15 @@ result behind an `Io_Error`. The expander has pull-ups but no
 pull-downs and no open-drain outputs, so those two modes report
 `Not_Supported`; `Slew` is accepted and ignored.
 
+## Hardware status
+
+- **Pico 2 W: verified.** The reworked
+  `device_button_led_pico2w` example passed its bench checks on
+  2026-12-08: three boot blinks, press/release toggle, single click,
+  double-press blink, a one-second hold, and reset while held. The
+  STM32G4/Nucleo example has not been run on hardware. The examples'
+  READMEs list the bench checks.
+
 ## What it is not yet
 
 - **Not tasking-safe.** A controller, its pins and the bindings on
@@ -167,12 +176,6 @@ pull-downs and no open-drain outputs, so those two modes report
 - **No address discovery.** The MCP23017 address is a construction
   parameter; a board description that assigns addresses does not
   exist yet.
-- **Hardware-verified on Pico 2 W.** The reworked
-  `device_button_led_pico2w` example passed its bench checks on
-  2026-12-08: three boot blinks, press/release toggle, single click,
-  double-press blink, a one-second hold, and reset while held. The
-  STM32G4/Nucleo example has not been run on hardware. The examples'
-  READMEs list the bench checks.
 - `Toggle` on an open drain pin reads the pin itself, so a line held
   low from outside toggles to high.
 - `Input_Pull_Down` reports `Not_Supported` on an RP2350 A2 (erratum

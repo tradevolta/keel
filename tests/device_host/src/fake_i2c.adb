@@ -8,7 +8,9 @@ is
    function Take_Failure
      (C : in out Controller; Stat : out Keel.Bus.I2C.Status) return Boolean is
    begin
-      if C.Failing then
+      if C.Failing and then C.Skip > 0 then
+         C.Skip := C.Skip - 1;
+      elsif C.Failing then
          C.Failing := False;
          Stat := C.Failure;
          return True;
@@ -21,8 +23,18 @@ is
      (C : in out Controller; Stat : Keel.Bus.I2C.Status) is
    begin
       C.Failing := True;
+      C.Skip := 0;
       C.Failure := Stat;
    end Fail_Next;
+
+   procedure Fail_After
+     (C : in out Controller; Count : Natural;
+      Stat : Keel.Bus.I2C.Status) is
+   begin
+      C.Failing := True;
+      C.Skip := Count;
+      C.Failure := Stat;
+   end Fail_After;
 
    procedure Set_Register
      (C : in out Controller;

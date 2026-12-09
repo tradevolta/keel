@@ -13,15 +13,22 @@ is
 
    type Controller is limited record
       Address : Keel.Bus.I2C.Device_Address := 16#20#;
-      Regs    : Register_File := [others => 0];
+      --  MCP23017 power-on defaults: IODIRA/IODIRB 0xFF (all inputs)
+      Regs    : Register_File :=
+        [16#00# => 16#FF#, 16#01# => 16#FF#, others => 0];
       Pointer : Keel.Bus.I2C.Byte := 0;
       Writes  : Natural := 0;
       Failing : Boolean := False;
+      Skip    : Natural := 0;  --  transfers to let through before failing
       Failure : Keel.Bus.I2C.Status := Keel.Bus.I2C.Bus_Stuck;
    end record;
 
    procedure Fail_Next
      (C : in out Controller; Stat : Keel.Bus.I2C.Status);
+   --  Let the next Count transfers through, then fail one
+   procedure Fail_After
+     (C : in out Controller; Count : Natural;
+      Stat : Keel.Bus.I2C.Status);
    procedure Set_Register
      (C : in out Controller;
       Reg : Keel.Bus.I2C.Byte;

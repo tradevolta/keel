@@ -64,6 +64,11 @@ is
    begin
       Registers.Read_8 (C.Port.all, C.Address, Reg, Value, S);
       C.Last_Bus := S;
+      if S /= Keel.Bus.I2C.Ok then
+         --  A failed read may mean the device was reset or another
+         --  master changed it, so the shadows can no longer be trusted
+         C.Shadow_Valid := False;
+      end if;
       Stat := To_Status (S);
    end Read_Byte;
 
@@ -77,6 +82,9 @@ is
    begin
       Registers.Write_8 (C.Port.all, C.Address, Reg, Data, S);
       C.Last_Bus := S;
+      if S /= Keel.Bus.I2C.Ok then
+         C.Shadow_Valid := False;
+      end if;
       Stat := To_Status (S);
    end Write_Byte;
 
@@ -185,13 +193,11 @@ is
          end if;
          C.Directions (Port) := D;
 
-         U := Set_Bit (C.Pull_Ups (Port), B, False);
-         Write_Byte (C, GPPU_Address (Port), U, Stat);
-         if Stat /= Keel.Device.Ok then
-            C.Shadow_Valid := False;
-            return;
-         end if;
-         C.Pull_Ups (Port) := U;
+         --  No GPPU write here: the chip disconnects a pin's pull-up
+         --  while the pin is an output, so it would be one more
+         --  transfer that could fail after the pin already drives.
+         --  IODIR is the last device write of an output open, so a
+         --  successful open always records the pin as open below.
          C.Outputs (P) := True;
       else
          D := Set_Bit (C.Directions (Port), B, True);
