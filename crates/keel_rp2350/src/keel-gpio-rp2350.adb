@@ -70,6 +70,8 @@ package body Keel.GPIO.RP2350 is
    function Is_A2 return Boolean is
      (SYSINFO_Periph.CHIP_ID.REVISION = 2);
 
+   function Supports_Pull_Down return Boolean is (not Is_A2);
+
    function Driven (P : Output_Pin) return Level is
      (if Output (Pin (P.Id)) then High else Low);
 
@@ -114,7 +116,7 @@ package body Keel.GPIO.RP2350 is
    begin
       if Taken (Pin (P.Id)) then
          Stat := In_Use;
-      elsif Config.Bias = Pull_Down and then Is_A2 then
+      elsif Config.Bias = Pull_Down and then not Supports_Pull_Down then
          Stat := Not_Supported;
       else
          Disable_Output (Bit);

@@ -132,9 +132,12 @@ can't also be claimed through `Keel.GPIO`.
   as often as the shortest window that matters.
 - **GPIO only.** Buses (`System.Device.I2c`, `Spi`) and sensor
   bindings come later, on `Keel.Bus`.
-- **Not on hardware in this form.** PR #1's Pico 2 W example passed
-  on a board; the reworked crates have run only on the host. The
-  examples' READMEs list the bench checks.
+- **Hardware-verified on Pico 2 W.** The reworked
+  `device_button_led_pico2w` example passed its bench checks on
+  2026-12-08: three boot blinks, press/release toggle, single click,
+  double-press blink, a one-second hold, and reset while held. The
+  STM32G4/Nucleo example has not been run on hardware. The examples'
+  READMEs list the bench checks.
 - `Toggle` on an open drain pin reads the pin itself, so a line held
   low from outside toggles to high.
 - `Input_Pull_Down` reports `Not_Supported` on an RP2350 A2 (erratum

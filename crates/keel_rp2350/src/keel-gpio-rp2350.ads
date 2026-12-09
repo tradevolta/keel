@@ -20,6 +20,10 @@ is
      with Post => Is_Enabled;
    function Is_Enabled return Boolean;
 
+   --  True when an input pull-down can hold a pin low. False on an
+   --  A2 chip, whose pull-down cannot (erratum RP2350-E9).
+   function Supports_Pull_Down return Boolean;
+
    function Is_Claimed (P : Output_Pin) return Boolean;
    function Is_Claimed (P : Input_Pin) return Boolean;
 

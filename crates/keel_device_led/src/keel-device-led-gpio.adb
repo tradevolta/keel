@@ -43,6 +43,7 @@ is
       Keel.Device.Gpio.Close_Pin (D.Pin, Stat);
       if Stat = Ok then
          Stop (D.Blinks);
+         D.Lit := False;
       end if;
    end Close;
 

@@ -326,6 +326,10 @@ begin
       Stop (D, Stat);
       Check ("Stop: dark, not blinking",
              not Is_On (D) and then not Is_Blinking (D));
+      Close (D, Stat);
+      Check ("Close: closed, dark, not blinking",
+             Stat = Ok and then not Is_Open (D)
+             and then not Is_On (D) and then not Is_Blinking (D));
    end;
 
    if Failures = 0 then
