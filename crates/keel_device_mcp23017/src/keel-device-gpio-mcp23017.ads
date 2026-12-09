@@ -13,6 +13,8 @@
 --  it. A failed transfer leaves the shadow registers invalid; the
 --  next call reads them back from the device before changing them.
 with Keel.Bus.I2C;
+with Keel.Bus.I2C.Device;
+with Keel.Bus.I2C.Device_Registers;
 with Keel.GPIO;
 
 generic
@@ -64,6 +66,9 @@ is
 private
    use Keel.Bus.I2C;
 
+   package Link is new Keel.Bus.I2C.Device (Bus);
+   package Registers is new Keel.Bus.I2C.Device_Registers (Link);
+
    type Port_Index is (A, B);
    type Pin_Index is range 0 .. 15;
    type Open_Array is array (Pin_Index) of Boolean;
@@ -81,5 +86,6 @@ private
       Pull_Ups       : Byte_Array_2 := [others => 0];
       Output_Latches : Byte_Array_2 := [others => 0];
       Last_Bus       : Keel.Bus.I2C.Status := Keel.Bus.I2C.Ok;
+      Dev            : Link.Device (Port => Port, Addr => Address);
    end record;
 end Keel.Device.Gpio.MCP23017;

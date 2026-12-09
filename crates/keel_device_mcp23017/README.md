@@ -26,6 +26,9 @@ Pins 0 to 7 are port A bits 0 to 7; pins 8 to 15 are port B bits 0 to
 7. The controller borrows the bus and must outlive every `Gpio_Pin`
 opened on it. Several controllers can share a bus at different
 addresses, but they are not tasking-safe and do not lock the bus.
+Internally the controller binds the bus and address once in a
+`Keel.Bus.I2C.Device` handle, so register access names only the
+register and the data.
 
 ## Modes
 
