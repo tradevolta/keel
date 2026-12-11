@@ -1,7 +1,0 @@
-dependency:keel_core=0.8.0-dev=52d373dd33c52079877801a547fe6a2293eaedc686515f9daafb7e6178fe8390
-dependency:keel_drivers=0.8.0-dev=59f2ea1ea1ddf3c0127a817bf78b02e343d1fc06580f1ca04c557e6eb4e91461
-dependency:keel_host=0.5.0=1717776e0f9beadb2f8a43e9d6df2b37ad52f72ac858ad1028b006c401933b00
-external:LIBRARY_TYPE=default
-external:SAMPLER_HOST_LIBRARY_TYPE=default
-profile:sampler_host=DEVELOPMENT
-switches:sampler_host=-Og,-fdata-sections,-ffunction-sections,-g,-gnatVa,-gnatW8,-gnatw.X,-gnatwa,-gnaty-d,-gnaty3,-gnatyA,-gnatyB,-gnatyI,-gnatyO,-gnatyS,-gnatya,-gnatyb,-gnatyc,-gnatye,-gnatyf,-gnatyh,-gnatyi,-gnatyk,-gnatyl,-gnatym,-gnatyn,-gnatyp,-gnatyr,-gnatyt,-gnatyu,-gnatyx
