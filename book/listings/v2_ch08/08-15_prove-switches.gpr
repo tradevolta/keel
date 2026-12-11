@@ -1,0 +1,5 @@
+package Prove is
+   for Proof_Switches ("Ada") use
+     ("--level=2", "--checks-as-errors=on",
+      "-A=info-unrolling-inlining");
+end Prove;
