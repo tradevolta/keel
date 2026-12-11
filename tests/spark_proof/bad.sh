@@ -45,7 +45,7 @@ for m in "${mutations[@]}"; do
   echo "== $name: $what"
   echo "   in $file"
   diff -u "$root/$file" "$tmp/$file" | sed -n '3,$p' | grep '^[-+]' \
-    | sed 's/^/   /'
+    | sed -E 's/^([-+])[[:space:]]+/\1 /; s/^/   /'
   out=$(cd "$tmp/tests/spark_proof" \
         && alr -n exec -- gnatprove -P spark_proof.gpr -j0 2>&1)
   rc=$?

@@ -57,8 +57,7 @@ is
                           (Q, (At_Ms => S.Began, T => T, RH => RH));
                         S.Pushed := S.Pushed + 1;
                      end if;
-                  when Not_Ready =>
-                     null;
+                  when Not_Ready => null;
                   when others =>
                      S.Rejected := S.Rejected + 1;
                end case;
