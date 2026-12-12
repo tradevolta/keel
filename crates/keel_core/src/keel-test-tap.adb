@@ -43,6 +43,13 @@ is
       end if;
    end Check;
 
+   procedure Skip (R : in out Run; Name, Why : String) is
+   begin
+      R.Done := R.Done + 1;
+      Put_Line ("ok " & Image (R.Done) & " - " & Name & " # SKIP "
+                & Why);
+   end Skip;
+
    procedure Note (R : Run; Text : String) is
       pragma Unreferenced (R);
    begin

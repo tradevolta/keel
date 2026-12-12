@@ -7,6 +7,7 @@ with Keel;        use Keel;
 with Keel.FS.CRC;
 with Keel.HIL;    use Keel.HIL;
 with Keel.Test.TAP;
+with Rig_Pins;
 
 package body Self_Checks is
    package TAP is new Keel.Test.TAP (Console_Shell.Put_Line);
@@ -26,12 +27,17 @@ package body Self_Checks is
       TAP.Check (R, Crc_Ok, "crc32 check value");
       TAP.Check (R, Parse_Reply ("ok 42") = (Ok, True, 42),
                  "tester reply parses");
-      Board.Pin ("15", Board.On, Level, Stat);
-      Led_On := Stat = Ok and then Level;
-      TAP.Check (R, Led_On, "led pin reads high");
-      Board.Pin ("15", Board.Off, Level, Stat);
-      Led_Off := Stat = Ok and then not Level;
-      TAP.Check (R, Led_Off, "led pin reads low");
+      if Rig_Pins.Has_LED then
+         Board.Pin (Rig_Pins.LED, Board.On, Level, Stat);
+         Led_On := Stat = Ok and then Level;
+         TAP.Check (R, Led_On, "led pin reads high");
+         Board.Pin (Rig_Pins.LED, Board.Off, Level, Stat);
+         Led_Off := Stat = Ok and then not Level;
+         TAP.Check (R, Led_Off, "led pin reads low");
+      else
+         TAP.Skip (R, "led pin reads high", "no LED pin");
+         TAP.Skip (R, "led pin reads low", "no LED pin");
+      end if;
       TAP.Check (R, Crash_Store.Log.Count < Crash_Store.Log.Slots,
                  "crash log has a free slot");
       Fast := Board.Uptime_Ms - T0 < 50;

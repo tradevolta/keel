@@ -30,6 +30,16 @@ is
                     Failed (R'Old) + (if Passed then 0 else 1)
                   and then Failed (R) <= Done (R);
 
+   --  Check number Done (R) + 1, not run: "ok N - name # SKIP why"
+   procedure Skip (R : in out Run; Name, Why : String)
+     with Pre  => Done (R) < Max_Checks and then Name'Length <= 60
+                  and then Why'Length <= 60
+                  and then Failed (R) <= Done (R),
+          Post => Done (R) = Done (R'Old) + 1
+                  and then Planned (R) = Planned (R'Old)
+                  and then Failed (R) = Failed (R'Old)
+                  and then Failed (R) <= Done (R);
+
    --  A "#" line
    procedure Note (R : Run; Text : String)
      with Pre => Text'Length <= 70;
