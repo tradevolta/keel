@@ -24,7 +24,8 @@ package body Keel_Tests is
    Bus : Keel.Bus.I2C.Fake.Controller;
 
    --  The SHT40 driver against a script: measure, refused, read
-   procedure SHT40_Script (T : in out AUnit.Test_Cases.Test_Case'Class)
+   procedure SHT40_Script
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
       Dev : SHT.Device;
@@ -51,7 +52,8 @@ package body Keel_Tests is
    end SHT40_Script;
 
    --  A driver that sends the wrong command is caught at that byte
-   procedure Script_Catches (T : in out AUnit.Test_Cases.Test_Case'Class)
+   procedure Script_Catches
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
       S : Keel.Bus.I2C.Status;
@@ -114,7 +116,8 @@ package body Keel_Tests is
 
    package Log is new Keel.FS.Crash_Log (Ram_Flash.Region);
 
-   procedure Crash_Dumps (T : in out AUnit.Test_Cases.Test_Case'Class)
+   procedure Crash_Dumps
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
       D : constant Keel.Crash.Dump :=

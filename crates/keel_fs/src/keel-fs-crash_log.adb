@@ -2,7 +2,8 @@
 package body Keel.FS.Crash_Log
   with SPARK_Mode
 is
-   Per_Sector : constant Positive := Flash.Sector_Size / Crash.Slot_Size;
+   Per_Sector : constant Positive :=
+     Flash.Sector_Size / Crash.Slot_Size;
 
    function Slots return Slot_Count is (Flash.Sectors * Per_Sector);
 

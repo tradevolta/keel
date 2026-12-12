@@ -22,7 +22,8 @@ package body Test_Commands is
    --  A word in no memory: reading it is a bus fault, which becomes
    --  a HardFault, since Keel leaves BusFault disabled
    Nowhere : Unsigned_32
-     with Import, Volatile, Address => System'To_Address (16#F000_0000#);
+     with Import, Volatile,
+          Address => System'To_Address (16#F000_0000#);
 
    --  crash [clear|test N]
    procedure Crash (Args : Arguments) is

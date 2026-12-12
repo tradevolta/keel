@@ -18,8 +18,8 @@ package body Keel.Bus.I2C.Fake.Script is
    function Hex (B : Byte) return String is
       H : constant String := "0123456789ABCDEF";
    begin
-      return "16#" & H (Natural (B / 16) + 1) & H (Natural (B mod 16) + 1)
-        & "#";
+      return "16#" & H (Natural (B / 16) + 1)
+        & H (Natural (B mod 16) + 1) & "#";
    end Hex;
 
    function Image (N : Natural) return String is

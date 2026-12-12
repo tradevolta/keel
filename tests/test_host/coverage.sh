@@ -18,7 +18,8 @@ find cov -name '*.gcda' | while read -r gcda; do
   (cd "$(dirname "$gcda")" &&
     alr -n exec -- gcov -n "$(basename "$gcda")" 2> /dev/null)
 done | awk -v want="$bodies" '
-  BEGIN { n = split(want, w, " "); for (i = 1; i <= n; i++) ok[w[i]] = 1 }
+  BEGIN { n = split(want, w, " ")
+          for (i = 1; i <= n; i++) ok[w[i]] = 1 }
   /^File / { f = $2; gsub(/\x27/, "", f); sub(/.*\//, "", f); next }
   /^Lines executed/ && (f in ok) && !(f in done) {
     sub(/^Lines executed:/, ""); print f ": " $0; done[f] = 1 }' |

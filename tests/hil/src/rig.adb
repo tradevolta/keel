@@ -78,7 +78,8 @@ package body Rig is
                   end if;
                   Last := Line'First - 1
                     + Natural'Min (E, Line'Length);
-                  Line (Line'First .. Last) := P (1 .. Last - Line'First + 1);
+                  Line (Line'First .. Last) :=
+                    P (1 .. Last - Line'First + 1);
                   P (1 .. N - I) := P (I + 1 .. N);
                   N := N - I;
                   Got := True;

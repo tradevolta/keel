@@ -69,7 +69,8 @@ is
    function Starts (Line, With_Text : String) return Boolean is
      (Line'Length >= With_Text'Length
       and then (for all I in 0 .. With_Text'Length - 1 =>
-                  Line (Line'First + I) = With_Text (With_Text'First + I)));
+                  Line (Line'First + I)
+                  = With_Text (With_Text'First + I)));
 
    function Plan_Count (Line : String) return Count is
       N : Natural := 0;

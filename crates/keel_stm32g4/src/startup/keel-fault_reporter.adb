@@ -35,7 +35,9 @@ package body Keel.Fault_Reporter is
       if Keel.Startup.On_Fault /= null then
          Keel.Startup.On_Fault
            ((PC => Stacked.PC, LR => Stacked.LR, xPSR => Stacked.xPSR,
-             Frame => Keel.Crash.Word (System.Storage_Elements.To_Integer (Frame)),
+             Frame =>
+               Keel.Crash.Word
+                 (System.Storage_Elements.To_Integer (Frame)),
              CFSR => SCB.CFSR, HFSR => SCB.HFSR, MMFAR => SCB.MMFAR,
              BFAR => SCB.BFAR,
              Breadcrumb => Keel.Startup.Breadcrumb));

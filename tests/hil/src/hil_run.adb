@@ -133,7 +133,8 @@ procedure Hil_Run is
       function Wait is new Wait_For (Take);
    begin
       return Wait (DUT, 5_000)
-        and then Failed = 0 and then Passed = Planned and then Planned > 0;
+        and then Failed = 0 and then Passed = Planned
+        and then Planned > 0;
    end Collect_TAP;
 
    --  "tester CMD [LOW HIGH]"
@@ -156,10 +157,12 @@ procedure Hil_Run is
       end loop;
       declare
          Has_Range : constant Boolean := N >= 3
-           and then (for all C of To_String (Words (N)) => C in '0' .. '9')
+           and then (for all C of To_String (Words (N)) =>
+                       C in '0' .. '9')
            and then (for all C of To_String (Words (N - 1)) =>
                        C in '0' .. '9');
-         Cmd_Words : constant Natural := (if Has_Range then N - 2 else N);
+         Cmd_Words : constant Natural :=
+           (if Has_Range then N - 2 else N);
          Cmd : Unbounded_String;
       begin
          for I in 1 .. Cmd_Words loop
