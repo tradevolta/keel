@@ -7,7 +7,8 @@ is
    function Slots return Slot_Count is (Flash.Sectors * Per_Sector);
 
    procedure Read_Slot (I : Natural; S : out Crash.Slot)
-     with Pre => Geometry_OK and then I < Slots
+     with Pre => Geometry_OK and then I < Slots,
+          Always_Terminates
    is
    begin
       Flash.Read (I * Crash.Slot_Size, S);

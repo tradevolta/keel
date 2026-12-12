@@ -1,0 +1,12 @@
+name = "test_proof"
+description = "Proof: TAP printer, tester replies and crash log, Vol 2 Ch9"
+version = "0.8.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+# No executable: tools/ci-build runs gnatprove on this project.
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+gnatprove = "=16.1.0"

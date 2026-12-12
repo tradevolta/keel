@@ -16,8 +16,12 @@ is
             First := I;
          end if;
       end loop;
-      return R : constant String (1 .. 5 - First) :=
-        Buf (First .. 4);
+      declare
+         Len : constant Positive := 5 - First;
+         R : constant String (1 .. Len) := Buf (First .. 4);
+      begin
+         return R;
+      end;
    end Image;
 
    procedure Start (R : out Run; Planned : Count) is
@@ -57,8 +61,8 @@ is
 
    function Starts (Line, With_Text : String) return Boolean is
      (Line'Length >= With_Text'Length
-      and then Line (Line'First .. Line'First + With_Text'Length - 1)
-               = With_Text);
+      and then (for all I in 0 .. With_Text'Length - 1 =>
+                  Line (Line'First + I) = With_Text (With_Text'First + I)));
 
    function Plan_Count (Line : String) return Count is
       N : Natural := 0;

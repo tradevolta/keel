@@ -4,7 +4,7 @@ package body Keel.HIL
 is
    function Parse_Reply (Line : String) return Reply is
       L : constant Natural := Line'Length;
-      F : constant Positive := Line'First;
+      F : constant Integer := Line'First;
       N : Value := 0;
    begin
       if L >= 3 and then Line (F .. F + 2) = "err"
