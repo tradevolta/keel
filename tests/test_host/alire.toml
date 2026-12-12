@@ -1,0 +1,22 @@
+name = "test_host"
+description = "Host test: Keel's test tools, with AUnit, Vol 2 Ch9"
+version = "0.8.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["test_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+aunit = "^26.0.0"
+keel_core = "*"
+keel_drivers = "*"
+keel_fs = "*"
+keel_host = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_fs = { path = "../../crates/keel_fs" }
+keel_host = { path = "../../crates/keel_host" }
