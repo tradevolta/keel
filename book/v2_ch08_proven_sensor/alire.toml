@@ -1,6 +1,6 @@
 name = "v2_ch08_proven_sensor"
 description = "Volume 2, Chapter 8: an SHT40 and a ring buffer, proved"
-version = "0.8.0-dev"
+version = "0.8.0"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
 website = "https://github.com/tradevolta/keel"

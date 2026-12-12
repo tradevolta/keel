@@ -1,6 +1,6 @@
 name = "spark_proof"
 description = "Proof: GNATprove on the SHT40, ring buffer and sampler, Vol 2 Ch8"
-version = "0.8.0-dev"
+version = "0.8.0"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
 website = "https://github.com/tradevolta/keel"

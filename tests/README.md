@@ -39,9 +39,12 @@
 | `fs_host/` | The CRCs against their check values; the key/value store on a simulated NOR flash, worn and cut off at every program unit; FAT16 and FAT32 on images that `mkfs.fat` made, checked with `fsck.fat` and `mcopy`, with a power cut at every block write; `Keel.FS.SD_SPI` against a byte-level model card; the 24LC32 driver against a model chip. Needs dosfstools and mtools (`gnat_native`) | Volume 2, Chapter 7 |
 | `spark_proof/` | GNATprove proves `Keel.Ring_Buffers` on sensor readings, the SHT4x driver (its CRC against the definition, its Start and Collect state machine), and the proven sensor's sampler and window (the clock as external state, every reading queued, dropped or rejected exactly once). `bad.sh` breaks the proved code six ways, on a copy, and checks that GNATprove refuses each (`gnatprove` 16.1.0) | Volume 2, Chapter 8 |
 | `sampler_host/` | The sampler and the window on the host: a model SHT40 on `Keel.Bus.I2C.Fake` with its own CRC, a clock the test moves; a reading a second, a full queue, bad checksums, a sensor too slow, a sensor unplugged (`gnat_native`) | Volume 2, Chapter 8 |
+| `test_proof/` | GNATprove proves `Keel.Test.TAP` (counts kept, every line within its bounds), `Keel.HIL.Parse_Reply` (no number too big for its type), `Keel.FS.Crash`'s encoding and `Keel.FS.Crash_Log` over a stub flash (`gnatprove` 16.1.0) | Volume 2, Chapter 9 |
+| `test_host/` | AUnit: the SHT4x driver against a scripted device (`Keel.Bus.I2C.Fake.Script`), a wrong byte caught by the script, TAP lines, the tester's replies, the crash log on a flash in RAM (full, damaged, refused). `coverage.sh` prints gcov's line coverage of the units it tests (`gnat_native`, `aunit` 26.0.0) | Volume 2, Chapter 9 |
+| `hil/` | The test rig's runner, `hil_run`: reads `plans/*.plan`, flashes the board under test with `tools/flash swd`, talks to its console and to the tester Pico (`book/v2_ch09_tester`), and prints TAP. `--sim` runs the plans against models of both boards, which is what CI does; `.github/workflows/hil.yml` runs them on a self-hosted rig (`gnat_native`) | Volume 2, Chapter 9 |
 
-The host tests are plain Ada mains with a small `Check` procedure,
-not AUnit. Planned: `hil/` (hardware-in-the-loop scenarios). The proof projects
+Most host tests are plain Ada mains with a small `Check` procedure;
+`test_host/` shows AUnit, and `hil/` the rig. The proof projects
 stay where they are, one `*_proof/` per chapter, so that every tagged
 chapter's paths keep working; `tools/proof-report` gathers their
 results into the documentation's proof page.

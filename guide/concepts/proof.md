@@ -22,6 +22,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `can_proof` | 523 | 131 | 278 | 51 | 63 | 0 |
 | `clock_proof` | 61 | 18 | 29 | 7 | 7 | 0 |
 | `control_proof` | 219 | 53 | 103 | 5 | 58 | 0 |
+| `device_proof` | 45 | 26 | 8 | 0 | 11 | 0 |
 | `dma_proof` | 77 | 31 | 20 | 0 | 26 | 0 |
 | `exec_proof` | 125 | 16 | 78 | 10 | 20 | 0 |
 | `fs_proof` | 481 | 99 | 261 | 26 | 90 | 0 |
@@ -32,11 +33,12 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `power_proof` | 295 | 67 | 167 | 31 | 27 | 0 |
 | `spark_proof` | 322 | 90 | 147 | 26 | 57 | 0 |
 | `spi_proof` | 600 | 85 | 323 | 69 | 120 | 0 |
+| `test_proof` | 141 | 40 | 79 | 8 | 14 | 0 |
 | `timer_proof` | 124 | 24 | 89 | 2 | 9 | 0 |
 | `uart_proof` | 394 | 58 | 275 | 24 | 33 | 0 |
 | `usb_proof` | 286 | 58 | 183 | 11 | 28 | 0 |
 
-In all, **5155** checks.
+In all, **5341** checks.
 
 ## Where SPARK is on
 
@@ -46,10 +48,16 @@ Files with `SPARK_Mode` switched on, by crate (a body marked `SPARK_Mode => Off`
 |---|---:|---:|
 | `keel_adl_compat` | 0 | 3 |
 | `keel_cli` | 5 | 7 |
-| `keel_core` | 112 | 135 |
+| `keel_core` | 118 | 141 |
+| `keel_device` | 1 | 7 |
+| `keel_device_button` | 3 | 5 |
+| `keel_device_led` | 2 | 4 |
+| `keel_device_mcp23017` | 0 | 2 |
+| `keel_device_rp2350` | 0 | 2 |
+| `keel_device_stm32g4` | 0 | 2 |
 | `keel_drivers` | 27 | 29 |
-| `keel_fs` | 9 | 13 |
-| `keel_host` | 1 | 10 |
+| `keel_fs` | 13 | 17 |
+| `keel_host` | 1 | 12 |
 | `keel_log` | 2 | 6 |
 | `keel_rp2350` | 0 | 46 |
 | `keel_rp2350_svd` | 0 | 12 |

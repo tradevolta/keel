@@ -8,12 +8,16 @@
 --    tap                  read the board's TAP; pass if it passed
 --    tester CMD           the tester answers "ok"
 --    tester CMD LOW HIGH  ... "ok N", with N in LOW .. HIGH
+--  With no PLAN, hil_run --sim runs every plan in tests/hil/plans,
+--  from the repository's top: what tools/ci-build does.
 --  Exit status 0 if every step passed.
 with Ada.Command_Line;      use Ada.Command_Line;
 with Ada.Strings.Fixed;     use Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with Ada.Containers.Vectors;
+with Ada.Directories;
+with Ada.Containers.Generic_Array_Sort;
 with Keel.HIL;              use Keel.HIL;
 with Keel.Test.TAP;
 with Rig;                   use Rig;
@@ -49,6 +53,31 @@ procedure Hil_Run is
       end loop;
       Ada.Text_IO.Close (F);
    end Load;
+
+   --  Every *.plan in Dir, in name order
+   procedure Load_All (Dir : String) is
+      use Ada.Directories;
+      type Names is array (Positive range <>) of Unbounded_String;
+      procedure Sort is new Ada.Containers.Generic_Array_Sort
+        (Positive, Unbounded_String, Names);
+      Found : Names (1 .. 100);
+      N : Natural := 0;
+      Search : Search_Type;
+      E : Directory_Entry_Type;
+   begin
+      Start_Search (Search, Dir, "*.plan", [Ordinary_File => True,
+                                            others => False]);
+      while More_Entries (Search) and then N < Found'Last loop
+         Get_Next_Entry (Search, E);
+         N := N + 1;
+         Found (N) := To_Unbounded_String (Full_Name (E));
+      end loop;
+      End_Search (Search);
+      Sort (Found (1 .. N));
+      for F of Found (1 .. N) loop
+         Load (To_String (F));
+      end loop;
+   end Load_All;
 
    --  The rest of S after its first word, and that word
    function First_Word (S : String) return String is
@@ -184,6 +213,10 @@ begin
       end if;
       I := I + 1;
    end loop;
+   if Steps.Is_Empty then
+      Simulate := True;
+      Load_All ("tests/hil/plans");
+   end if;
    Open (To_String (DUT_Port), To_String (Tester_Port), Simulate);
    Out_TAP.Start (Run, Natural (Steps.Length));
    if Simulate then
