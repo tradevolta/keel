@@ -1,4 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
+with Chip_Reset;
 with Commands;     use Commands;
 with Console_Shell; use Console_Shell;
 with Interfaces;   use Interfaces;
@@ -6,28 +7,17 @@ with Keel.Crash;   use Keel.Crash;
 with Keel.Faults;  use Keel.Faults;
 with Keel.FS;      use type Keel.FS.Result;
 with Keel.Startup;
-with System;
 
 package body Crash_Store is
 
-   --  Arm's Application Interrupt and Reset Control Register, the
-   --  same on the Cortex-M33 and the Cortex-M4: writing VECTKEY
-   --  0x05FA with SYSRESETREQ (bit 2) resets the chip. Board.Reboot
-   --  would first wait for the console's buffer to drain, and in a
-   --  fault handler the UART's interrupt never comes.
-   AIRCR : Unsigned_32
-     with Import, Volatile,
-          Address => System'To_Address (16#E000_ED0C#);
-
-   --  In the HardFault handler: keep the dump, then start again
+   --  In the HardFault handler: keep the dump, then start again.
+   --  Board.Reboot would first wait for the console to drain, and in
+   --  a fault handler the UART's interrupt never comes.
    procedure Keep (D : Dump) is
       R : Keel.FS.Result;
    begin
       Log.Save (D, R);
-      AIRCR := 16#05FA_0004#;
-      loop
-         null;
-      end loop;
+      Chip_Reset.Now;
    end Keep;
 
    function H (W : Unsigned_32) return String is
