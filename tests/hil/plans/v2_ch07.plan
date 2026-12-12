@@ -1,0 +1,3 @@
+# v2_ch07_logger: it flashes and starts
+flash book/v2_ch07_logger
+expect black-box data logger, keel

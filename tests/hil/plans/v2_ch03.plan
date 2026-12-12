@@ -1,0 +1,3 @@
+# v2_ch03_macro_pad: it flashes and starts
+flash book/v2_ch03_macro_pad
+expect macro pad, keel

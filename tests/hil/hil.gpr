@@ -1,0 +1,21 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  hil: the test rig's runner (Vol 2 Chapter 9). It reads a plan,
+--  flashes the board under test, talks to its console and to the
+--  tester, and prints one TAP line a step. With --sim it runs the
+--  plans against models of both boards, which is how CI tests it.
+with "config/hil_config.gpr";
+with "keel_core.gpr";
+with "keel_fs.gpr";
+
+project Hil is
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & Hil_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("hil_run.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Hil_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnata");
+   end Compiler;
+end Hil;

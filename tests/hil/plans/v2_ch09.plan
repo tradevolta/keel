@@ -1,0 +1,11 @@
+# v2_ch09_selftest: it starts, its own checks pass, and the
+# tester sees its LED (GP15 to the tester's GP2) follow commands
+flash book/v2_ch09_selftest
+expect self-test, keel
+tester ping
+send selftest
+tap
+send gpio 15 on
+tester level 2 1 1
+send gpio 15 off
+tester level 2 0 0

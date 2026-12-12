@@ -1,0 +1,3 @@
+# v2_ch02_telemetry_bus: it flashes and starts
+flash book/v2_ch02_telemetry_bus
+expect telemetry bus, keel

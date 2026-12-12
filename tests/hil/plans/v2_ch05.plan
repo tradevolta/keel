@@ -1,0 +1,3 @@
+# v2_ch05_pipeline: it flashes and starts
+flash book/v2_ch05_pipeline
+expect pipeline, keel

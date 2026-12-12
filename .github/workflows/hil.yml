@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+# The test rig: every chapter's project flashed and checked on real
+# boards, on a self-hosted runner labelled keel-rig (a Raspberry Pi 5
+# or a laptop with the Debug Probe, the board under test and the
+# tester Pico on USB). It runs only where the repository variable
+# KEEL_RIG is "on", so a fork without a rig never queues a job.
+name: hil
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keel-rig
+  cancel-in-progress: false
+
+jobs:
+  rig:
+    if: vars.KEEL_RIG == 'on'
+    runs-on: [self-hosted, keel-rig]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the projects, the tester and the runner
+        run: |
+          tools/ci-build book/v2_ch0* tests/hil
+
+      - name: Run every plan on the rig
+        run: |
+          tests/hil/bin/hil_run --dut "${KEEL_DUT:-/dev/ttyACM0}" \
+            --tester "${KEEL_TESTER:-/dev/ttyACM1}" \
+            tests/hil/plans/*.plan | tee hil.tap
+
+      - name: Keep the TAP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hil-tap
+          path: hil.tap

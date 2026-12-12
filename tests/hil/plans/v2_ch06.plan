@@ -1,0 +1,3 @@
+# v2_ch06_motor: it flashes and starts
+flash book/v2_ch06_motor
+expect motor, keel
