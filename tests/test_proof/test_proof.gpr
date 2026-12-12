@@ -10,7 +10,7 @@ project Test_Proof is
    for Source_Files use
      ("keel.ads", "keel-test.ads", "keel-test-tap.ads",
       "keel-test-tap.adb", "keel-hil.ads", "keel-hil.adb",
-      "keel-faults.ads", "keel-flash.ads", "keel-fs.ads",
+      "keel-crash.ads", "keel-flash.ads", "keel-fs.ads",
       "keel-fs-crc.ads", "keel-fs-crc.adb", "keel-fs-crash.ads",
       "keel-fs-crash.adb", "keel-fs-crash_log.ads",
       "keel-fs-crash_log.adb", "stubs.ads", "stubs.adb",

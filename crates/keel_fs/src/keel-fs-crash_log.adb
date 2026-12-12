@@ -27,7 +27,7 @@ is
    end Count;
 
    procedure Get
-     (N : Positive; D : out Keel.Faults.Dump;
+     (N : Positive; D : out Keel.Crash.Dump;
       Sequence : out Unsigned_32; Valid : out Boolean)
    is
       S : Crash.Slot;
@@ -36,7 +36,7 @@ is
       Crash.Decode (S, D, Sequence, Valid);
    end Get;
 
-   procedure Save (D : Keel.Faults.Dump; R : out Result) is
+   procedure Save (D : Keel.Crash.Dump; R : out Result) is
       N : constant Slot_Count := Count;
       Stat : Status;
    begin

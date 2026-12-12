@@ -1,12 +1,15 @@
 --  SPDX-License-Identifier: Apache-2.0
-with System.Machine_Code; use System.Machine_Code;
+with System.Machine_Code;
+with System.Storage_Elements; use System.Machine_Code;
 with Keel.Cortex_M;       use Keel.Cortex_M;
 with Keel.Faults;         use Keel.Faults;
 with Keel.Faults.Report;
+with Keel.Crash;
 with Keel.Startup;
 with Keel.Trace;
 
 package body Keel.Fault_Reporter is
+   use type Keel.Startup.Fault_Hook;
 
    procedure HardFault_Entry is
    begin
@@ -29,6 +32,14 @@ package body Keel.Fault_Reporter is
       Keel.Startup.Last_Fault :=
         (CFSR => SCB.CFSR, HFSR => SCB.HFSR,
          MMFAR => SCB.MMFAR, BFAR => SCB.BFAR);
+      if Keel.Startup.On_Fault /= null then
+         Keel.Startup.On_Fault
+           ((PC => Stacked.PC, LR => Stacked.LR, xPSR => Stacked.xPSR,
+             Frame => Keel.Crash.Word (System.Storage_Elements.To_Integer (Frame)),
+             CFSR => SCB.CFSR, HFSR => SCB.HFSR, MMFAR => SCB.MMFAR,
+             BFAR => SCB.BFAR,
+             Breadcrumb => Keel.Startup.Breadcrumb));
+      end if;
       if Keel.Trace.Ready then
          Print (SCB.CFSR, SCB.HFSR, SCB.MMFAR, SCB.BFAR, Stacked);
       end if;

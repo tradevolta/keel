@@ -19,7 +19,7 @@ is
       or Shift_Left (Unsigned_32 (S (4 * I + 2)), 16)
       or Shift_Left (Unsigned_32 (S (4 * I + 3)), 24));
 
-   function Encode (D : Keel.Faults.Dump; Sequence : Unsigned_32)
+   function Encode (D : Keel.Crash.Dump; Sequence : Unsigned_32)
      return Slot
    is
       S : Slot := [others => 0];
@@ -40,7 +40,7 @@ is
    end Encode;
 
    procedure Decode
-     (S : Slot; D : out Keel.Faults.Dump; Sequence : out Unsigned_32;
+     (S : Slot; D : out Keel.Crash.Dump; Sequence : out Unsigned_32;
       Valid : out Boolean)
    is
    begin

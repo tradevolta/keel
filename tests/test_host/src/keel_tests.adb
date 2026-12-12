@@ -7,7 +7,7 @@ with Keel.Bus.I2C.Fake;
 with Keel.Bus.I2C.Fake.Script;
 with Keel.Drivers; use Keel.Drivers;
 with Keel.Drivers.SHT4x;
-with Keel.Faults;
+with Keel.Crash;
 with Keel.FS; use type Keel.FS.Result;
 with Keel.FS.Crash;
 with Keel.FS.Crash_Log;
@@ -19,7 +19,7 @@ package body Keel_Tests is
    use AUnit.Test_Cases.Registration;
    package Script renames Keel.Bus.I2C.Fake.Script;
    package SHT is new Keel.Drivers.SHT4x (Keel.Bus.I2C.Fake.Signature);
-   use type Keel.Faults.Dump;
+   use type Keel.Crash.Dump;
 
    Bus : Keel.Bus.I2C.Fake.Controller;
 
@@ -117,12 +117,12 @@ package body Keel_Tests is
    procedure Crash_Dumps (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
-      D : constant Keel.Faults.Dump :=
+      D : constant Keel.Crash.Dump :=
         (PC => 16#1000_0F3C#, LR => 16#1000_0E21#,
          xPSR => 16#2100_0000#, Frame => 16#2007_FF60#,
          CFSR => 16#0200_0000#, HFSR => 16#4000_0000#,
          MMFAR => 0, BFAR => 0, Breadcrumb => 7);
-      Got : Keel.Faults.Dump;
+      Got : Keel.Crash.Dump;
       Seq : Unsigned_32;
       Valid : Boolean;
       R : Keel.FS.Result;

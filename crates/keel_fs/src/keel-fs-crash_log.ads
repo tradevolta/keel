@@ -5,7 +5,7 @@
 --  region must have been prepared while the program ran normally.
 --  Clear erases the region; a full log refuses Save with Full.
 with Interfaces; use Interfaces;
-with Keel.Faults;
+with Keel.Crash;
 with Keel.FS.Crash;
 
 generic
@@ -33,13 +33,13 @@ is
 
    --  Dump N, the oldest first; Valid False if its CRC is wrong
    procedure Get
-     (N : Positive; D : out Keel.Faults.Dump;
+     (N : Positive; D : out Keel.Crash.Dump;
       Sequence : out Unsigned_32; Valid : out Boolean)
      with Pre => Geometry_OK and then N <= Slots;
 
    --  Program D into the first free slot: Full if there is none,
    --  Device_Error if the flash refused
-   procedure Save (D : Keel.Faults.Dump; R : out Result)
+   procedure Save (D : Keel.Crash.Dump; R : out Result)
      with Pre => Geometry_OK;
 
    --  Erase the whole region

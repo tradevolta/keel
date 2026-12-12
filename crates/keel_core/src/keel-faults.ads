@@ -74,13 +74,4 @@ is
       R0, R1, R2, R3, R12, LR, PC, xPSR : Word;
    end record;
 
-   --  What a crash dump keeps: where the program was (the stacked PC,
-   --  LR and xPSR, and Frame, the stacked frame's address), why (the
-   --  fault status and address registers), and Breadcrumb, the last
-   --  value the program left in Keel.Startup.Breadcrumb
-   type Dump is record
-      PC, LR, xPSR, Frame : Word := 0;
-      CFSR, HFSR, MMFAR, BFAR : Word := 0;
-      Breadcrumb : Word := 0;
-   end record;
 end Keel.Faults;
