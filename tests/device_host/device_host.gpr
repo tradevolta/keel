@@ -5,6 +5,9 @@ with "keel_device_led.gpr";
 with "keel_device_mcp23017.gpr";
 with "keel_device_bme280.gpr";
 with "keel_device_ssd1306.gpr";
+with "keel_device_mpu6050.gpr";
+with "keel_device_ds18b20.gpr";
+with "keel_device_ws2812.gpr";
 with "keel_host.gpr";
 
 project Device_Host is

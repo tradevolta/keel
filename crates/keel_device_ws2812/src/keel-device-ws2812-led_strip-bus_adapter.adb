@@ -2,7 +2,6 @@
 package body Keel.Device.WS2812.LED_Strip.Bus_Adapter
   with SPARK_Mode => Off
 is
-   use type Keel.Status;
 
    procedure Open (P : in out Port; Stat : out Keel.Device.Status) is
    begin

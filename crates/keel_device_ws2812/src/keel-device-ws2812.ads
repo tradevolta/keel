@@ -19,7 +19,9 @@ package Keel.Device.WS2812
 is
    package Colours renames Keel.Drivers.WS2812;
    use type Colours.Colour;
-   use type Colours.Pixel_Bits;
+
+   use type Colours.Intensity;
+   use type Colours.Colour_Array;
 
    subtype Colour is Colours.Colour;
    subtype Intensity is Colours.Intensity;

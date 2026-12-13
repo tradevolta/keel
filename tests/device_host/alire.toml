@@ -16,6 +16,9 @@ keel_device_led = "*"
 keel_device_mcp23017 = "*"
 keel_device_bme280 = "*"
 keel_device_ssd1306 = "*"
+keel_device_mpu6050 = "*"
+keel_device_ds18b20 = "*"
+keel_device_ws2812 = "*"
 keel_drivers = "*"
 keel_host = "*"
 keel_ui = "*"
@@ -28,6 +31,9 @@ keel_device_led = { path = "../../crates/keel_device_led" }
 keel_device_mcp23017 = { path = "../../crates/keel_device_mcp23017" }
 keel_device_bme280 = { path = "../../crates/keel_device_bme280" }
 keel_device_ssd1306 = { path = "../../crates/keel_device_ssd1306" }
+keel_device_mpu6050 = { path = "../../crates/keel_device_mpu6050" }
+keel_device_ds18b20 = { path = "../../crates/keel_device_ds18b20" }
+keel_device_ws2812 = { path = "../../crates/keel_device_ws2812" }
 keel_drivers = { path = "../../crates/keel_drivers" }
 keel_host = { path = "../../crates/keel_host" }
 keel_ui = { path = "../../crates/keel_ui" }
