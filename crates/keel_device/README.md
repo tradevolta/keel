@@ -66,6 +66,15 @@ names. `Keel.GPIO` is the book's API and is not renamed.
 | | `Keel.Device.BME280.I2C` (Sensor) | `Bme280` | off |
 | `keel_device_ssd1306` | `Keel.Device.OLED` (Frame_Buffer, drawing) | `Iot.Device.Ssd13xx` | proved |
 | | `Keel.Device.OLED.SSD1306` (Screen) | `Ssd1306` | off |
+| `keel_device` | `Keel.Device.One_Wire_Bus` (One_Wire_Handle, Search_State) | `nanoFramework.Device.OneWire`: `OneWireHost` | off |
+| | `Keel.Device.One_Wire_Bus.Bus_Adapter` | a target's `OneWireHost` | off |
+| `keel_device_mpu6050` | `Keel.Device.MPU6050` (ranges, filter, Decode) | `Iot.Device.Mpu6050` enums | proved |
+| | `Keel.Device.MPU6050.I2C` (Sensor) | `Mpu6050` | off |
+| `keel_device_ds18b20` | `Keel.Device.DS18B20` (Resolution, scratchpad) | `Iot.Device.Ds18b20` enums | proved |
+| | `Keel.Device.DS18B20.One_Wire` (Sensor) | `Ds18b20` | off |
+| `keel_device_ws2812` | `Keel.Device.WS2812` (Image, Encode) | `Iot.Device.Ws28xx` `Image` | proved |
+| | `Keel.Device.WS2812.LED_Strip` (Strip, Transport_Handle) | `Ws2812b` | off |
+| | `Keel.Device.WS2812.LED_Strip.Bus_Adapter` | (SPI in nanoFramework; a PIO state machine here) | off |
 
 The "proved" units have no pins and no clock: `tests/device_proof`
 proves them at GNATprove level 2 with every check as an error. The
@@ -283,9 +292,11 @@ pull-downs and no open-drain outputs, so those two modes report
   them through a protected object of your own.
 - **No interrupts.** No `ValueChanged`; bindings poll. Poll at least
   as often as the shortest window that matters.
-- **Two bus bindings so far.** BME280 and SSD1306; the rest of the
-  roadmap (MPU6050, DS18B20, WS2812, the other `keel_drivers`)
-  comes next. SPI has a handle but no binding yet, and is
+- **Five bus bindings so far.** BME280, SSD1306, MPU6050 (I2C),
+  DS18B20 (1-Wire) and WS2812 (PIO on the RP2350); the other
+  `keel_drivers` come next. The 1-Wire handle reuses
+  `Keel.OneWire.Protocol` and its proved CRC-8; the RP2350 bus is
+  the PIO one, `Keel.OneWire.RP2350`. SPI has a handle but no binding yet, and is
   host-tested only.
 - **Bus settings belong to the bus.** I2C speed is the
   controller's `Open`; SPI chip select, mode and clock are the
