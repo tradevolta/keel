@@ -1,6 +1,6 @@
 --  SPDX-License-Identifier: Apache-2.0
 --  Experimental: the pure units of the keel_device crates and the
---  keel_core and keel_ui units they need, straight from the
+--  keel_core, keel_drivers and keel_ui units they need, straight from the
 --  sources: gnatprove proves every unit of this project.
 project Device_Proof is
    for Source_Dirs use
@@ -10,6 +10,10 @@ project Device_Proof is
       "../../crates/keel_device_led/src/",
       "../../crates/keel_device_bme280/src/",
       "../../crates/keel_device_ssd1306/src/",
+      "../../crates/keel_device_mpu6050/src/",
+      "../../crates/keel_device_ds18b20/src/",
+      "../../crates/keel_device_ws2812/src/",
+      "../../crates/keel_drivers/src/",
       "../../crates/keel_ui/src/");
    for Source_Files use
      ("keel.ads", "keel-gpio.ads", "keel-time.ads",
@@ -20,7 +24,13 @@ project Device_Proof is
       "keel-device-bme280.ads",
       "keel-ui.ads", "keel-ui.adb",
       "keel-ui-fonts.ads", "keel-ui-fonts.adb",
-      "keel-device-oled.ads", "keel-device-oled.adb");
+      "keel-device-oled.ads", "keel-device-oled.adb",
+      "keel-onewire.ads", "keel-onewire.adb",
+      "keel-drivers.ads",
+      "keel-drivers-ws2812.ads", "keel-drivers-ws2812.adb",
+      "keel-device-mpu6050.ads", "keel-device-mpu6050.adb",
+      "keel-device-ds18b20.ads",
+      "keel-device-ws2812.ads", "keel-device-ws2812.adb");
    for Object_Dir use "obj/";
    for Create_Missing_Dirs use "True";
 
