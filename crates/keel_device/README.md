@@ -35,6 +35,14 @@ commits this branch keeps) into crates of their own, so that
 | `keel_device_rp2350` | `Keel.Device.Gpio.RP2350` | a target's `GpioDriver` | off |
 | `keel_device_stm32g4` | `Keel.Device.Gpio.STM32G4` | a target's `GpioDriver` | off |
 | `keel_device_mcp23017` | `Keel.Device.Gpio.MCP23017` | an I2C expander as a `GpioDriver` | off |
+| `keel_device` | `Keel.Device.I2c` (Connection_Settings, I2c_Device) | `System.Device.I2c`: `I2cConnectionSettings`, `I2cDevice` | off |
+| | `Keel.Device.I2c.Bus_Adapter` | a target's `I2cDevice` | off |
+| | `Keel.Device.Spi` (Connection_Settings, Spi_Device) | `System.Device.Spi`: `SpiConnectionSettings`, `SpiDevice` | off |
+| | `Keel.Device.Spi.Bus_Adapter` | a target's `SpiDevice` | off |
+| `keel_device_bme280` | `Keel.Device.Bmxx80` (Sampling, modes, units) | `Iot.Device.Bmxx80` enums | proved |
+| | `Keel.Device.Bmxx80.Bme280` (Sensor) | `Bme280` | off |
+| `keel_device_ssd1306` | `Keel.Device.Ssd13xx` (Frame_Buffer, drawing) | `Iot.Device.Ssd13xx` | proved |
+| | `Keel.Device.Ssd13xx.Ssd1306` (Screen) | `Ssd1306` | off |
 
 The "proved" units have no pins and no clock: `tests/device_proof`
 proves them at GNATprove level 2 with every check as an error. The
@@ -106,6 +114,66 @@ end loop;
 `examples/device_button_led_nucleo` run the same main program on
 both boards; only `Board` differs.
 
+## Bus devices: I2C and SPI
+
+`Keel.Device.I2c` and `Keel.Device.Spi` are nanoFramework's
+`I2cDevice` and `SpiDevice`: a handle bound to one device on a bus,
+with the transfers a binding needs. A binding takes an
+`I2c_Device'Class` (or `Spi_Device'Class`) and names no chip; the
+generic `Bus_Adapter` makes a handle from any bus that matches
+`Keel.Bus.I2C.Controller_Signature` (or a device that matches
+`Keel.Bus.SPI.Device_Signature`): a chip's controller, or a
+`keel_host` fake in the host tests. `Keel.Bus` is unchanged.
+
+```ada
+package Port is new Keel.Bus.I2C.Controller_Signature
+  (Controller, Write, Read, Write_Read);   --  Keel.Bus.I2C.RP2350
+package On_Bus is new Keel.Device.I2c.Bus_Adapter (Port);
+
+Bus : aliased Controller (I2C0);
+Dev : aliased On_Bus.Device (Bus'Access);
+Sensor : Keel.Device.Bmxx80.Bme280.Sensor (Dev'Access);
+...
+Dev.Create ((Device_Address => 16#77#), Stat);
+Bme280.Open (Sensor, Stat);
+Bme280.Set_Power_Mode (Sensor, Forced, Stat);
+Wait_Until (Clock + Bme280.Get_Measurement_Duration (Sensor));
+Bme280.Read (Sensor, Result, Stat);
+```
+
+| nanoFramework (C#) | Keel (Ada) |
+| --- | --- |
+| `new I2cConnectionSettings(1, 0x77)` | `(Device_Address => 16#77#)`; the bus is the adapter's `Port` |
+| `I2cDevice.Create(settings)` | `Dev.Create (Settings, Stat);` |
+| `i2c.Write(buf)`, `i2c.WriteByte(b)` | `Dev.Write (Buf, Stat);`, `Write_Byte (Dev, B, Stat);` |
+| `i2c.Read(buf)`, `i2c.ReadByte()` | `Dev.Read (Buf, Stat);`, `Read_Byte (Dev, B, Stat);` |
+| `i2c.WriteRead(w, r)` | `Dev.Write_Read (W, R, Stat);` |
+| `I2cTransferResult.Status == FullTransfer` | `Stat = Ok` |
+| `SlaveAddressNotAcknowledged` | `Stat = Io_Error`, `Last_Bus_Status (Dev) = No_Device` |
+| `new SpiConnectionSettings(1, 17) { Mode = SpiMode.Mode3, ClockFrequency = 2_000_000 }` | `(Chip_Select_Line => 17, Mode => Mode3, Clock_Frequency => 2_000_000, others => <>)` |
+| `DataBitLength`, `ChipSelectLineActiveState`, `DataFlow` | the same fields; Keel's buses take 8, `Low`, `Msb_First` (else `Not_Supported`) |
+| `SpiDevice.Create(settings)` | the chip's `Attach (Chip, To_Bus_Settings (Settings), S)`, then `Dev.Create (Settings, Stat)` |
+| `spi.Write`, `spi.Read`, `spi.TransferFullDuplex(w, r)` | `Dev.Write`, `Dev.Read`, `Dev.Transfer_Full_Duplex (W, R, Stat)` |
+| `new Bme280(i2c)` | `Sensor : Bme280.Sensor (Dev'Access); Bme280.Open (Sensor, Stat);` |
+| `bme.TemperatureSampling = Sampling.Standard` | `Set_Temperature_Sampling (Sensor, Standard)`, written by the next `Set_Power_Mode` |
+| `bme.FilterMode`, `bme.StandbyTime` | `Set_Filter_Mode`, `Set_Standby_Time` |
+| `bme.SetPowerMode(Bmx280PowerMode.Forced)` | `Set_Power_Mode (Sensor, Forced, Stat)` |
+| `bme.GetMeasurementDuration()` | `Get_Measurement_Duration (Sensor)` (microseconds) |
+| `Bme280ReadResult r = bme.Read()` | `Read (Sensor, R, Stat)`: hundredths of a degree, pascals, hundredths of a percent, each with a `_Valid` flag |
+| `new Ssd1306(i2c, DisplayResolution.OLED128x64)` | `Screen : Ssd1306.Screen (Dev'Access); Ssd1306.Open (Screen, Stat);` (128 x 64 only) |
+| `ClearScreen()`, `DrawPixel`, `DrawHorizontalLine`, `DrawVerticalLine`, `DrawString` | `Clear_Screen`, `Draw_Pixel`, `Draw_Horizontal_Line`, `Draw_Vertical_Line`, `Draw_String` (8 x 8 font, size 1) |
+| `Display()` | `Display (Screen, Stat)` |
+| `SendCommand(...)` | `Send_Command (Screen, Bytes, Stat)` |
+
+Handles and bindings report `Keel.Device.Status`: a bad length is
+`Invalid_Config` (I2C transfers hold 1 to 255 bytes, as
+`Keel.Bus.I2C` does), a call before `Create` or `Open` is
+`Not_Open`, and a bus failure is `Io_Error`. The BME280's
+arithmetic is `Keel.Drivers.BME280`'s, already proved; the
+SSD1306's frame buffer indexing and drawing are proved here, with
+off-screen drawing clipped. `examples/device_weather_oled_pico2w`
+puts both on one bus of a Pico 2 W.
+
 ## Layering and adding a chip
 
 ```
@@ -168,8 +236,13 @@ pull-downs and no open-drain outputs, so those two modes report
   them through a protected object of your own.
 - **No interrupts.** No `ValueChanged`; bindings poll. Poll at least
   as often as the shortest window that matters.
-- **GPIO only.** Buses (`System.Device.I2c`, `Spi`) and sensor
-  bindings come later, on `Keel.Bus`.
+- **Two bus bindings so far.** BME280 and SSD1306; the rest of the
+  roadmap (MPU6050, DS18B20, WS2812, the other `keel_drivers`)
+  comes next. SPI has a handle but no binding yet, and is
+  host-tested only.
+- **Bus settings belong to the bus.** I2C speed is the
+  controller's `Open`; SPI chip select, mode and clock are the
+  chip's `Attach`.
 - **No bus ownership or locking.** An expander controller borrows a
   bus, and several controllers may share it, but nothing arbitrates
   between tasks. That belongs in a bus manager or a protected object.
