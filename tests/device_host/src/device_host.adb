@@ -20,6 +20,7 @@ with Keel.Device.LED.Gpio;
 with Keel.Bus.I2C;
 with Keel.Device.Gpio.MCP23017;
 with Fake_I2C;
+with Bus_Tests;
 with Interfaces; use type Interfaces.Unsigned_8;
 
 use type Keel.Bus.I2C.Status;
@@ -465,6 +466,8 @@ begin
       Check ("MCP23017 write after failed read resyncs OLATA",
              Stat = Ok and then (Fake_I2C.Register (B, 16#14#) and 2) = 2);
    end;
+
+   Bus_Tests (Failures);
 
    if Failures = 0 then
       Put_Line ("device_host: all passed");

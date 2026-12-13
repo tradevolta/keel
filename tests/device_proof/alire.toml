@@ -1,5 +1,5 @@
 name = "device_proof"
-description = "Proof: GNATprove on Keel.Device's pure button and LED logic"
+description = "Proof: GNATprove on Keel.Device's pure button, LED, BME280 and SSD1306 logic"
 version = "0.1.0"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
