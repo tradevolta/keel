@@ -4,7 +4,6 @@
 with "config/keel_device_ds18b20_config.gpr";
 with "keel_core.gpr";
 with "keel_device.gpr";
-with "keel_drivers.gpr";
 
 project Keel_Device_DS18B20 is
    for Library_Name use "Keel_Device_DS18B20";
