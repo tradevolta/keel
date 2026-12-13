@@ -1,6 +1,6 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Device.Bmxx80.Bme280 (experimental): the BME280 on any
---  Keel.Device.I2c device, after nanoFramework's
+--  Keel.Device.BME280.I2C (experimental): the BME280 on any
+--  Keel.Device.I2C_Bus device, after nanoFramework's
 --  Iot.Device.Bmxx80.Bme280. Open checks the chip id and reads the
 --  part's calibration; the sampling, filter and standby settings are
 --  kept and written by the next Set_Power_Mode; Read reads all three
@@ -9,16 +9,16 @@
 --  Keel.Drivers.BME280.
 --
 --  A forced measurement: Set_Power_Mode (Forced), wait
---  Get_Measurement_Duration, Read. A value whose sampling is Skipped
+--  Measurement_Duration, Read. A value whose sampling is Skipped
 --  comes back not valid; with temperature skipped, none is.
-with Keel.Device.I2c;
+with Keel.Device.I2C_Bus;
 private with Keel.Drivers.BME280;
 
-package Keel.Device.Bmxx80.Bme280
+package Keel.Device.BME280.I2C
   with SPARK_Mode => Off
 is
    type Sensor
-     (Device : not null access Keel.Device.I2c.I2c_Device'Class)
+     (Device : not null access Keel.Device.I2C_Bus.I2C_Handle'Class)
    is limited private;
 
    --  Not_Supported: the id register isn't 0x60. Io_Error: the bus
@@ -42,7 +42,7 @@ is
      (S : in out Sensor; Mode : Power_Mode; Stat : out Status);
 
    --  GetMeasurementDuration for the current sampling
-   function Get_Measurement_Duration
+   function Measurement_Duration
      (S : Sensor) return Keel.Time.Time_Span;
 
    --  The status register's measuring bit
@@ -50,14 +50,14 @@ is
      (S : in out Sensor; Measuring : out Boolean; Stat : out Status);
 
    procedure Read
-     (S : in out Sensor; Result : out Read_Result; Stat : out Status);
+     (S : in out Sensor; Result : out Reading; Stat : out Status);
 
    --  The soft reset (5.4.2); Open again afterwards
    procedure Reset (S : in out Sensor; Stat : out Status);
 
 private
    type Sensor
-     (Device : not null access Keel.Device.I2c.I2c_Device'Class)
+     (Device : not null access Keel.Device.I2C_Bus.I2C_Handle'Class)
    is limited record
       Opened : Boolean := False;
       Cal : Keel.Drivers.BME280.Calibration;
@@ -67,4 +67,4 @@ private
       Filter : Filtering_Mode := Off;
       Standby : Standby_Time := Ms0_5;
    end record;
-end Keel.Device.Bmxx80.Bme280;
+end Keel.Device.BME280.I2C;

@@ -1,16 +1,16 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.I2c
+package body Keel.Device.I2C_Bus
   with SPARK_Mode => Off
 is
    procedure Write_Byte
-     (D : in out I2c_Device'Class; Value : Byte;
+     (D : in out I2C_Handle'Class; Value : Byte;
       Stat : out Keel.Device.Status) is
    begin
       D.Write ([Value], Stat);
    end Write_Byte;
 
    procedure Read_Byte
-     (D : in out I2c_Device'Class; Value : out Byte;
+     (D : in out I2C_Handle'Class; Value : out Byte;
       Stat : out Keel.Device.Status)
    is
       B : Byte_Array (0 .. 0);
@@ -19,14 +19,14 @@ is
       Value := B (0);
    end Read_Byte;
 
-   function Get_Connection_Settings
-     (D : I2c_Device'Class) return Connection_Settings
-   is (D.Settings);
+   function Settings_Of
+     (D : I2C_Handle'Class) return Settings
+   is (D.Config);
 
-   function Is_Open (D : I2c_Device'Class) return Boolean is
+   function Is_Open (D : I2C_Handle'Class) return Boolean is
      (D.Opened);
 
    function Last_Bus_Status
-     (D : I2c_Device'Class) return Keel.Bus.I2C.Status
+     (D : I2C_Handle'Class) return Keel.Bus.I2C.Status
    is (D.Last_Bus);
-end Keel.Device.I2c;
+end Keel.Device.I2C_Bus;

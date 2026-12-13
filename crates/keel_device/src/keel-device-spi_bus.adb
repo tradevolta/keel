@@ -1,16 +1,16 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.Spi
+package body Keel.Device.SPI_Bus
   with SPARK_Mode => Off
 is
    procedure Write_Byte
-     (D : in out Spi_Device'Class; Value : Byte;
+     (D : in out SPI_Handle'Class; Value : Byte;
       Stat : out Keel.Device.Status) is
    begin
       D.Write ([Value], Stat);
    end Write_Byte;
 
    procedure Read_Byte
-     (D : in out Spi_Device'Class; Value : out Byte;
+     (D : in out SPI_Handle'Class; Value : out Byte;
       Stat : out Keel.Device.Status)
    is
       B : Byte_Array (0 .. 0);
@@ -19,10 +19,10 @@ is
       Value := B (0);
    end Read_Byte;
 
-   function Get_Connection_Settings
-     (D : Spi_Device'Class) return Connection_Settings
-   is (D.Settings);
+   function Settings_Of
+     (D : SPI_Handle'Class) return Settings
+   is (D.Config);
 
-   function Is_Open (D : Spi_Device'Class) return Boolean is
+   function Is_Open (D : SPI_Handle'Class) return Boolean is
      (D.Opened);
-end Keel.Device.Spi;
+end Keel.Device.SPI_Bus;

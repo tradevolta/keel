@@ -1,5 +1,5 @@
 name = "keel_device_ssd1306"
-description = "Experimental: an SSD1306 OLED on Keel.Device.I2c (nanoFramework Ssd13xx)"
+description = "Experimental: an SSD1306 OLED on a Keel.Device.I2C_Bus handle"
 version = "0.1.0-dev"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"

@@ -7,9 +7,13 @@ on and leaves untouched.
 
 This crate family is the start of a library of drivers for commonly
 used devices, written once against a chip-neutral pin controller and
-run on any chip Keel supports. Its shape and names follow .NET
-nanoFramework's `System.Device.Gpio` and `Iot.Device.*` bindings, so
-a nanoFramework developer finds familiar parts; the differences are
+run on any chip Keel supports. The GPIO, button and LED parts
+follow the shape and names of .NET nanoFramework's
+`System.Device.Gpio` and `Iot.Device.Button`; the bus handles and
+the BME280 and SSD1306 bindings follow nanoFramework's binding
+shape (device handles, connection-settings records, one crate per
+device, Read/Write/Transfer-style operations, typed settings) but
+use Keel's own names. In both cases the differences are
 the ones Ada and SPARK ask for: status results instead of
 exceptions, polling with an explicit time instead of events and
 timers, and the logic of each binding proved with SPARK.
@@ -35,14 +39,14 @@ commits this branch keeps) into crates of their own, so that
 | `keel_device_rp2350` | `Keel.Device.Gpio.RP2350` | a target's `GpioDriver` | off |
 | `keel_device_stm32g4` | `Keel.Device.Gpio.STM32G4` | a target's `GpioDriver` | off |
 | `keel_device_mcp23017` | `Keel.Device.Gpio.MCP23017` | an I2C expander as a `GpioDriver` | off |
-| `keel_device` | `Keel.Device.I2c` (Connection_Settings, I2c_Device) | `System.Device.I2c`: `I2cConnectionSettings`, `I2cDevice` | off |
-| | `Keel.Device.I2c.Bus_Adapter` | a target's `I2cDevice` | off |
-| | `Keel.Device.Spi` (Connection_Settings, Spi_Device) | `System.Device.Spi`: `SpiConnectionSettings`, `SpiDevice` | off |
-| | `Keel.Device.Spi.Bus_Adapter` | a target's `SpiDevice` | off |
-| `keel_device_bme280` | `Keel.Device.Bmxx80` (Sampling, modes, units) | `Iot.Device.Bmxx80` enums | proved |
-| | `Keel.Device.Bmxx80.Bme280` (Sensor) | `Bme280` | off |
-| `keel_device_ssd1306` | `Keel.Device.Ssd13xx` (Frame_Buffer, drawing) | `Iot.Device.Ssd13xx` | proved |
-| | `Keel.Device.Ssd13xx.Ssd1306` (Screen) | `Ssd1306` | off |
+| `keel_device` | `Keel.Device.I2C_Bus` (Settings, I2C_Handle) | `System.Device.I2c`: `I2cConnectionSettings`, `I2cDevice` | off |
+| | `Keel.Device.I2C_Bus.Bus_Adapter` | a target's `I2cDevice` | off |
+| | `Keel.Device.SPI_Bus` (Settings, SPI_Handle) | `System.Device.Spi`: `SpiConnectionSettings`, `SpiDevice` | off |
+| | `Keel.Device.SPI_Bus.Bus_Adapter` | a target's `SpiDevice` | off |
+| `keel_device_bme280` | `Keel.Device.BME280` (Sampling, modes, units) | `Iot.Device.Bmxx80` enums | proved |
+| | `Keel.Device.BME280.I2C` (Sensor) | `Bme280` | off |
+| `keel_device_ssd1306` | `Keel.Device.OLED` (Frame_Buffer, drawing) | `Iot.Device.Ssd13xx` | proved |
+| | `Keel.Device.OLED.SSD1306` (Screen) | `Ssd1306` | off |
 
 The "proved" units have no pins and no clock: `tests/device_proof`
 proves them at GNATprove level 2 with every check as an error. The
@@ -63,7 +67,7 @@ fake controller (`tests/device_host`).
 | `led.Read()` | `Read (Led, Value, Stat);` |
 | `led.Toggle()` | `Toggle (Led, Stat);` |
 | `led.PinNumber`, `led.GetPinMode()` | `Get_Pin_Number (Led)`, `Get_Pin_Mode (Led)` |
-| `gpio.ClosePin(15)` / `led.Dispose()` | `Close_Pin (Led, Stat);` |
+| `gpio.ClosePin(15)` / `led.Close()` | `Close_Pin (Led, Stat);` |
 | `PinMode.Input`, `InputPullUp`, `InputPullDown`, `Output`, `OutputOpenDrain` | `Input`, `Input_Pull_Up`, `Input_Pull_Down`, `Output`, `Output_Open_Drain` |
 | `PinValue.Low`, `PinValue.High` | `Low`, `High` (`Keel.GPIO.Level`) |
 | `InvalidOperationException` (pin in use) | `Stat = In_Use` |
@@ -116,10 +120,10 @@ both boards; only `Board` differs.
 
 ## Bus devices: I2C and SPI
 
-`Keel.Device.I2c` and `Keel.Device.Spi` are nanoFramework's
+`Keel.Device.I2C_Bus` and `Keel.Device.SPI_Bus` are nanoFramework's
 `I2cDevice` and `SpiDevice`: a handle bound to one device on a bus,
 with the transfers a binding needs. A binding takes an
-`I2c_Device'Class` (or `Spi_Device'Class`) and names no chip; the
+`I2C_Handle'Class` (or `SPI_Handle'Class`) and names no chip; the
 generic `Bus_Adapter` makes a handle from any bus that matches
 `Keel.Bus.I2C.Controller_Signature` (or a device that matches
 `Keel.Bus.SPI.Device_Signature`): a chip's controller, or a
@@ -128,23 +132,23 @@ generic `Bus_Adapter` makes a handle from any bus that matches
 ```ada
 package Port is new Keel.Bus.I2C.Controller_Signature
   (Controller, Write, Read, Write_Read);   --  Keel.Bus.I2C.RP2350
-package On_Bus is new Keel.Device.I2c.Bus_Adapter (Port);
+package On_Bus is new Keel.Device.I2C_Bus.Bus_Adapter (Port);
 
 Bus : aliased Controller (I2C0);
 Dev : aliased On_Bus.Device (Bus'Access);
-Sensor : Keel.Device.Bmxx80.Bme280.Sensor (Dev'Access);
+Sensor : Keel.Device.BME280.I2C.Sensor (Dev'Access);
 ...
-Dev.Create ((Device_Address => 16#77#), Stat);
-Bme280.Open (Sensor, Stat);
-Bme280.Set_Power_Mode (Sensor, Forced, Stat);
-Wait_Until (Clock + Bme280.Get_Measurement_Duration (Sensor));
-Bme280.Read (Sensor, Result, Stat);
+Dev.Open ((Device_Address => 16#77#), Stat);
+BME280.I2C.Open (Sensor, Stat);
+BME280.I2C.Set_Power_Mode (Sensor, Forced, Stat);
+Wait_Until (Clock + BME280.I2C.Measurement_Duration (Sensor));
+BME280.I2C.Read (Sensor, Result, Stat);
 ```
 
 | nanoFramework (C#) | Keel (Ada) |
 | --- | --- |
 | `new I2cConnectionSettings(1, 0x77)` | `(Device_Address => 16#77#)`; the bus is the adapter's `Port` |
-| `I2cDevice.Create(settings)` | `Dev.Create (Settings, Stat);` |
+| `I2cDevice.Create(settings)` | `Dev.Open (Settings, Stat);` |
 | `i2c.Write(buf)`, `i2c.WriteByte(b)` | `Dev.Write (Buf, Stat);`, `Write_Byte (Dev, B, Stat);` |
 | `i2c.Read(buf)`, `i2c.ReadByte()` | `Dev.Read (Buf, Stat);`, `Read_Byte (Dev, B, Stat);` |
 | `i2c.WriteRead(w, r)` | `Dev.Write_Read (W, R, Stat);` |
@@ -152,22 +156,46 @@ Bme280.Read (Sensor, Result, Stat);
 | `SlaveAddressNotAcknowledged` | `Stat = Io_Error`, `Last_Bus_Status (Dev) = No_Device` |
 | `new SpiConnectionSettings(1, 17) { Mode = SpiMode.Mode3, ClockFrequency = 2_000_000 }` | `(Chip_Select_Line => 17, Mode => Mode3, Clock_Frequency => 2_000_000, others => <>)` |
 | `DataBitLength`, `ChipSelectLineActiveState`, `DataFlow` | the same fields; Keel's buses take 8, `Low`, `Msb_First` (else `Not_Supported`) |
-| `SpiDevice.Create(settings)` | the chip's `Attach (Chip, To_Bus_Settings (Settings), S)`, then `Dev.Create (Settings, Stat)` |
-| `spi.Write`, `spi.Read`, `spi.TransferFullDuplex(w, r)` | `Dev.Write`, `Dev.Read`, `Dev.Transfer_Full_Duplex (W, R, Stat)` |
-| `new Bme280(i2c)` | `Sensor : Bme280.Sensor (Dev'Access); Bme280.Open (Sensor, Stat);` |
-| `bme.TemperatureSampling = Sampling.Standard` | `Set_Temperature_Sampling (Sensor, Standard)`, written by the next `Set_Power_Mode` |
+| `SpiDevice.Create(settings)` | the chip's `Attach (Chip, To_Bus_Settings (Settings), S)`, then `Dev.Open (Settings, Stat)` |
+| `spi.Write`, `spi.Read`, `spi.TransferFullDuplex(w, r)` | `Dev.Write`, `Dev.Read`, `Dev.Transfer (W, R, Stat)` |
+| `new Bme280(i2c)` | `Sensor : BME280.I2C.Sensor (Dev'Access); BME280.I2C.Open (Sensor, Stat);` |
+| `bme.TemperatureSampling = Sampling.Standard` | `Set_Temperature_Sampling (Sensor, Standard_Resolution)`, written by the next `Set_Power_Mode` |
 | `bme.FilterMode`, `bme.StandbyTime` | `Set_Filter_Mode`, `Set_Standby_Time` |
 | `bme.SetPowerMode(Bmx280PowerMode.Forced)` | `Set_Power_Mode (Sensor, Forced, Stat)` |
-| `bme.GetMeasurementDuration()` | `Get_Measurement_Duration (Sensor)` (microseconds) |
+| `bme.GetMeasurementDuration()` | `Measurement_Duration (Sensor)` (microseconds) |
 | `Bme280ReadResult r = bme.Read()` | `Read (Sensor, R, Stat)`: hundredths of a degree, pascals, hundredths of a percent, each with a `_Valid` flag |
-| `new Ssd1306(i2c, DisplayResolution.OLED128x64)` | `Screen : Ssd1306.Screen (Dev'Access); Ssd1306.Open (Screen, Stat);` (128 x 64 only) |
-| `ClearScreen()`, `DrawPixel`, `DrawHorizontalLine`, `DrawVerticalLine`, `DrawString` | `Clear_Screen`, `Draw_Pixel`, `Draw_Horizontal_Line`, `Draw_Vertical_Line`, `Draw_String` (8 x 8 font, size 1) |
-| `Display()` | `Display (Screen, Stat)` |
-| `SendCommand(...)` | `Send_Command (Screen, Bytes, Stat)` |
+| `new Ssd1306(i2c, DisplayResolution.OLED128x64)` | `Screen : SSD1306.Screen (Dev'Access); SSD1306.Open (Screen, Stat);` (128 x 64 only) |
+| `ClearScreen()`, `DrawPixel`, `DrawHorizontalLine`, `DrawVerticalLine`, `DrawString` | `Clear`, `Draw_Pixel`, `Draw_Horizontal_Line`, `Draw_Vertical_Line`, `Draw_String` (8 x 8 font, size 1) |
+| `Display()` | `Flush (Screen, Stat)` |
+| `SendCommand(...)` | `Write_Command (Screen, Bytes, Stat)` |
+
+**Names.** The design follows nanoFramework's binding shape; the
+names are Keel's own, in the style of `Keel.Bus.I2C`, `Keel.Bus.SPI`
+and `Keel.Drivers.*`:
+
+| Earlier name (nanoFramework-style) | Keel name |
+| --- | --- |
+| `Keel.Device.I2c` / `Spi` | `Keel.Device.I2C_Bus` / `SPI_Bus` |
+| `I2c_Device` / `Spi_Device` | `I2C_Handle` / `SPI_Handle` |
+| `Connection_Settings` | `Settings` |
+| `Get_Connection_Settings` | `Settings_Of` |
+| `Create` / `Dispose` (handles) | `Open` / `Close` |
+| `Spi_Mode` | `Clock_Mode` (as `Keel.Bus.SPI.Clock_Mode`) |
+| `Transfer_Full_Duplex` | `Transfer` |
+| `Chip_Select_Line_Active_State`, `Data_Flow` | `Chip_Select_Active`, `Ordering` |
+| `Keel.Device.Bmxx80` / `.Bme280` | `Keel.Device.BME280` / `.BME280.I2C` |
+| `Sampling` literal `Standard` | `Standard_Resolution` |
+| `Power_Mode` literal `Sleeping` | `Sleep` |
+| `Get_Measurement_Duration` | `Measurement_Duration` |
+| `Read_Result` | `Reading` |
+| `Default_I2c_Address`, `Secondary_I2c_Address` | `Default_I2C_Address`, `Alternate_I2C_Address` |
+| `Keel.Device.Ssd13xx` / `.Ssd1306` | `Keel.Device.OLED` / `.OLED.SSD1306` |
+| `Display`, `Clear_Screen`, `Send_Command` | `Flush`, `Clear`, `Write_Command` |
+| `Get_Buffer` | `Buffer_Of` |
 
 Handles and bindings report `Keel.Device.Status`: a bad length is
 `Invalid_Config` (I2C transfers hold 1 to 255 bytes, as
-`Keel.Bus.I2C` does), a call before `Create` or `Open` is
+`Keel.Bus.I2C` does), a call before `Open` or `Open` is
 `Not_Open`, and a bus failure is `Io_Error`. The BME280's
 arithmetic is `Keel.Drivers.BME280`'s, already proved; the
 SSD1306's frame buffer indexing and drawing are proved here, with

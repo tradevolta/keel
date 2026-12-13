@@ -11,15 +11,15 @@ with Keel.Time; use Keel.Time;
 with Keel.Time.Bare;
 with Keel.Trace;
 with Keel.Device; use Keel.Device;
-with Keel.Device.Bmxx80; use Keel.Device.Bmxx80;
-with Keel.Device.Bmxx80.Bme280;
-with Keel.Device.Ssd13xx;
-with Keel.Device.Ssd13xx.Ssd1306;
+with Keel.Device.BME280; use Keel.Device.BME280;
+with Keel.Device.BME280.I2C;
+with Keel.Device.OLED;
+with Keel.Device.OLED.SSD1306;
 with Rig;
 
 procedure Weather_Oled is
-   package Bme280 renames Keel.Device.Bmxx80.Bme280;
-   package Ssd1306 renames Keel.Device.Ssd13xx.Ssd1306;
+   package BME280 renames Keel.Device.BME280.I2C;
+   package SSD1306 renames Keel.Device.OLED.SSD1306;
    use type Keel.Status;
 
    --  V hundredths as "-12.34"
@@ -43,7 +43,7 @@ procedure Weather_Oled is
 
    Result : Keel.Status;
    Stat : Status;
-   R : Read_Result;
+   R : Reading;
    Next : Time;
 begin
    Keel.Trace.Initialize;
@@ -60,48 +60,48 @@ begin
       end loop;
    end if;
 
-   Rig.Sensor_Device.Create
-     ((Device_Address => Default_I2c_Address), Stat);
-   Rig.Screen_Device.Create
-     ((Device_Address => Keel.Device.Ssd13xx.Default_I2c_Address),
+   Rig.Sensor_Device.Open
+     ((Device_Address => Default_I2C_Address), Stat);
+   Rig.Screen_Device.Open
+     ((Device_Address => Keel.Device.OLED.Default_I2C_Address),
       Stat);
-   Bme280.Open (Rig.Sensor, Stat);
+   BME280.Open (Rig.Sensor, Stat);
    if Stat /= Ok then
       Stop ("BME280", Stat);
    end if;
-   Ssd1306.Open (Rig.Screen, Stat);
+   SSD1306.Open (Rig.Screen, Stat);
    if Stat /= Ok then
       Stop ("SSD1306", Stat);
    end if;
 
    Next := Keel.Time.Bare.Clock;
    loop
-      Bme280.Set_Power_Mode (Rig.Sensor, Forced, Stat);
+      BME280.Set_Power_Mode (Rig.Sensor, Forced, Stat);
       Keel.Time.Bare.Wait_Until
         (Keel.Time.Bare.Clock
-         + Bme280.Get_Measurement_Duration (Rig.Sensor));
-      Bme280.Read (Rig.Sensor, R, Stat);
+         + BME280.Measurement_Duration (Rig.Sensor));
+      BME280.Read (Rig.Sensor, R, Stat);
 
-      Ssd1306.Clear_Screen (Rig.Screen);
-      Ssd1306.Draw_String (Rig.Screen, 0, 0, "Keel weather");
-      Ssd1306.Draw_Horizontal_Line (Rig.Screen, 0, 10, 128);
+      SSD1306.Clear (Rig.Screen);
+      SSD1306.Draw_String (Rig.Screen, 0, 0, "Keel weather");
+      SSD1306.Draw_Horizontal_Line (Rig.Screen, 0, 10, 128);
       if Stat = Ok then
-         Ssd1306.Draw_String
+         SSD1306.Draw_String
            (Rig.Screen, 0, 20, "T " & Fixed (R.Temperature) & " C");
-         Ssd1306.Draw_String
+         SSD1306.Draw_String
            (Rig.Screen, 0, 36, "P " & Fixed (R.Pressure) & " hPa");
-         Ssd1306.Draw_String
+         SSD1306.Draw_String
            (Rig.Screen, 0, 52, "H " & Fixed (R.Humidity) & " %");
          Keel.Trace.Put_Line
            ("T " & Fixed (R.Temperature) & " C, P "
             & Fixed (R.Pressure) & " hPa, H " & Fixed (R.Humidity)
             & " %");
       else
-         Ssd1306.Draw_String
+         SSD1306.Draw_String
            (Rig.Screen, 0, 28, "BME280 " & Stat'Image);
          Keel.Trace.Put_Line ("weather_oled: read: " & Stat'Image);
       end if;
-      Ssd1306.Display (Rig.Screen, Stat);
+      SSD1306.Flush (Rig.Screen, Stat);
 
       Next := Next + Milliseconds (2_000);
       Keel.Time.Bare.Wait_Until (Next);

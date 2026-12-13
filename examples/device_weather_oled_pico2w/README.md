@@ -1,8 +1,8 @@
 # device_weather_oled_pico2w (experimental)
 
 A BME280 and a 128 x 64 SSD1306 on one I2C bus of a Pico 2 W,
-through `Keel.Device.I2c`. Every two seconds the program starts a
-forced measurement, waits `Get_Measurement_Duration`, and shows
+through `Keel.Device.I2C_Bus`. Every two seconds the program starts a
+forced measurement, waits `Measurement_Duration`, and shows
 temperature, pressure and humidity on the screen and on
 `Keel.Trace`.
 

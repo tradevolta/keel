@@ -1,22 +1,22 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Device.Bmxx80 (experimental): the parts of Bosch's BMx280
+--  Keel.Device.BME280 (experimental): the parts of Bosch's BMx280
 --  sensors that need no bus, after nanoFramework's Iot.Device.Bmxx80:
---  its Sampling, Bmx280PowerMode, FilteringMode and StandbyTime, the
+--  sampling, power mode, filter and standby time, the
 --  register values they make, the measurement time, and the units a
 --  reading is given in. From the BME280 datasheet,
 --  BST-BME280-DS001-24, revision 1.24. Proved with SPARK.
 with Interfaces;
 with Keel.Time;
 
-package Keel.Device.Bmxx80
+package Keel.Device.BME280
   with Pure, SPARK_Mode
 is
    use type Interfaces.Unsigned_8;
    subtype Byte is Interfaces.Unsigned_8;
 
    --  SDO to VDDIO is 0x77, SDO to GND 0x76 (6.2)
-   Default_I2c_Address : constant := 16#77#;
-   Secondary_I2c_Address : constant := 16#76#;
+   Default_I2C_Address : constant := 16#77#;
+   Alternate_I2C_Address : constant := 16#76#;
 
    --  The register map (5.3, Table 18)
    Reg_Calib_1 : constant Byte := 16#88#; --  0x88 .. 0xA1
@@ -39,12 +39,12 @@ is
      (Skipped,
       Ultra_Low_Power,
       Low_Power,
-      Standard,
+      Standard_Resolution,
       High_Resolution,
       Ultra_High_Resolution);
 
    --  Bmx280PowerMode: mode[1:0] 00, 01 and 11 (Table 25)
-   type Power_Mode is (Sleeping, Forced, Normal);
+   type Power_Mode is (Sleep, Forced, Normal);
 
    --  FilteringMode: filter[2:0] is its position (Table 28)
    type Filtering_Mode is (Off, X2, X4, X8, X16);
@@ -58,7 +58,7 @@ is
 
    function Mode_Code (M : Power_Mode) return Byte is
      (case M is
-        when Sleeping => 0,
+        when Sleep => 0,
         when Forced => 1,
         when Normal => 3);
 
@@ -80,7 +80,7 @@ is
         when Skipped => 0,
         when Ultra_Low_Power => 1,
         when Low_Power => 2,
-        when Standard => 4,
+        when Standard_Resolution => 4,
         when High_Resolution => 8,
         when Ultra_High_Resolution => 16);
 
@@ -116,8 +116,8 @@ is
    function To_Centi_Percent (Q : Q22_10) return Centi_Percent is
      ((Q * 100 + 512) / 1_024);
 
-   --  Bme280ReadResult: each value, and whether it was measured
-   type Read_Result is record
+   --  A reading: each value, and whether it was measured
+   type Reading is record
       Temperature : Integer := 0;
       Temperature_Valid : Boolean := False;
       Pressure : Natural := 0;
@@ -125,4 +125,4 @@ is
       Humidity : Centi_Percent := 0;
       Humidity_Valid : Boolean := False;
    end record;
-end Keel.Device.Bmxx80;
+end Keel.Device.BME280;

@@ -1,27 +1,27 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.Spi.Bus_Adapter
+package body Keel.Device.SPI_Bus.Bus_Adapter
   with SPARK_Mode => Off
 is
-   procedure Create
+   procedure Open
      (D : in out Device;
-      Settings : Connection_Settings;
+      Want : Settings;
       Stat : out Keel.Device.Status) is
    begin
       if D.Opened then
          Stat := In_Use;
-      elsif not Is_Supported (Settings) then
+      elsif not Is_Supported (Want) then
          Stat := Not_Supported;
       else
-         D.Settings := Settings;
+         D.Config := Want;
          D.Opened := True;
          Stat := Ok;
       end if;
-   end Create;
+   end Open;
 
-   procedure Dispose (D : in out Device) is
+   procedure Close (D : in out Device) is
    begin
       D.Opened := False;
-   end Dispose;
+   end Close;
 
    --  Take the bus for D
    procedure Take (D : in out Device; Stat : out Keel.Device.Status)
@@ -74,7 +74,7 @@ is
       end if;
    end Read;
 
-   overriding procedure Transfer_Full_Duplex
+   overriding procedure Transfer
      (D : in out Device;
       Write_Buffer : Byte_Array;
       Read_Buffer : out Byte_Array;
@@ -94,5 +94,5 @@ is
          Bus.Exchange (D.Port.all, Read_Buffer);
          Bus.Release (D.Port.all);
       end if;
-   end Transfer_Full_Duplex;
-end Keel.Device.Spi.Bus_Adapter;
+   end Transfer;
+end Keel.Device.SPI_Bus.Bus_Adapter;

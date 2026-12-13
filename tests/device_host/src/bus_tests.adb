@@ -15,25 +15,26 @@ with Keel.Bus.I2C.Fake.Script;
 with Keel.Bus.SPI;
 with Keel.Bus.SPI.Fake;
 with Keel.Device; use Keel.Device;
-with Keel.Device.I2c;
-with Keel.Device.I2c.Bus_Adapter;
-with Keel.Device.Spi; use Keel.Device.Spi;
-with Keel.Device.Spi.Bus_Adapter;
-with Keel.Device.Bmxx80; use Keel.Device.Bmxx80;
-with Keel.Device.Bmxx80.Bme280;
-with Keel.Device.Ssd13xx;
-with Keel.Device.Ssd13xx.Ssd1306;
+with Keel.Device.I2C_Bus;
+with Keel.Device.I2C_Bus.Bus_Adapter;
+with Keel.Device.SPI_Bus; use Keel.Device.SPI_Bus;
+with Keel.Device.SPI_Bus.Bus_Adapter;
+with Keel.Device.BME280; use Keel.Device.BME280;
+with Keel.Device.BME280.I2C;
+with Keel.Device.OLED;
+with Keel.Device.OLED.SSD1306;
 with Test_Models;
 
 procedure Bus_Tests (Failures : in out Natural) is
    package Fake renames Keel.Bus.I2C.Fake;
    package Script renames Keel.Bus.I2C.Fake.Script;
    package SF renames Keel.Bus.SPI.Fake;
-   package On_I2c is new Keel.Device.I2c.Bus_Adapter (Fake.Signature);
+   package On_I2c is new Keel.Device.I2C_Bus.Bus_Adapter
+     (Fake.Signature);
    package Spi_Sig is new Keel.Bus.SPI.Device_Signature
      (SF.Device, SF.Acquire, SF.Release, SF.Write, SF.Exchange,
       SF.Start_Stream, SF.Finish_Stream);
-   package On_Spi is new Keel.Device.Spi.Bus_Adapter (Spi_Sig);
+   package On_Spi is new Keel.Device.SPI_Bus.Bus_Adapter (Spi_Sig);
    use type Keel.Bus.I2C.Byte_Array;
    use type Keel.Bus.I2C.Status;
    use type Keel.Bus.I2C.Address;
@@ -87,7 +88,7 @@ procedure Bus_Tests (Failures : in out Natural) is
        Byte (V.T_Adc mod 16 * 16),
        Byte (V.H_Adc / 256), Byte (V.H_Adc mod 256)]);
 
-   function Matches (R : Read_Result; V : Vector) return Boolean is
+   function Matches (R : Reading; V : Vector) return Boolean is
      (R.Temperature_Valid and then R.Pressure_Valid
       and then R.Humidity_Valid
       and then R.Temperature = V.T
@@ -104,13 +105,13 @@ begin
       Fake.Reset_Bus;
       Fake.Open (Bus);
       Dev.Write ([1], Stat);
-      Check ("I2c: Write before Create -> Not_Open", Stat = Not_Open);
-      Dev.Create ((Device_Address => 16#40#), Stat);
-      Check ("I2c: Create -> Ok", Stat = Ok);
-      Dev.Create ((Device_Address => 16#41#), Stat);
-      Check ("I2c: Create twice -> In_Use", Stat = In_Use);
+      Check ("I2c: Write before Open -> Not_Open", Stat = Not_Open);
+      Dev.Open ((Device_Address => 16#40#), Stat);
+      Check ("I2c: Open -> Ok", Stat = Ok);
+      Dev.Open ((Device_Address => 16#41#), Stat);
+      Check ("I2c: Open twice -> In_Use", Stat = In_Use);
       Check ("I2c: settings kept",
-             Keel.Device.I2c.Get_Connection_Settings (Dev)
+             Keel.Device.I2C_Bus.Settings_Of (Dev)
                .Device_Address = 16#40#);
       Script.Attach (16#40#);
       Script.Expect_Write ([1, 2]);
@@ -121,9 +122,9 @@ begin
       Script.Expect_Nack;
       Dev.Write ([1, 2], Stat);
       Check ("I2c: Write", Stat = Ok);
-      Keel.Device.I2c.Write_Byte (Dev, 5, Stat);
+      Keel.Device.I2C_Bus.Write_Byte (Dev, 5, Stat);
       Check ("I2c: Write_Byte", Stat = Ok);
-      Keel.Device.I2c.Read_Byte (Dev, B, Stat);
+      Keel.Device.I2C_Bus.Read_Byte (Dev, B, Stat);
       Check ("I2c: Read_Byte", Stat = Ok and then B = 9);
       Dev.Write_Read ([16#10#], Two, Stat);
       Check ("I2c: Write_Read",
@@ -131,7 +132,7 @@ begin
       Dev.Write ([7], Stat);
       Check ("I2c: no acknowledge -> Io_Error, No_Device",
              Stat = Io_Error
-             and then Keel.Device.I2c.Last_Bus_Status (Dev)
+             and then Keel.Device.I2C_Bus.Last_Bus_Status (Dev)
                         = Keel.Bus.I2C.No_Device);
       Check ("I2c: script done: " & Script.Problem, Script.Done);
       Dev.Write (Empty, Stat);
@@ -143,13 +144,13 @@ begin
       Dev.Write_Read (Big (0 .. 199), Big (0 .. 99), Stat);
       Check ("I2c: Write_Read over 255 bytes -> Invalid_Config",
              Stat = Invalid_Config);
-      Dev.Dispose;
-      Check ("I2c: Dispose", not Keel.Device.I2c.Is_Open (Dev));
+      Dev.Close;
+      Check ("I2c: Close", not Keel.Device.I2C_Bus.Is_Open (Dev));
    end;
 
    --  SPI handle, on the fake bus with a device that inverts
    declare
-      Settings : constant Connection_Settings :=
+      Setup : constant Keel.Device.SPI_Bus.Settings :=
         (Chip_Select_Line => 5, Mode => Mode3,
          Clock_Frequency => 2_000_000, others => <>);
       Chip : aliased SF.Device (CS => 5);
@@ -160,30 +161,30 @@ begin
    begin
       SF.Reset_Bus;
       SF.Respond (Test_Models.Invert'Access);
-      SF.Attach (Chip, To_Bus_Settings (Settings), S);
+      SF.Attach (Chip, To_Bus_Settings (Setup), S);
       SF.Attach (Other, (Mode => 0, Max_Rate => 1_000_000), S);
       Check ("Spi: To_Bus_Settings mode 3, 2 MHz",
-             To_Bus_Settings (Settings) = (3, 2_000_000));
-      Dev.Create ((Settings with delta Data_Flow => Lsb_First), Stat);
+             To_Bus_Settings (Setup) = (3, 2_000_000));
+      Dev.Open ((Setup with delta Ordering => Lsb_First), Stat);
       Check ("Spi: Lsb_First -> Not_Supported", Stat = Not_Supported);
-      Dev.Create ((Settings with delta Data_Bit_Length => 16), Stat);
+      Dev.Open ((Setup with delta Data_Bit_Length => 16), Stat);
       Check ("Spi: 16-bit frames -> Not_Supported",
              Stat = Not_Supported);
       Dev.Write ([1], Stat);
-      Check ("Spi: Write before Create -> Not_Open", Stat = Not_Open);
-      Dev.Create (Settings, Stat);
-      Check ("Spi: Create -> Ok", Stat = Ok);
-      Dev.Transfer_Full_Duplex ([1, 2, 3], Three, Stat);
-      Check ("Spi: Transfer_Full_Duplex",
+      Check ("Spi: Write before Open -> Not_Open", Stat = Not_Open);
+      Dev.Open (Setup, Stat);
+      Check ("Spi: Open -> Ok", Stat = Ok);
+      Dev.Transfer ([1, 2, 3], Three, Stat);
+      Check ("Spi: Transfer",
              Stat = Ok and then Three = [16#FE#, 16#FD#, 16#FC#]);
       Check ("Spi: bus released after", not SF.Holds (Chip));
-      Dev.Transfer_Full_Duplex ([1, 2], Three, Stat);
+      Dev.Transfer ([1, 2], Three, Stat);
       Check ("Spi: lengths differ -> Invalid_Config",
              Stat = Invalid_Config);
       Dev.Read (Three, Stat);
       Check ("Spi: Read sends zeros",
              Stat = Ok and then Three = [16#FF#, 16#FF#, 16#FF#]);
-      Keel.Device.Spi.Read_Byte (Dev, B, Stat);
+      Keel.Device.SPI_Bus.Read_Byte (Dev, B, Stat);
       Check ("Spi: Read_Byte", Stat = Ok and then B = 16#FF#);
       Dev.Write ([16#9F#, 0], Stat);
       Check ("Spi: Write", Stat = Ok);
@@ -198,61 +199,62 @@ begin
    declare
       Bus : aliased Fake.Controller;
       Dev : aliased On_I2c.Device (Bus'Access);
-      Sensor : Bme280.Sensor (Dev'Access);
-      R : Read_Result;
+      Sensor : BME280.I2C.Sensor (Dev'Access);
+      R : Reading;
       Measuring : Boolean;
    begin
       Fake.Reset_Bus;
       Fake.Open (Bus);
       Fake.Attach_Registers (16#77#);
       Fake.Poke (16#77#, Reg_Id, [16#58#]);
-      Dev.Create ((Device_Address => Default_I2c_Address), Stat);
-      Bme280.Open (Sensor, Stat);
+      Dev.Open ((Device_Address => Default_I2C_Address), Stat);
+      BME280.I2C.Open (Sensor, Stat);
       Check ("BME280: id 0x58 (a BMP280) -> Not_Supported",
-             Stat = Not_Supported and then not Bme280.Is_Open (Sensor));
+             Stat = Not_Supported
+             and then not BME280.I2C.Is_Open (Sensor));
       Fake.Poke (16#77#, Reg_Id, [Bme280_Id]);
       Fake.Poke (16#77#, Reg_Calib_1, Cal_1);
       Fake.Poke (16#77#, Reg_Calib_2, Cal_2);
-      Bme280.Read (Sensor, R, Stat);
+      BME280.I2C.Read (Sensor, R, Stat);
       Check ("BME280: Read before Open -> Not_Open", Stat = Not_Open);
-      Bme280.Open (Sensor, Stat);
+      BME280.I2C.Open (Sensor, Stat);
       Check ("BME280: Open -> Ok", Stat = Ok);
       Check ("BME280: asleep, x1 sampling: ctrl_meas 0x24",
              Fake.Peek (16#77#, Reg_Ctrl_Meas) = 16#24#
              and then Fake.Peek (16#77#, Reg_Ctrl_Hum) = 1
              and then Fake.Peek (16#77#, Reg_Config) = 0);
       Check ("BME280: measurement 9.3 ms",
-             Bme280.Get_Measurement_Duration (Sensor) = 9_300);
+             BME280.I2C.Measurement_Duration (Sensor) = 9_300);
       for J in Vectors'Range loop
          Fake.Poke (16#77#, Reg_Data, Data_Of (Vectors (J)));
-         Bme280.Read (Sensor, R, Stat);
+         BME280.I2C.Read (Sensor, R, Stat);
          Check ("BME280: vector" & J'Image & ":" & R.Temperature'Image
                 & R.Pressure'Image & R.Humidity'Image,
                 Stat = Ok and then Matches (R, Vectors (J)));
       end loop;
-      Bme280.Set_Pressure_Sampling (Sensor, Skipped);
-      Bme280.Set_Humidity_Sampling
-        (Sensor, Keel.Device.Bmxx80.Standard);
-      Bme280.Set_Filter_Mode (Sensor, X4);
-      Bme280.Set_Standby_Time (Sensor, Ms1000);
+      BME280.I2C.Set_Pressure_Sampling (Sensor, Skipped);
+      BME280.I2C.Set_Humidity_Sampling
+        (Sensor, Keel.Device.BME280.Standard_Resolution);
+      BME280.I2C.Set_Filter_Mode (Sensor, X4);
+      BME280.I2C.Set_Standby_Time (Sensor, Ms1000);
       Check ("BME280: duration, T x1, P off, H x4",
-             Bme280.Get_Measurement_Duration (Sensor)
+             BME280.I2C.Measurement_Duration (Sensor)
                = 1_250 + 2_300 + 9_200 + 575);
-      Bme280.Set_Power_Mode (Sensor, Normal, Stat);
+      BME280.I2C.Set_Power_Mode (Sensor, Normal, Stat);
       Check ("BME280: normal mode writes ctrl_hum, config, ctrl_meas",
              Stat = Ok
              and then Fake.Peek (16#77#, Reg_Ctrl_Hum) = 3
              and then Fake.Peek (16#77#, Reg_Config) = 2#101_010_00#
              and then Fake.Peek (16#77#, Reg_Ctrl_Meas)
                       = 2#001_000_11#);
-      Bme280.Read (Sensor, R, Stat);
+      BME280.I2C.Read (Sensor, R, Stat);
       Check ("BME280: skipped pressure is not valid",
              Stat = Ok and then R.Temperature_Valid
              and then not R.Pressure_Valid and then R.Humidity_Valid);
-      Bme280.Set_Pressure_Sampling (Sensor, Ultra_Low_Power);
-      Bme280.Set_Humidity_Sampling (Sensor, Ultra_Low_Power);
-      Bme280.Set_Filter_Mode (Sensor, Off);
-      Bme280.Set_Standby_Time (Sensor, Ms0_5);
+      BME280.I2C.Set_Pressure_Sampling (Sensor, Ultra_Low_Power);
+      BME280.I2C.Set_Humidity_Sampling (Sensor, Ultra_Low_Power);
+      BME280.I2C.Set_Filter_Mode (Sensor, Off);
+      BME280.I2C.Set_Standby_Time (Sensor, Ms0_5);
 
       --  A forced measurement, transfer by transfer
       Script.Attach (16#77#);
@@ -264,14 +266,14 @@ begin
       Script.Expect_Write ([Reg_Data]);
       Script.Expect_Read (Data_Of (Vectors (1)));
       Script.Expect_Nack;
-      Bme280.Set_Power_Mode (Sensor, Forced, Stat);
+      BME280.I2C.Set_Power_Mode (Sensor, Forced, Stat);
       Check ("BME280: forced mode", Stat = Ok);
-      Bme280.Read_Status (Sensor, Measuring, Stat);
+      BME280.I2C.Read_Status (Sensor, Measuring, Stat);
       Check ("BME280: measuring", Stat = Ok and then Measuring);
-      Bme280.Read (Sensor, R, Stat);
+      BME280.I2C.Read (Sensor, R, Stat);
       Check ("BME280: burst read, vector 1",
              Stat = Ok and then Matches (R, Vectors (1)));
-      Bme280.Read (Sensor, R, Stat);
+      BME280.I2C.Read (Sensor, R, Stat);
       Check ("BME280: no acknowledge -> Io_Error, nothing valid",
              Stat = Io_Error and then not R.Temperature_Valid);
       Check ("BME280: script done: " & Script.Problem, Script.Done);
@@ -279,11 +281,11 @@ begin
 
    --  SSD1306 on a model of the controller
    declare
-      use Keel.Device.Ssd13xx;
+      use Keel.Device.OLED;
       use type Test_Models.Ram_Array;
       Bus : aliased Fake.Controller;
       Dev : aliased On_I2c.Device (Bus'Access);
-      Screen : Ssd1306.Screen (Dev'Access);
+      Screen : SSD1306.Screen (Dev'Access);
       Same : Boolean;
       Before : Frame_Buffer;
    begin
@@ -293,13 +295,13 @@ begin
       Fake.Attach_Model
         (16#3C#, Test_Models.Oled_Write'Access,
          Test_Models.Oled_Read'Access);
-      Ssd1306.Display (Screen, Stat);
-      Check ("SSD1306: Display before Open -> Not_Open",
+      SSD1306.Flush (Screen, Stat);
+      Check ("SSD1306: Flush before Open -> Not_Open",
              Stat = Not_Open);
-      Dev.Create
-        ((Device_Address => Keel.Device.Ssd13xx.Default_I2c_Address),
+      Dev.Open
+        ((Device_Address => Keel.Device.OLED.Default_I2C_Address),
          Stat);
-      Ssd1306.Open (Screen, Stat);
+      SSD1306.Open (Screen, Stat);
       Check ("SSD1306: Open -> Ok", Stat = Ok);
       Same := Test_Models.Command_Count = Init_Sequence'Length;
       for J in Init_Sequence'Range loop
@@ -309,18 +311,18 @@ begin
       Check ("SSD1306: the 25-byte start-up sequence", Same);
       Check ("SSD1306: in one transfer",
              Fake.Statistics.Transfers = 1);
-      Ssd1306.Draw_String (Screen, 0, 0, "A");
-      Ssd1306.Draw_Pixel (Screen, 127, 63);
-      Ssd1306.Draw_Horizontal_Line (Screen, 120, 8, 20);
-      Before := Ssd1306.Get_Buffer (Screen);
-      Ssd1306.Draw_Pixel (Screen, 200, -3);
-      Ssd1306.Draw_String (Screen, 125, 60, "WWW");
-      Ssd1306.Draw_String (Screen, -4, 40, "");
+      SSD1306.Draw_String (Screen, 0, 0, "A");
+      SSD1306.Draw_Pixel (Screen, 127, 63);
+      SSD1306.Draw_Horizontal_Line (Screen, 120, 8, 20);
+      Before := SSD1306.Buffer_Of (Screen);
+      SSD1306.Draw_Pixel (Screen, 200, -3);
+      SSD1306.Draw_String (Screen, 125, 60, "WWW");
+      SSD1306.Draw_String (Screen, -4, 40, "");
       Check ("SSD1306: off-screen drawing is clipped",
-             Ssd1306.Get_Buffer (Screen) (0 .. 900)
+             SSD1306.Buffer_Of (Screen) (0 .. 900)
                = Before (0 .. 900));
-      Ssd1306.Display (Screen, Stat);
-      Check ("SSD1306: Display -> Ok", Stat = Ok);
+      SSD1306.Flush (Screen, Stat);
+      Check ("SSD1306: Flush -> Ok", Stat = Ok);
       Check ("SSD1306: window then eight pages",
              Fake.Statistics.Transfers = 1 + 1 + 8
              and then Test_Models.Command_Count = 25 + 6);
@@ -328,7 +330,7 @@ begin
       for J in Buffer_Index loop
          Same := Same
            and then Test_Models.Ram (J)
-                    = Ssd1306.Get_Buffer (Screen) (J);
+                    = SSD1306.Buffer_Of (Screen) (J);
       end loop;
       Check ("SSD1306: the panel RAM is the frame buffer", Same);
       Check ("SSD1306: 'A' column 0 is 0x7C, column 2 0x13",
@@ -341,8 +343,8 @@ begin
              Test_Models.Ram (128 + 120) = 1
              and then Test_Models.Ram (128 + 127) = 1
              and then Test_Models.Ram (128 + 119) = 0);
-      Ssd1306.Clear_Screen (Screen);
-      Ssd1306.Display (Screen, Stat);
+      SSD1306.Clear (Screen);
+      SSD1306.Flush (Screen, Stat);
       Check ("SSD1306: cleared",
              Stat = Ok
              and then Test_Models.Ram

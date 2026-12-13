@@ -1,5 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Device.Ssd13xx (experimental): the parts of Solomon
+--  Keel.Device.OLED (experimental): the parts of Solomon
 --  Systech's SSD13xx OLED controllers that need no bus, after
 --  nanoFramework's Iot.Device.Ssd13xx: a 128 x 64 frame buffer in the
 --  controller's own layout, drawing into it, and the start-up
@@ -11,7 +11,7 @@
 --  clipped, never an index out of range.
 with Interfaces;
 
-package Keel.Device.Ssd13xx
+package Keel.Device.OLED
   with Pure, SPARK_Mode
 is
    use type Interfaces.Unsigned_8;
@@ -19,8 +19,8 @@ is
    type Byte_Array is array (Natural range <>) of Byte;
 
    --  SA0 low is 0x3C, high 0x3D (8.1.5)
-   Default_I2c_Address : constant := 16#3C#;
-   Secondary_I2c_Address : constant := 16#3D#;
+   Default_I2C_Address : constant := 16#3C#;
+   Alternate_I2C_Address : constant := 16#3D#;
 
    --  The control byte of an I2C transfer: commands or data (8.1.5)
    Command_Mode : constant Byte := 16#00#;
@@ -106,4 +106,4 @@ is
    --  pages 0 .. 7 (10.1.4, 10.1.5)
    Window : constant Byte_Array :=
      [16#21#, 0, Width - 1, 16#22#, 0, Pages - 1];
-end Keel.Device.Ssd13xx;
+end Keel.Device.OLED;

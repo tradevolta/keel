@@ -1,5 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.I2c.Bus_Adapter
+package body Keel.Device.I2C_Bus.Bus_Adapter
   with SPARK_Mode => Off
 is
    use type Keel.Bus.I2C.Status;
@@ -8,25 +8,25 @@ is
      (S : Keel.Bus.I2C.Status) return Keel.Device.Status
    is (if S = Keel.Bus.I2C.Ok then Ok else Io_Error);
 
-   procedure Create
+   procedure Open
      (D : in out Device;
-      Settings : Connection_Settings;
+      Want : Settings;
       Stat : out Keel.Device.Status) is
    begin
       if D.Opened then
          Stat := In_Use;
          return;
       end if;
-      D.Settings := Settings;
+      D.Config := Want;
       D.Opened := True;
       D.Last_Bus := Keel.Bus.I2C.Ok;
       Stat := Ok;
-   end Create;
+   end Open;
 
-   procedure Dispose (D : in out Device) is
+   procedure Close (D : in out Device) is
    begin
       D.Opened := False;
-   end Dispose;
+   end Close;
 
    overriding procedure Write
      (D : in out Device;
@@ -40,7 +40,7 @@ is
       elsif not Valid_Length (Data'Length) then
          Stat := Invalid_Config;
       else
-         Bus.Write (D.Port.all, D.Settings.Device_Address, Data, S);
+         Bus.Write (D.Port.all, D.Config.Device_Address, Data, S);
          D.Last_Bus := S;
          Stat := To_Status (S);
       end if;
@@ -60,7 +60,7 @@ is
          Data := [others => 0];
          Stat := Invalid_Config;
       else
-         Bus.Read (D.Port.all, D.Settings.Device_Address, Data, S);
+         Bus.Read (D.Port.all, D.Config.Device_Address, Data, S);
          D.Last_Bus := S;
          Stat := To_Status (S);
       end if;
@@ -86,10 +86,10 @@ is
          Stat := Invalid_Config;
       else
          Bus.Write_Read
-           (D.Port.all, D.Settings.Device_Address, Write_Buffer,
+           (D.Port.all, D.Config.Device_Address, Write_Buffer,
             Read_Buffer, S);
          D.Last_Bus := S;
          Stat := To_Status (S);
       end if;
    end Write_Read;
-end Keel.Device.I2c.Bus_Adapter;
+end Keel.Device.I2C_Bus.Bus_Adapter;

@@ -1,5 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Device.Spi.Bus_Adapter (experimental): a Spi_Device on any
+--  Keel.Device.SPI_Bus.Bus_Adapter (experimental): an SPI_Handle on any
 --  device that matches Keel.Bus.SPI.Device_Signature: a chip's
 --  (Keel.Bus.SPI.RP2350.Device, Keel.Bus.SPI.STM32G4) or the host's
 --  fake (Keel.Bus.SPI.Fake.Device), attached to its bus beforehand
@@ -10,19 +10,19 @@ with Keel.Bus.SPI;
 
 generic
    with package Bus is new Keel.Bus.SPI.Device_Signature (<>);
-package Keel.Device.Spi.Bus_Adapter
+package Keel.Device.SPI_Bus.Bus_Adapter
   with SPARK_Mode => Off
 is
    type Device (Port : not null access Bus.Device) is
-     new Spi_Device with private;
+     new SPI_Handle with private;
 
-   --  In_Use: already created. Not_Supported: not Is_Supported.
-   procedure Create
+   --  In_Use: already opened. Not_Supported: not Is_Supported.
+   procedure Open
      (D : in out Device;
-      Settings : Connection_Settings;
+      Want : Settings;
       Stat : out Keel.Device.Status);
 
-   procedure Dispose (D : in out Device);
+   procedure Close (D : in out Device);
 
    overriding procedure Write
      (D : in out Device;
@@ -32,12 +32,12 @@ is
      (D : in out Device;
       Data : out Byte_Array;
       Stat : out Keel.Device.Status);
-   overriding procedure Transfer_Full_Duplex
+   overriding procedure Transfer
      (D : in out Device;
       Write_Buffer : Byte_Array;
       Read_Buffer : out Byte_Array;
       Stat : out Keel.Device.Status);
 private
    type Device (Port : not null access Bus.Device) is
-     new Spi_Device with null record;
-end Keel.Device.Spi.Bus_Adapter;
+     new SPI_Handle with null record;
+end Keel.Device.SPI_Bus.Bus_Adapter;

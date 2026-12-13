@@ -22,7 +22,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `can_proof` | 523 | 131 | 278 | 51 | 63 | 0 |
 | `clock_proof` | 61 | 18 | 29 | 7 | 7 | 0 |
 | `control_proof` | 219 | 53 | 103 | 5 | 58 | 0 |
-| `device_proof` | 130 | 51 | 61 | 2 | 16 | 0 |
+| `device_proof` | 185 | 65 | 96 | 4 | 20 | 0 |
 | `dma_proof` | 77 | 31 | 20 | 0 | 26 | 0 |
 | `exec_proof` | 125 | 16 | 78 | 10 | 20 | 0 |
 | `fs_proof` | 481 | 99 | 261 | 26 | 90 | 0 |
@@ -38,7 +38,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `uart_proof` | 394 | 58 | 275 | 24 | 33 | 0 |
 | `usb_proof` | 286 | 58 | 183 | 11 | 28 | 0 |
 
-In all, **5426** checks.
+In all, **5481** checks.
 
 ## Where SPARK is on
 

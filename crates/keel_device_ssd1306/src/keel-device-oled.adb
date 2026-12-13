@@ -1,7 +1,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 with Keel.UI.Fonts;
 
-package body Keel.Device.Ssd13xx
+package body Keel.Device.OLED
   with SPARK_Mode
 is
    procedure Clear (F : out Frame_Buffer) is
@@ -74,4 +74,4 @@ is
          Cx := Cx + Char_Width;
       end loop;
    end Draw_String;
-end Keel.Device.Ssd13xx;
+end Keel.Device.OLED;

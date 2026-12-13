@@ -1,9 +1,9 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.Bmxx80.Bme280
+package body Keel.Device.BME280.I2C
   with SPARK_Mode => Off
 is
    package KB renames Keel.Drivers.BME280;
-   subtype Byte_Array is Keel.Device.I2c.Byte_Array;
+   subtype Byte_Array is Keel.Device.I2C_Bus.Byte_Array;
 
    procedure Write_Register
      (S : in out Sensor; Reg, Value : Byte; Stat : out Status) is
@@ -34,7 +34,7 @@ is
       end if;
       S.Cal := KB.Decode (B1, B2);
       S.Opened := True;
-      Set_Power_Mode (S, Sleeping, Stat);
+      Set_Power_Mode (S, Sleep, Stat);
       S.Opened := Stat = Ok;
    end Open;
 
@@ -91,7 +91,7 @@ is
       end if;
    end Set_Power_Mode;
 
-   function Get_Measurement_Duration
+   function Measurement_Duration
      (S : Sensor) return Keel.Time.Time_Span
    is (Measurement_Duration (S.T_S, S.P_S, S.H_S));
 
@@ -110,7 +110,7 @@ is
    end Read_Status;
 
    procedure Read
-     (S : in out Sensor; Result : out Read_Result; Stat : out Status)
+     (S : in out Sensor; Result : out Reading; Stat : out Status)
    is
       B : Byte_Array (0 .. 7);
       T : KB.Centi_Celsius;
@@ -153,4 +153,4 @@ is
       Write_Register (S, Reg_Reset, Reset_Word, Stat);
       S.Opened := False;
    end Reset;
-end Keel.Device.Bmxx80.Bme280;
+end Keel.Device.BME280.I2C;
