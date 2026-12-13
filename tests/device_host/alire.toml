@@ -14,6 +14,11 @@ keel_device = "*"
 keel_device_button = "*"
 keel_device_led = "*"
 keel_device_mcp23017 = "*"
+keel_device_bme280 = "*"
+keel_device_ssd1306 = "*"
+keel_drivers = "*"
+keel_host = "*"
+keel_ui = "*"
 
 [[pins]]
 keel_core = { path = "../../crates/keel_core" }
@@ -21,3 +26,8 @@ keel_device = { path = "../../crates/keel_device" }
 keel_device_button = { path = "../../crates/keel_device_button" }
 keel_device_led = { path = "../../crates/keel_device_led" }
 keel_device_mcp23017 = { path = "../../crates/keel_device_mcp23017" }
+keel_device_bme280 = { path = "../../crates/keel_device_bme280" }
+keel_device_ssd1306 = { path = "../../crates/keel_device_ssd1306" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_host = { path = "../../crates/keel_host" }
+keel_ui = { path = "../../crates/keel_ui" }

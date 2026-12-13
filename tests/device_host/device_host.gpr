@@ -3,6 +3,9 @@ with "config/device_host_config.gpr";
 with "keel_device_button.gpr";
 with "keel_device_led.gpr";
 with "keel_device_mcp23017.gpr";
+with "keel_device_bme280.gpr";
+with "keel_device_ssd1306.gpr";
+with "keel_host.gpr";
 
 project Device_Host is
    for Source_Dirs use ("src/", "config/");
