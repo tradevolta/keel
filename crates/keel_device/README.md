@@ -8,8 +8,9 @@ on and leaves untouched.
 This crate family is the start of a library of drivers for commonly
 used devices, written once against a chip-neutral pin controller and
 run on any chip Keel supports. The GPIO, button and LED parts
-follow the shape and names of .NET nanoFramework's
-`System.Device.GPIO` and `Iot.Device.Button`; the bus handles and
+follow the design of .NET nanoFramework's
+`System.Device.GPIO` and `Iot.Device.Button`, with Keel's own
+names (see "GPIO naming" below); the bus handles and
 the BME280 and SSD1306 bindings follow nanoFramework's binding
 shape (device handles, connection-settings records, one crate per
 device, Read/Write/Transfer-style operations, typed settings) but
@@ -22,6 +23,24 @@ It reworks [PR #1](https://github.com/tradevolta/keel/pull/1)
 (Vincent Donkor's `Keel.IO`, `Keel.Button` and `Keel.LED`, whose
 commits this branch keeps) into crates of their own, so that
 `keel_core`, `Keel.Status` and `Keel.Time` stay as they are.
+
+## GPIO naming
+
+The GPIO, button and LED parts keep nanoFramework's design (a pin
+controller, pin handles, a button that turns polls into events)
+but use Keel's names, in the same style as the bus handles:
+
+| Before | Now |
+| --- | --- |
+| `Keel.Device.Gpio` (and `.Fake`, `.Lines_View`, `.RP2350`, `.STM32G4`, `.MCP23017`) | `Keel.Device.GPIO` (same children) |
+| `Gpio_Pin` | `GPIO_Pin` |
+| `Keel.Device.Button.Gpio`, `Gpio_Button` | `Keel.Device.Button.GPIO`, `GPIO_Button` |
+| `Keel.Device.LED.Gpio`, `Gpio_LED` | `Keel.Device.LED.GPIO`, `GPIO_LED` |
+| `Get_Pin_Number`, `Get_Pin_Mode` | `Pin_Number_Of`, `Pin_Mode_Of` |
+| `Button.GPIO.Current` (its settings) | `Settings_Of` |
+
+`Pin_Mode`, `Pin_Value`, `Open_Pin` and `Close_Pin` keep their
+names. `Keel.GPIO` is the book's API and is not renamed.
 
 ## The crates
 
