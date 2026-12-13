@@ -60,7 +60,11 @@ is
    --  bits 1 and 0 at 10, bits 2, 1 and 0 at 9 (Figure 4's notes).
    --  Clear them.
    function Masked (Raw : Raw_16; R : Resolution) return Raw_16 is
-     (Raw - Raw mod 2 ** (3 - Resolution'Pos (R)))
+     (case R is
+        when Bits_9 => Raw - Raw mod 8,
+        when Bits_10 => Raw - Raw mod 4,
+        when Bits_11 => Raw - Raw mod 2,
+        when Bits_12 => Raw)
      with Post => Masked'Result <= Raw
                   and then Masked'Result > Raw - 8;
 

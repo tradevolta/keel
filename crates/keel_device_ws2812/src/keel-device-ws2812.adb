@@ -27,14 +27,11 @@ is
    begin
       Data := [others => 0];
       for P in 1 .. I.Count loop
-         declare
-            D : constant Colour :=
-              Colours.Dimmed (I.Pixels (P), I.Brightness);
-         begin
-            Data (3 * P - 2) := D.Green;
-            Data (3 * P - 1) := D.Red;
-            Data (3 * P) := D.Blue;
-         end;
+         Data (3 * P - 2) :=
+           Colours.Dimmed (I.Pixels (P), I.Brightness).Green;
+         Data (3 * P - 1) :=
+           Colours.Dimmed (I.Pixels (P), I.Brightness).Red;
+         Data (3 * P) := Colours.Dimmed (I.Pixels (P), I.Brightness).Blue;
          pragma Loop_Invariant
            (for all Q in 1 .. P =>
               Data (3 * Q - 2)
