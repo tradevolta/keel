@@ -1,0 +1,31 @@
+name = "device_weather_oled_pico2w"
+description = "Experimental: a BME280 shown on an SSD1306, Keel.Device on Pico 2 W"
+version = "0.1.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "rp2350", "pico2w", "bme280", "ssd1306", "keel"]
+
+executables = ["weather_oled"]
+
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_rp2350 = "=16.0.0"
+keel_core = "*"
+keel_rp2350 = "*"
+keel_rp2350_svd = "*"
+keel_device = "*"
+keel_device_bme280 = "*"
+keel_device_ssd1306 = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_rp2350 = { path = "../../crates/keel_rp2350" }
+keel_rp2350_svd = { path = "../../crates/keel_rp2350_svd" }
+keel_device = { path = "../../crates/keel_device" }
+keel_device_bme280 = { path = "../../crates/keel_device_bme280" }
+keel_device_ssd1306 = { path = "../../crates/keel_device_ssd1306" }
+
+[configuration.values]
+light_rp2350.Board = "rpi_pico2"
+keel_rp2350.Startup = "keel"

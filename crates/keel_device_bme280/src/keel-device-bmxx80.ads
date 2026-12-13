@@ -93,7 +93,7 @@ is
          (1_250 + 2_300 * Factor (T)
           + (if P = Skipped then 0 else 2_300 * Factor (P) + 575)
           + (if H = Skipped then 0 else 2_300 * Factor (H) + 575)))
-     with Post => Measurement_Duration'Result in 1_250 .. 112_550;
+     with Post => Measurement_Duration'Result in 1_250 .. 112_800;
 
    --  A raw 20-bit reading from its msb, lsb and xlsb[7:4] (5.4.7,
    --  5.4.8)
