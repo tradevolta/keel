@@ -1,15 +1,15 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.LED.Gpio
+package body Keel.Device.LED.GPIO
   with SPARK_Mode => Off
 is
-   function Is_Open (D : Gpio_LED) return Boolean is
-     (Keel.Device.Gpio.Is_Open (D.Pin));
+   function Is_Open (D : GPIO_LED) return Boolean is
+     (Keel.Device.GPIO.Is_Open (D.Pin));
 
    --  Light or darken the pin; D.Lit follows only on success
-   procedure Show (D : in out Gpio_LED; Lit : Boolean;
+   procedure Show (D : in out GPIO_LED; Lit : Boolean;
                    Stat : out Status) is
    begin
-      Keel.Device.Gpio.Write
+      Keel.Device.GPIO.Write
         (D.Pin, Keel.GPIO.Level_For (Lit, D.Active), Stat);
       if Stat = Ok then
          D.Lit := Lit;
@@ -17,8 +17,8 @@ is
    end Show;
 
    procedure Open
-     (D      : in out Gpio_LED;
-      C      : aliased in out Keel.Device.Gpio.Controller'Class;
+     (D      : in out GPIO_LED;
+      C      : aliased in out Keel.Device.GPIO.Controller'Class;
       Number : Pin_Number;
       Stat   : out Status;
       Active : Keel.GPIO.Polarity := Keel.GPIO.Active_High;
@@ -28,7 +28,7 @@ is
          Stat := Invalid_Config;
          return;
       end if;
-      Keel.Device.Gpio.Open_Pin
+      Keel.Device.GPIO.Open_Pin
         (C, Number, Mode, D.Pin, Stat,
          Initial => Keel.GPIO.Level_For (False, Active));
       if Stat = Ok then
@@ -38,16 +38,16 @@ is
       end if;
    end Open;
 
-   procedure Close (D : in out Gpio_LED; Stat : out Status) is
+   procedure Close (D : in out GPIO_LED; Stat : out Status) is
    begin
-      Keel.Device.Gpio.Close_Pin (D.Pin, Stat);
+      Keel.Device.GPIO.Close_Pin (D.Pin, Stat);
       if Stat = Ok then
          Stop (D.Blinks);
          D.Lit := False;
       end if;
    end Close;
 
-   procedure Set (D : in out Gpio_LED; Lit : Boolean;
+   procedure Set (D : in out GPIO_LED; Lit : Boolean;
                   Stat : out Status) is
    begin
       Show (D, Lit, Stat);
@@ -56,23 +56,23 @@ is
       end if;
    end Set;
 
-   procedure On (D : in out Gpio_LED; Stat : out Status) is
+   procedure On (D : in out GPIO_LED; Stat : out Status) is
    begin
       Set (D, True, Stat);
    end On;
 
-   procedure Off (D : in out Gpio_LED; Stat : out Status) is
+   procedure Off (D : in out GPIO_LED; Stat : out Status) is
    begin
       Set (D, False, Stat);
    end Off;
 
-   procedure Toggle (D : in out Gpio_LED; Stat : out Status) is
+   procedure Toggle (D : in out GPIO_LED; Stat : out Status) is
    begin
       Set (D, not D.Lit, Stat);
    end Toggle;
 
    procedure Blink
-     (D      : in out Gpio_LED;
+     (D      : in out GPIO_LED;
       Period : Blink_Period;
       Duty   : Percent;
       Now    : Keel.Time.Time;
@@ -86,7 +86,7 @@ is
    end Blink;
 
    procedure Update
-     (D    : in out Gpio_LED;
+     (D    : in out GPIO_LED;
       Now  : Keel.Time.Time;
       Stat : out Status) is
    begin
@@ -106,12 +106,12 @@ is
       end if;
    end Update;
 
-   procedure Stop (D : in out Gpio_LED; Stat : out Status) is
+   procedure Stop (D : in out GPIO_LED; Stat : out Status) is
    begin
       Set (D, False, Stat);
    end Stop;
 
-   function Is_On (D : Gpio_LED) return Boolean is (D.Lit);
-   function Is_Blinking (D : Gpio_LED) return Boolean is
+   function Is_On (D : GPIO_LED) return Boolean is (D.Lit);
+   function Is_Blinking (D : GPIO_LED) return Boolean is
      (Is_Running (D.Blinks));
-end Keel.Device.LED.Gpio;
+end Keel.Device.LED.GPIO;

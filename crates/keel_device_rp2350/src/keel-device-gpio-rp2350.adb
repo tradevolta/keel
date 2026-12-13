@@ -1,5 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.Gpio.RP2350
+package body Keel.Device.GPIO.RP2350
   with SPARK_Mode => Off
 is
    Last : constant Pin_Number := Pin_Number (Chip.Pin_Id'Last);
@@ -125,4 +125,4 @@ is
          Stat := Ok;
       end if;
    end Write;
-end Keel.Device.Gpio.RP2350;
+end Keel.Device.GPIO.RP2350;

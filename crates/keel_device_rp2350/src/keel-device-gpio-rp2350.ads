@@ -1,5 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Device.Gpio.RP2350 (experimental): a Keel.Device.Gpio
+--  Keel.Device.GPIO.RP2350 (experimental): a Keel.Device.GPIO
 --  controller on the RP2350's GPIO0 .. GPIO29, numbered as on the
 --  chip (GP15 is pin 15). It drives Keel.GPIO.RP2350, so that
 --  package's ownership rules still hold: a pin opened here can't be
@@ -12,10 +12,10 @@
 with Keel.GPIO;
 with Keel.GPIO.RP2350;
 
-package Keel.Device.Gpio.RP2350
+package Keel.Device.GPIO.RP2350
   with Preelaborate, SPARK_Mode => Off
 is
-   type Controller is limited new Gpio.Controller with private;
+   type Controller is limited new GPIO.Controller with private;
 
    overriding function Pin_Count (C : Controller) return Natural;
    overriding function Is_Pin_Mode_Supported
@@ -57,8 +57,8 @@ private
 
    type Slot_Array is array (Chip.Pin_Id) of Slot;
 
-   type Controller is limited new Gpio.Controller with record
+   type Controller is limited new GPIO.Controller with record
       Slots : Slot_Array :=
         [for J in Chip.Pin_Id => (Id => J, others => <>)];
    end record;
-end Keel.Device.Gpio.RP2350;
+end Keel.Device.GPIO.RP2350;

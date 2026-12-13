@@ -1,6 +1,6 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Device.Gpio.MCP23017 (experimental): a 16-pin I2C expander
---  as a Keel.Device.Gpio controller. The controller borrows a bus
+--  Keel.Device.GPIO.MCP23017 (experimental): a 16-pin I2C expander
+--  as a Keel.Device.GPIO controller. The controller borrows a bus
 --  and is bound to one 7-bit address; several controllers can share
 --  the same bus, each at its own address.
 --
@@ -9,7 +9,7 @@
 --  report Not_Supported. Slew is accepted and ignored.
 --
 --  Not tasking-safe: a controller and its pins belong to one task.
---  The bus and the controller must outlive every Gpio_Pin opened on
+--  The bus and the controller must outlive every GPIO_Pin opened on
 --  it. A failed transfer leaves the shadow registers invalid; the
 --  next call reads them back from the device before changing them.
 with Keel.Bus.I2C;
@@ -17,7 +17,7 @@ with Keel.GPIO;
 
 generic
    with package Bus is new Keel.Bus.I2C.Controller_Signature (<>);
-package Keel.Device.Gpio.MCP23017
+package Keel.Device.GPIO.MCP23017
   with SPARK_Mode => Off
 is
    --  The MCP23017 answers at 0x20 .. 0x27, set by A2, A1 and A0
@@ -27,7 +27,7 @@ is
    type Controller
      (Port    : not null access Bus.Controller;
       Address : Chip_Address)
-   is limited new Keel.Device.Gpio.Controller with private;
+   is limited new Keel.Device.GPIO.Controller with private;
 
    overriding function Pin_Count (C : Controller) return Natural;
    overriding function Is_Pin_Mode_Supported
@@ -73,7 +73,7 @@ private
    type Controller
      (Port    : not null access Bus.Controller;
       Address : Chip_Address)
-   is limited new Keel.Device.Gpio.Controller with record
+   is limited new Keel.Device.GPIO.Controller with record
       Open           : Open_Array := [others => False];
       Outputs        : Output_Array := [others => False];
       Shadow_Valid   : Boolean := False;
@@ -82,4 +82,4 @@ private
       Output_Latches : Byte_Array_2 := [others => 0];
       Last_Bus       : Keel.Bus.I2C.Status := Keel.Bus.I2C.Ok;
    end record;
-end Keel.Device.Gpio.MCP23017;
+end Keel.Device.GPIO.MCP23017;

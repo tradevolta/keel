@@ -8,8 +8,9 @@ on and leaves untouched.
 This crate family is the start of a library of drivers for commonly
 used devices, written once against a chip-neutral pin controller and
 run on any chip Keel supports. The GPIO, button and LED parts
-follow the shape and names of .NET nanoFramework's
-`System.Device.Gpio` and `Iot.Device.Button`; the bus handles and
+follow the design of .NET nanoFramework's
+`System.Device.GPIO` and `Iot.Device.Button`, with Keel's own
+names (see "GPIO naming" below); the bus handles and
 the BME280 and SSD1306 bindings follow nanoFramework's binding
 shape (device handles, connection-settings records, one crate per
 device, Read/Write/Transfer-style operations, typed settings) but
@@ -23,22 +24,40 @@ It reworks [PR #1](https://github.com/tradevolta/keel/pull/1)
 commits this branch keeps) into crates of their own, so that
 `keel_core`, `Keel.Status` and `Keel.Time` stay as they are.
 
+## GPIO naming
+
+The GPIO, button and LED parts keep nanoFramework's design (a pin
+controller, pin handles, a button that turns polls into events)
+but use Keel's names, in the same style as the bus handles:
+
+| Before | Now |
+| --- | --- |
+| `Keel.Device.Gpio` (and `.Fake`, `.Lines_View`, `.RP2350`, `.STM32G4`, `.MCP23017`) | `Keel.Device.GPIO` (same children) |
+| `Gpio_Pin` | `GPIO_Pin` |
+| `Keel.Device.Button.Gpio`, `Gpio_Button` | `Keel.Device.Button.GPIO`, `GPIO_Button` |
+| `Keel.Device.LED.Gpio`, `Gpio_LED` | `Keel.Device.LED.GPIO`, `GPIO_LED` |
+| `Get_Pin_Number`, `Get_Pin_Mode` | `Pin_Number_Of`, `Pin_Mode_Of` |
+| `Button.GPIO.Current` (its settings) | `Settings_Of` |
+
+`Pin_Mode`, `Pin_Value`, `Open_Pin` and `Close_Pin` keep their
+names. `Keel.GPIO` is the book's API and is not renamed.
+
 ## The crates
 
 | Crate | Packages | nanoFramework | SPARK |
 | --- | --- | --- | --- |
-| `keel_device` | `Keel.Device` (Status, Pin_Mode, Pin_Value) | `System.Device.Gpio` enums | proved |
-| | `Keel.Device.Gpio` (Controller, Gpio_Pin) | `GpioController`, `GpioPin`, `GpioDriver` | off |
-| | `Keel.Device.Gpio.Fake` | (test double) | off |
-| | `Keel.Device.Gpio.Lines_View` | (bridge to `Keel.GPIO.Lines`) | off |
+| `keel_device` | `Keel.Device` (Status, Pin_Mode, Pin_Value) | `System.Device.GPIO` enums | proved |
+| | `Keel.Device.GPIO` (Controller, GPIO_Pin) | `GpioController`, `GpioPin`, `GpioDriver` | off |
+| | `Keel.Device.GPIO.Fake` | (test double) | off |
+| | `Keel.Device.GPIO.Lines_View` | (bridge to `Keel.GPIO.Lines`) | off |
 | `keel_device_button` | `Keel.Device.Button` (events, settings) | `Iot.Device.Button` | proved |
 | | `Keel.Device.Button.Base` | `ButtonBase` | proved |
-| | `Keel.Device.Button.Gpio` | `GpioButton` | off |
+| | `Keel.Device.Button.GPIO` | `GpioButton` | off |
 | `keel_device_led` | `Keel.Device.LED` (Blinker) | (no nanoFramework binding) | proved |
-| | `Keel.Device.LED.Gpio` | | off |
-| `keel_device_rp2350` | `Keel.Device.Gpio.RP2350` | a target's `GpioDriver` | off |
-| `keel_device_stm32g4` | `Keel.Device.Gpio.STM32G4` | a target's `GpioDriver` | off |
-| `keel_device_mcp23017` | `Keel.Device.Gpio.MCP23017` | an I2C expander as a `GpioDriver` | off |
+| | `Keel.Device.LED.GPIO` | | off |
+| `keel_device_rp2350` | `Keel.Device.GPIO.RP2350` | a target's `GpioDriver` | off |
+| `keel_device_stm32g4` | `Keel.Device.GPIO.STM32G4` | a target's `GpioDriver` | off |
+| `keel_device_mcp23017` | `Keel.Device.GPIO.MCP23017` | an I2C expander as a `GpioDriver` | off |
 | `keel_device` | `Keel.Device.I2C_Bus` (Settings, I2C_Handle) | `System.Device.I2c`: `I2cConnectionSettings`, `I2cDevice` | off |
 | | `Keel.Device.I2C_Bus.Bus_Adapter` | a target's `I2cDevice` | off |
 | | `Keel.Device.SPI_Bus` (Settings, SPI_Handle) | `System.Device.Spi`: `SpiConnectionSettings`, `SpiDevice` | off |
@@ -50,30 +69,30 @@ commits this branch keeps) into crates of their own, so that
 
 The "proved" units have no pins and no clock: `tests/device_proof`
 proves them at GNATprove level 2 with every check as an error. The
-`Gpio` shells around them are thin and tested on the host with the
+`GPIO` shells around them are thin and tested on the host with the
 fake controller (`tests/device_host`).
 
 ## From nanoFramework to Keel
 
 | nanoFramework (C#) | Keel (Ada) |
 | --- | --- |
-| `var gpio = new GpioController();` | `Gpio : aliased Keel.Device.Gpio.RP2350.Controller;` (one per chip crate) |
-| `gpio.PinCount` | `Gpio.Pin_Count` |
-| `gpio.IsPinModeSupported(15, PinMode.Output)` | `Gpio.Is_Pin_Mode_Supported (15, Output)` |
-| `GpioPin led = gpio.OpenPin(15, PinMode.Output);` | `Open_Pin (Gpio, 15, Output, Led, Stat);` |
+| `var gpio = new GpioController();` | `GPIO : aliased Keel.Device.GPIO.RP2350.Controller;` (one per chip crate) |
+| `gpio.PinCount` | `GPIO.Pin_Count` |
+| `gpio.IsPinModeSupported(15, PinMode.Output)` | `GPIO.Is_Pin_Mode_Supported (15, Output)` |
+| `GpioPin led = gpio.OpenPin(15, PinMode.Output);` | `Open_Pin (GPIO, 15, Output, Led, Stat);` |
 | (write after open) | `Open_Pin (..., Initial => High)`: no glitch |
-| `gpio.IsPinOpen(15)` | `Gpio.Is_Pin_Open (15)` |
+| `gpio.IsPinOpen(15)` | `GPIO.Is_Pin_Open (15)` |
 | `led.Write(PinValue.High)` | `Write (Led, High, Stat);` |
 | `led.Read()` | `Read (Led, Value, Stat);` |
 | `led.Toggle()` | `Toggle (Led, Stat);` |
-| `led.PinNumber`, `led.GetPinMode()` | `Get_Pin_Number (Led)`, `Get_Pin_Mode (Led)` |
+| `led.PinNumber`, `led.GetPinMode()` | `Pin_Number_Of (Led)`, `Pin_Mode_Of (Led)` |
 | `gpio.ClosePin(15)` / `led.Close()` | `Close_Pin (Led, Stat);` |
 | `PinMode.Input`, `InputPullUp`, `InputPullDown`, `Output`, `OutputOpenDrain` | `Input`, `Input_Pull_Up`, `Input_Pull_Down`, `Output`, `Output_Open_Drain` |
 | `PinValue.Low`, `PinValue.High` | `Low`, `High` (`Keel.GPIO.Level`) |
 | `InvalidOperationException` (pin in use) | `Stat = In_Use` |
 | `ArgumentException` (bad pin, bad mode) | `Stat = Invalid_Config` / `Not_Supported` |
 | `ObjectDisposedException` | `Stat = Not_Open` |
-| `new GpioButton(16, ...)` | `Open (Button, Gpio, 16, Now, Stat);` |
+| `new GpioButton(16, ...)` | `Open (Button, GPIO, 16, Now, Stat);` |
 | `button.IsHoldingEnabled = true` | `Config.Holding_Enabled := True` (`Settings`, `Configure`) |
 | `button.IsDoublePressEnabled = true` | `Config.Double_Press_Enabled := True` |
 | `button.Press += (s, e) => ...` | `Poll (Button, Now, Events, Stat); if Events (Press) then ...` |
@@ -94,13 +113,13 @@ comes too late for a double press starts a new window, where
 ## A program
 
 ```ada
-Gpio   : aliased Keel.Device.Gpio.RP2350.Controller;
-Button : Gpio_Button (Samples => 2);   --  20 ms at a 10 ms poll
-LED    : Gpio_LED;
+GPIO   : aliased Keel.Device.GPIO.RP2350.Controller;
+Button : GPIO_Button (Samples => 2);   --  20 ms at a 10 ms poll
+LED    : GPIO_LED;
 ...
-Open (Button, Gpio, 16, Clock, Stat,
+Open (Button, GPIO, 16, Clock, Stat,
       Config => (Double_Press_Enabled => True, others => <>));
-Open (LED, Gpio, 15, Stat);
+Open (LED, GPIO, 15, Stat);
 loop
    Poll (Button, Clock, Events, Stat);
    if Events (Press) then
@@ -206,7 +225,7 @@ puts both on one bus of a Pico 2 W.
 
 ```
 bindings   Keel.Device.Button, Keel.Device.LED, ...   (no chip)
-contract   Keel.Device.Gpio.Controller                (no chip)
+contract   Keel.Device.GPIO.Controller                (no chip)
 adapter    keel_device_rp2350, keel_device_stm32g4    (one per chip)
 HAL        Keel.GPIO.RP2350, Keel.GPIO.STM32G4        (unchanged)
 ```
@@ -231,14 +250,14 @@ expanders can share one bus, each with its own controller and address:
 ```ada
 package Port is new Keel.Bus.I2C.Controller_Signature
   (Bus.Controller, Bus.Write, Bus.Read, Bus.Write_Read);
-package Expander is new Keel.Device.Gpio.MCP23017 (Port);
+package Expander is new Keel.Device.GPIO.MCP23017 (Port);
 
 Bus  : aliased Bus.Controller;
-Gpio : aliased Expander.Controller (Port => Bus'Access,
+GPIO : aliased Expander.Controller (Port => Bus'Access,
                                     Address => 16#20#);
-LED  : Gpio_Pin;
+LED  : GPIO_Pin;
 ...
-Open_Pin (Gpio, 0, Output, LED, Stat, Initial => High);
+Open_Pin (GPIO, 0, Output, LED, Stat, Initial => High);
 ```
 
 The adapter keeps shadow copies of `IODIR`, `GPPU` and `OLAT`. A

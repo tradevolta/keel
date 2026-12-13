@@ -11,7 +11,7 @@ button and LED.
 | Button | PC13 | B1, the blue user button, high when pressed (the board has its own pull-down) |
 
 The controller numbers pins sixteen to a port, so PA5 is 5 and PC13
-is 45: `Keel.Device.Gpio.STM32G4.Number_Of (C, 13)`.
+is 45: `Keel.Device.GPIO.STM32G4.Number_Of (C, 13)`.
 
 ## Build and flash
 

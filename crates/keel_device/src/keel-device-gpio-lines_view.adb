@@ -1,5 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.Gpio.Lines_View
+package body Keel.Device.GPIO.Lines_View
   with SPARK_Mode => Off
 is
    overriding procedure Set
@@ -15,4 +15,4 @@ is
       Read (V.Pin.all, Value, Stat);
       return (if Stat = Ok then Value else Keel.GPIO.Low);
    end Get;
-end Keel.Device.Gpio.Lines_View;
+end Keel.Device.GPIO.Lines_View;

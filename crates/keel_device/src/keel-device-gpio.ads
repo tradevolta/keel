@@ -1,7 +1,7 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Device.Gpio (experimental): pins at run time, after .NET
---  nanoFramework's System.Device.Gpio. A Controller opens pins by
---  number in a Pin_Mode; a Gpio_Pin is the handle a board passes to
+--  Keel.Device.GPIO (experimental): pins at run time, after .NET
+--  nanoFramework's System.Device.GPIO. A Controller opens pins by
+--  number in a Pin_Mode; a GPIO_Pin is the handle a board passes to
 --  device bindings, which never name a chip. Calls report a Status
 --  instead of raising. Keel.GPIO's signatures stay the zero-cost
 --  path for code that binds a pin at compile time.
@@ -11,11 +11,11 @@
 --  tasks must guard every call itself.
 with Keel.GPIO;
 
-package Keel.Device.Gpio
+package Keel.Device.GPIO
   with Preelaborate, SPARK_Mode => Off
 is
    --  GpioController's operations, by pin number. A chip crate or a
-   --  test fake implements them; programs mostly use Gpio_Pin.
+   --  test fake implements them; programs mostly use GPIO_Pin.
    type Controller is limited interface;
 
    --  Pins are numbered 0 .. Pin_Count - 1
@@ -61,9 +61,9 @@ is
 
    --  GpioPin: a handle to one open pin. It borrows its controller
    --  and must not outlive it; it is limited, so it can't be copied.
-   type Gpio_Pin is limited private;
+   type GPIO_Pin is limited private;
 
-   function Is_Open (P : Gpio_Pin) return Boolean;
+   function Is_Open (P : GPIO_Pin) return Boolean;
 
    --  In_Use if P is already open (close it first) or the pin has
    --  another owner; Invalid_Config if Number >= Pin_Count;
@@ -72,39 +72,39 @@ is
      (C       : aliased in out Controller'Class;
       Number  : Pin_Number;
       Mode    : Pin_Mode;
-      P       : in out Gpio_Pin;
+      P       : in out GPIO_Pin;
       Stat    : out Status;
       Initial : Pin_Value := Keel.GPIO.Low;
       Slew    : Keel.GPIO.Slew_Rate := Keel.GPIO.Slow)
      with Post => (if Stat = Ok then Is_Open (P));
 
-   procedure Close_Pin (P : in out Gpio_Pin; Stat : out Status)
+   procedure Close_Pin (P : in out GPIO_Pin; Stat : out Status)
      with Post => (if Stat = Ok then not Is_Open (P));
 
    procedure Read
-     (P     : in out Gpio_Pin;
+     (P     : in out GPIO_Pin;
       Value : out Pin_Value;
       Stat  : out Status);
 
    procedure Write
-     (P     : in out Gpio_Pin;
+     (P     : in out GPIO_Pin;
       Value : Pin_Value;
       Stat  : out Status);
 
-   procedure Toggle (P : in out Gpio_Pin; Stat : out Status);
+   procedure Toggle (P : in out GPIO_Pin; Stat : out Status);
 
-   function Get_Pin_Number (P : Gpio_Pin) return Pin_Number
+   function Pin_Number_Of (P : GPIO_Pin) return Pin_Number
      with Pre => Is_Open (P);
-   function Get_Pin_Mode (P : Gpio_Pin) return Pin_Mode
+   function Pin_Mode_Of (P : GPIO_Pin) return Pin_Mode
      with Pre => Is_Open (P);
 
 private
    type Controller_Ref is access all Controller'Class
      with Storage_Size => 0;
 
-   type Gpio_Pin is limited record
+   type GPIO_Pin is limited record
       C      : Controller_Ref := null;
       Number : Pin_Number := 0;
       Mode   : Pin_Mode := Input;
    end record;
-end Keel.Device.Gpio;
+end Keel.Device.GPIO;

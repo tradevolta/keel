@@ -1,5 +1,5 @@
 name = "keel_device_stm32g4"
-description = "Experimental: Keel.Device.Gpio controller for the STM32G474"
+description = "Experimental: Keel.Device.GPIO controller for STM32G474"
 version = "0.1.0-dev"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"

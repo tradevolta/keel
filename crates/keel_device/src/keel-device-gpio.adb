@@ -1,16 +1,16 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.Gpio
+package body Keel.Device.GPIO
   with SPARK_Mode => Off
 is
    use type Keel.GPIO.Level;
 
-   function Is_Open (P : Gpio_Pin) return Boolean is (P.C /= null);
+   function Is_Open (P : GPIO_Pin) return Boolean is (P.C /= null);
 
    procedure Open_Pin
      (C       : aliased in out Controller'Class;
       Number  : Pin_Number;
       Mode    : Pin_Mode;
-      P       : in out Gpio_Pin;
+      P       : in out GPIO_Pin;
       Stat    : out Status;
       Initial : Pin_Value := Keel.GPIO.Low;
       Slew    : Keel.GPIO.Slew_Rate := Keel.GPIO.Slow) is
@@ -31,7 +31,7 @@ is
       end if;
    end Open_Pin;
 
-   procedure Close_Pin (P : in out Gpio_Pin; Stat : out Status) is
+   procedure Close_Pin (P : in out GPIO_Pin; Stat : out Status) is
    begin
       if P.C = null then
          Stat := Not_Open;
@@ -44,7 +44,7 @@ is
    end Close_Pin;
 
    procedure Read
-     (P     : in out Gpio_Pin;
+     (P     : in out GPIO_Pin;
       Value : out Pin_Value;
       Stat  : out Status) is
    begin
@@ -57,7 +57,7 @@ is
    end Read;
 
    procedure Write
-     (P     : in out Gpio_Pin;
+     (P     : in out GPIO_Pin;
       Value : Pin_Value;
       Stat  : out Status) is
    begin
@@ -70,7 +70,7 @@ is
       end if;
    end Write;
 
-   procedure Toggle (P : in out Gpio_Pin; Stat : out Status) is
+   procedure Toggle (P : in out GPIO_Pin; Stat : out Status) is
       Now : Pin_Value;
    begin
       if P.C /= null and then not Is_Output (P.Mode) then
@@ -87,7 +87,7 @@ is
       end if;
    end Toggle;
 
-   function Get_Pin_Number (P : Gpio_Pin) return Pin_Number is
+   function Pin_Number_Of (P : GPIO_Pin) return Pin_Number is
      (P.Number);
-   function Get_Pin_Mode (P : Gpio_Pin) return Pin_Mode is (P.Mode);
-end Keel.Device.Gpio;
+   function Pin_Mode_Of (P : GPIO_Pin) return Pin_Mode is (P.Mode);
+end Keel.Device.GPIO;

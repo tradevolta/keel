@@ -1,15 +1,15 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.Button.Gpio
+package body Keel.Device.Button.GPIO
   with SPARK_Mode => Off
 is
    package Base renames Keel.Device.Button.Base;
 
-   function Is_Open (B : Gpio_Button) return Boolean is
-     (Keel.Device.Gpio.Is_Open (B.Pin));
+   function Is_Open (B : GPIO_Button) return Boolean is
+     (Keel.Device.GPIO.Is_Open (B.Pin));
 
    procedure Open
-     (B        : in out Gpio_Button;
-      C        : aliased in out Keel.Device.Gpio.Controller'Class;
+     (B        : in out GPIO_Button;
+      C        : aliased in out Keel.Device.GPIO.Controller'Class;
       Number   : Pin_Number;
       Now      : Keel.Time.Time;
       Stat     : out Status;
@@ -21,7 +21,7 @@ is
          Stat := Invalid_Config;
          return;
       end if;
-      Keel.Device.Gpio.Open_Pin (C, Number, Mode, B.Pin, Stat);
+      Keel.Device.GPIO.Open_Pin (C, Number, Mode, B.Pin, Stat);
       if Stat = Ok then
          B.Active := Active;
          B.Config := Config;
@@ -32,20 +32,20 @@ is
       end if;
    end Open;
 
-   procedure Close (B : in out Gpio_Button; Stat : out Status) is
+   procedure Close (B : in out GPIO_Button; Stat : out Status) is
    begin
-      Keel.Device.Gpio.Close_Pin (B.Pin, Stat);
+      Keel.Device.GPIO.Close_Pin (B.Pin, Stat);
    end Close;
 
-   procedure Configure (B : in out Gpio_Button; Config : Settings) is
+   procedure Configure (B : in out GPIO_Button; Config : Settings) is
    begin
       B.Config := Config;
    end Configure;
 
-   function Current (B : Gpio_Button) return Settings is (B.Config);
+   function Settings_Of (B : GPIO_Button) return Settings is (B.Config);
 
    procedure Poll
-     (B      : in out Gpio_Button;
+     (B      : in out GPIO_Button;
       Now    : Keel.Time.Time;
       Events : out Event_Set;
       Stat   : out Status)
@@ -60,7 +60,7 @@ is
            Keel.Time.Time'Min (Now, Keel.Time.Max_Clock));
    begin
       Events := No_Events;
-      Keel.Device.Gpio.Read (B.Pin, Raw, Stat);
+      Keel.Device.GPIO.Read (B.Pin, Raw, Stat);
       if Stat /= Ok then
          return;
       end if;
@@ -74,8 +74,8 @@ is
          Events  => Events);
    end Poll;
 
-   function Is_Pressed (B : Gpio_Button) return Boolean is
+   function Is_Pressed (B : GPIO_Button) return Boolean is
      (Base.Is_Pressed (B.Logic));
-   function Is_Holding (B : Gpio_Button) return Boolean is
+   function Is_Holding (B : GPIO_Button) return Boolean is
      (Base.Is_Holding (B.Logic));
-end Keel.Device.Button.Gpio;
+end Keel.Device.Button.GPIO;

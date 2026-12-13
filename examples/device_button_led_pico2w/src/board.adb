@@ -1,12 +1,12 @@
 --  SPDX-License-Identifier: Apache-2.0
-with Keel.Device.Gpio.RP2350;
+with Keel.Device.GPIO.RP2350;
 with Keel.Time.Bare;
 with Keel.Trace;
 
 package body Board is
    use type Keel.Device.Status;
 
-   Controller : aliased Keel.Device.Gpio.RP2350.Controller;
+   Controller : aliased Keel.Device.GPIO.RP2350.Controller;
 
    procedure Initialize is
    begin
@@ -15,8 +15,8 @@ package body Board is
       Keel.Time.Bare.Start (12_000_000);
    end Initialize;
 
-   function Gpio
-     return not null access Keel.Device.Gpio.Controller'Class
+   function GPIO
+     return not null access Keel.Device.GPIO.Controller'Class
    is (Controller'Access);
 
    function Now return Keel.Time.Time is (Keel.Time.Bare.Clock);

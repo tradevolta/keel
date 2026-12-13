@@ -1,7 +1,7 @@
 # Button and LED on a Pico 2 W (experimental)
 
 A button and an LED through the experimental `Keel.Device` crates,
-which follow .NET nanoFramework's `System.Device.Gpio` and
+which follow .NET nanoFramework's `System.Device.GPIO` and
 `Iot.Device.Button`. `button_led.adb` names no chip and no pin: the
 same file runs on the NUCLEO-G474RE in `../device_button_led_nucleo`.
 Only `Board` changes.

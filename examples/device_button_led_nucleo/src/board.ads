@@ -3,16 +3,16 @@
 with Keel.GPIO;
 with Keel.Time;
 with Keel.Device;
-with Keel.Device.Gpio;
-with Keel.Device.Gpio.STM32G4;
+with Keel.Device.GPIO;
+with Keel.Device.GPIO.STM32G4;
 
 package Board is
-   package G4 renames Keel.Device.Gpio.STM32G4;
+   package G4 renames Keel.Device.GPIO.STM32G4;
 
    procedure Initialize;
 
-   function Gpio
-     return not null access Keel.Device.Gpio.Controller'Class;
+   function GPIO
+     return not null access Keel.Device.GPIO.Controller'Class;
 
    --  B1, the blue user button on PC13: high when pressed, with
    --  the board's own pull-down
