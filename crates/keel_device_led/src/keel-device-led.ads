@@ -1,7 +1,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 --  Keel.Device.LED (experimental): an LED binding, laid out like a
 --  nanoFramework Iot.Device binding: the logic here, pure and proved;
---  Keel.Device.LED.Gpio drives it on any controller's pin.
+--  Keel.Device.LED.GPIO drives it on any controller's pin.
 --
 --  The Blinker below is the blink logic with no pin: start it with
 --  a period and a duty, and give it the time on every poll; it says

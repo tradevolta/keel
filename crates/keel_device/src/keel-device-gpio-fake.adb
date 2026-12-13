@@ -1,5 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.Gpio.Fake
+package body Keel.Device.GPIO.Fake
   with SPARK_Mode => Off
 is
    use type Keel.GPIO.Level;
@@ -154,4 +154,4 @@ is
          Stat := Ok;
       end if;
    end Write;
-end Keel.Device.Gpio.Fake;
+end Keel.Device.GPIO.Fake;

@@ -1,5 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
-package body Keel.Device.Gpio.STM32G4
+package body Keel.Device.GPIO.STM32G4
   with SPARK_Mode => Off
 is
    use type Chip.Port_Id;
@@ -154,4 +154,4 @@ is
          end if;
       end;
    end Write;
-end Keel.Device.Gpio.STM32G4;
+end Keel.Device.GPIO.STM32G4;

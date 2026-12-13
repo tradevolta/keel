@@ -1,7 +1,7 @@
 # keel_device_mcp23017: an I2C expander as a GPIO controller
 
 **Experimental.** The MCP23017 is a 16-pin I2C expander. This crate
-implements `Keel.Device.Gpio.Controller` over any bus that matches
+implements `Keel.Device.GPIO.Controller` over any bus that matches
 `Keel.Bus.I2C.Controller_Signature`, so buttons, LEDs and other
 bindings written against the device layer can use expander pins
 without knowing they are off-chip.
@@ -11,19 +11,19 @@ without knowing they are off-chip.
 ```ada
 package Port is new Keel.Bus.I2C.Controller_Signature
   (Bus.Controller, Bus.Write, Bus.Read, Bus.Write_Read);
-package Expander is new Keel.Device.Gpio.MCP23017 (Port);
+package Expander is new Keel.Device.GPIO.MCP23017 (Port);
 
 Bus  : aliased Bus.Controller;
-Gpio : aliased Expander.Controller (Port => Bus'Access,
+GPIO : aliased Expander.Controller (Port => Bus'Access,
                                     Address => 16#20#);
-LED  : Gpio_Pin;
+LED  : GPIO_Pin;
 Stat : Keel.Device.Status;
 ...
-Open_Pin (Gpio, 0, Output, LED, Stat, Initial => High);
+Open_Pin (GPIO, 0, Output, LED, Stat, Initial => High);
 ```
 
 Pins 0 to 7 are port A bits 0 to 7; pins 8 to 15 are port B bits 0 to
-7. The controller borrows the bus and must outlive every `Gpio_Pin`
+7. The controller borrows the bus and must outlive every `GPIO_Pin`
 opened on it. Several controllers can share a bus at different
 addresses, but they are not tasking-safe and do not lock the bus.
 

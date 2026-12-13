@@ -9,16 +9,16 @@ with Keel.GPIO;        use Keel.GPIO;
 with Keel.GPIO.Lines;
 with Keel.Time;        use Keel.Time;
 with Keel.Device;      use Keel.Device;
-with Keel.Device.Gpio; use Keel.Device.Gpio;
-with Keel.Device.Gpio.Fake;
-with Keel.Device.Gpio.Lines_View;
+with Keel.Device.GPIO; use Keel.Device.GPIO;
+with Keel.Device.GPIO.Fake;
+with Keel.Device.GPIO.Lines_View;
 with Keel.Device.Button;      use Keel.Device.Button;
 with Keel.Device.Button.Base;
-with Keel.Device.Button.Gpio;
+with Keel.Device.Button.GPIO;
 with Keel.Device.LED;
-with Keel.Device.LED.Gpio;
+with Keel.Device.LED.GPIO;
 with Keel.Bus.I2C;
-with Keel.Device.Gpio.MCP23017;
+with Keel.Device.GPIO.MCP23017;
 with Fake_I2C;
 with Bus_Tests;
 with Interfaces; use type Interfaces.Unsigned_8;
@@ -31,7 +31,7 @@ procedure Device_Host is
        (Fake_I2C.Controller, Fake_I2C.Write, Fake_I2C.Read,
         Fake_I2C.Write_Read);
    package Expander is
-     new Keel.Device.Gpio.MCP23017 (Fake_Bus);
+     new Keel.Device.GPIO.MCP23017 (Fake_Bus);
 
    Failures : Natural := 0;
 
@@ -53,10 +53,10 @@ procedure Device_Host is
 begin
    --  Controller and pins
    declare
-      C     : aliased Keel.Device.Gpio.Fake.Controller (Last => 29);
-      Led   : Gpio_Pin;
-      Again : Gpio_Pin;
-      Btn   : Gpio_Pin;
+      C     : aliased Keel.Device.GPIO.Fake.Controller (Last => 29);
+      Led   : GPIO_Pin;
+      Again : GPIO_Pin;
+      Btn   : GPIO_Pin;
    begin
       Check ("Pin_Count 30", C.Pin_Count = 30);
       Write (Led, High, Stat);
@@ -65,14 +65,14 @@ begin
       Check ("Open_Pin 15 Output -> Ok", Stat = Ok);
       Check ("starts at Initial High", C.Output_Level (15) = High);
       Check ("Is_Pin_Open 15", C.Is_Pin_Open (15));
-      Check ("Get_Pin_Number 15", Get_Pin_Number (Led) = 15);
-      Check ("Get_Pin_Mode Output", Get_Pin_Mode (Led) = Output);
+      Check ("Pin_Number_Of 15", Pin_Number_Of (Led) = 15);
+      Check ("Pin_Mode_Of Output", Pin_Mode_Of (Led) = Output);
       Open_Pin (C, 15, Input, Again, Stat);
       Check ("pin 15 again -> In_Use", Stat = In_Use);
       Check ("second handle not open", not Is_Open (Again));
       Open_Pin (C, 16, Input, Led, Stat);
       Check ("open handle reopened -> In_Use", Stat = In_Use);
-      Check ("handle still on pin 15", Get_Pin_Number (Led) = 15);
+      Check ("handle still on pin 15", Pin_Number_Of (Led) = 15);
       Open_Pin (C, 30, Input, Again, Stat);
       Check ("pin 30 of 30 -> Invalid_Config", Stat = Invalid_Config);
       Toggle (Led, Stat);
@@ -122,11 +122,11 @@ begin
 
    --  A pin through Keel.GPIO.Lines
    declare
-      C   : aliased Keel.Device.Gpio.Fake.Controller (Last => 7);
-      Pin : aliased Gpio_Pin;
-      In_Pin : aliased Gpio_Pin;
-      Out_View : Keel.Device.Gpio.Lines_View.Output_View (Pin'Access);
-      In_View  : Keel.Device.Gpio.Lines_View.Input_View
+      C   : aliased Keel.Device.GPIO.Fake.Controller (Last => 7);
+      Pin : aliased GPIO_Pin;
+      In_Pin : aliased GPIO_Pin;
+      Out_View : Keel.Device.GPIO.Lines_View.Output_View (Pin'Access);
+      In_View  : Keel.Device.GPIO.Lines_View.Input_View
                    (In_Pin'Access);
 
       procedure Light (L : in out Keel.GPIO.Lines.Output_Line'Class) is
@@ -212,11 +212,11 @@ begin
 
    --  GpioButton on the fake: debounce and events from the pin
    declare
-      C : aliased Keel.Device.Gpio.Fake.Controller (Last => 29);
-      B : Keel.Device.Button.Gpio.Gpio_Button (Samples => 3);
+      C : aliased Keel.Device.GPIO.Fake.Controller (Last => 29);
+      B : Keel.Device.Button.GPIO.GPIO_Button (Samples => 3);
       E : Event_Set;
       T : Time := 0;
-      use Keel.Device.Button.Gpio;
+      use Keel.Device.Button.GPIO;
 
       procedure Poll_At (Ms_Step : Natural) is
       begin
@@ -264,7 +264,7 @@ begin
              Stat = Io_Error and then Is_Empty (E));
 
       declare
-         Twin : Keel.Device.Button.Gpio.Gpio_Button;
+         Twin : Keel.Device.Button.GPIO.GPIO_Button;
       begin
          Open (Twin, C, 16, T, Stat);
          Check ("second button on pin 16 -> In_Use", Stat = In_Use);
@@ -278,7 +278,7 @@ begin
       Check ("poll after Close -> Not_Open", Stat = Not_Open);
    end;
 
-   --  LED: blink logic, then a Gpio LED on the fake
+   --  LED: blink logic, then a GPIO LED on the fake
    declare
       use Keel.Device.LED;
       Bl : Blinker;
@@ -305,9 +305,9 @@ begin
    end;
 
    declare
-      C : aliased Keel.Device.Gpio.Fake.Controller (Last => 29);
-      D : Keel.Device.LED.Gpio.Gpio_LED;
-      use Keel.Device.LED.Gpio;
+      C : aliased Keel.Device.GPIO.Fake.Controller (Last => 29);
+      D : Keel.Device.LED.GPIO.GPIO_LED;
+      use Keel.Device.LED.GPIO;
    begin
       On (D, Stat);
       Check ("LED On before Open -> Not_Open", Stat = Not_Open);
@@ -354,7 +354,7 @@ begin
       B : aliased Fake_I2C.Controller;
       C : aliased Expander.Controller
         (Port => B'Access, Address => 16#20#);
-      P0, P1, P8, P16 : Gpio_Pin;
+      P0, P1, P8, P16 : GPIO_Pin;
       V : Pin_Value;
    begin
       Check ("MCP23017 Pin_Count 16", C.Pin_Count = 16);
@@ -432,7 +432,7 @@ begin
       B : aliased Fake_I2C.Controller;
       C : aliased Expander.Controller
         (Port => B'Access, Address => 16#20#);
-      P0, P1, P8 : Gpio_Pin;
+      P0, P1, P8 : GPIO_Pin;
       V : Pin_Value;
    begin
       --  First open: 6 sync reads, the OLATA write, then the IODIRA

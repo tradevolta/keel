@@ -2,7 +2,7 @@
 with Keel.Bus.I2C.Registers;
 with Interfaces; use type Interfaces.Unsigned_8;
 
-package body Keel.Device.Gpio.MCP23017
+package body Keel.Device.GPIO.MCP23017
   with SPARK_Mode => Off
 is
    package Registers is new Keel.Bus.I2C.Registers (Bus);
@@ -351,4 +351,4 @@ is
 
    function Last_Bus_Status (C : Controller)
      return Keel.Bus.I2C.Status is (C.Last_Bus);
-end Keel.Device.Gpio.MCP23017;
+end Keel.Device.GPIO.MCP23017;

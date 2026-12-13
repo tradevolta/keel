@@ -8,7 +8,7 @@ with Keel.Trace;
 package body Board is
    use type Keel.Device.Status;
 
-   Controller : aliased Keel.Device.Gpio.STM32G4.Controller;
+   Controller : aliased Keel.Device.GPIO.STM32G4.Controller;
 
    procedure Initialize is
       Setup : Keel.Clock.PLL_Config;
@@ -26,8 +26,8 @@ package body Board is
       Keel.Time.Bare.Start (Keel.Clock.STM32G4.Sys_Frequency);
    end Initialize;
 
-   function Gpio
-     return not null access Keel.Device.Gpio.Controller'Class
+   function GPIO
+     return not null access Keel.Device.GPIO.Controller'Class
    is (Controller'Access);
 
    function Now return Keel.Time.Time is (Keel.Time.Bare.Clock);

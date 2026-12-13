@@ -1,5 +1,5 @@
 name = "keel_device_rp2350"
-description = "Experimental: Keel.Device.Gpio controller for the RP2350"
+description = "Experimental: Keel.Device.GPIO controller for the RP2350"
 version = "0.1.0-dev"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"

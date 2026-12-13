@@ -1,6 +1,6 @@
 --  SPDX-License-Identifier: Apache-2.0
 --  Keel.Device (experimental): the root of Keel's device layer. It
---  follows .NET nanoFramework's System.Device: Keel.Device.Gpio has
+--  follows .NET nanoFramework's System.Device: Keel.Device.GPIO has
 --  a controller that opens pins in a mode, and device bindings
 --  (Keel.Device.Button, Keel.Device.LED, ...) take an open pin.
 --  Unlike System.Device, every call reports a Status instead of
@@ -28,10 +28,10 @@ is
       Invalid_Config,
       Io_Error);
 
-   --  System.Device.Gpio's PinValue: Keel.GPIO's Low and High
+   --  System.Device.GPIO's PinValue: Keel.GPIO's Low and High
    subtype Pin_Value is Keel.GPIO.Level;
 
-   --  System.Device.Gpio's PinMode, the ones Keel's chips offer
+   --  System.Device.GPIO's PinMode, the ones Keel's chips offer
    type Pin_Mode is
      (Input,
       Input_Pull_Up,

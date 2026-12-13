@@ -7,7 +7,7 @@
 --  program's back and the logic is proved with SPARK.
 --
 --    Keel.Device.Button.Base  the logic, no pins: ButtonBase
---    Keel.Device.Button.Gpio  a button on a Gpio_Pin: GpioButton
+--    Keel.Device.Button.GPIO  a button on a GPIO_Pin: GpioButton
 package Keel.Device.Button
   with Pure, SPARK_Mode
 is

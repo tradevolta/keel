@@ -1,5 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Device.Gpio.STM32G4 (experimental): a Keel.Device.Gpio
+--  Keel.Device.GPIO.STM32G4 (experimental): a Keel.Device.GPIO
 --  controller on the STM32G474. Pins are numbered port by port,
 --  sixteen to a port: PA0 .. PA15 are 0 .. 15, PB0 is 16, PC0 is
 --  32, and so on (Number_Of gives the number). It drives
@@ -16,7 +16,7 @@
 with Keel.GPIO;
 with Keel.GPIO.STM32G4;
 
-package Keel.Device.Gpio.STM32G4
+package Keel.Device.GPIO.STM32G4
   with Preelaborate, SPARK_Mode => Off
 is
    package Chip renames Keel.GPIO.STM32G4;
@@ -28,7 +28,7 @@ is
    --  True for the pins this controller opens
    function Is_Usable (Number : Pin_Number) return Boolean;
 
-   type Controller is limited new Gpio.Controller with private;
+   type Controller is limited new GPIO.Controller with private;
 
    overriding function Pin_Count (C : Controller) return Natural;
    overriding function Is_Pin_Mode_Supported
@@ -72,10 +72,10 @@ private
    type Slot_Array is
      array (Chip.Port_Id, Chip.Pin_Number) of Slot;
 
-   type Controller is limited new Gpio.Controller with record
+   type Controller is limited new GPIO.Controller with record
       Slots : Slot_Array :=
         [for P in Chip.Port_Id =>
            [for N in Chip.Pin_Number =>
               (Port => P, Pin => N, others => <>)]];
    end record;
-end Keel.Device.Gpio.STM32G4;
+end Keel.Device.GPIO.STM32G4;

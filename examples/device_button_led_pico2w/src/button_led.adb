@@ -7,20 +7,20 @@
 with Keel.Time;   use Keel.Time;
 with Keel.Device; use Keel.Device;
 with Keel.Device.Button;      use Keel.Device.Button;
-with Keel.Device.Button.Gpio; use Keel.Device.Button.Gpio;
-with Keel.Device.LED.Gpio;    use Keel.Device.LED.Gpio;
+with Keel.Device.Button.GPIO; use Keel.Device.Button.GPIO;
+with Keel.Device.LED.GPIO;    use Keel.Device.LED.GPIO;
 with Board;
 
 procedure Button_Led is
    --  Polled every 10 ms: two polls in a row debounce 20 ms
-   Button : Gpio_Button (Samples => 2);
-   LED    : Gpio_LED;
+   Button : GPIO_Button (Samples => 2);
+   LED    : GPIO_LED;
    Events : Event_Set;
    Stat   : Status;
    Next   : Time;
 begin
    Board.Initialize;
-   Open (Button, Board.Gpio.all, Board.Button_Pin, Board.Now, Stat,
+   Open (Button, Board.GPIO.all, Board.Button_Pin, Board.Now, Stat,
          Mode   => Board.Button_Mode,
          Active => Board.Button_Active,
          Config => (Holding              => Milliseconds (1_000),
@@ -28,7 +28,7 @@ begin
                     Holding_Enabled      => True,
                     Double_Press_Enabled => True));
    Board.Check (Stat, "button");
-   Open (LED, Board.Gpio.all, Board.LED_Pin, Stat);
+   Open (LED, Board.GPIO.all, Board.LED_Pin, Stat);
    Board.Check (Stat, "LED");
 
    --  Three short blinks: the program is running

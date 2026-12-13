@@ -1,5 +1,5 @@
 name = "keel_device"
-description = "Experimental: device layer after nanoFramework System.Device.Gpio"
+description = "Experimental: device layer after nanoFramework System.Device.GPIO"
 version = "0.1.0-dev"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"

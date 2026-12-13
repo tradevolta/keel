@@ -3,13 +3,13 @@
 with Keel.GPIO;
 with Keel.Time;
 with Keel.Device;
-with Keel.Device.Gpio;
+with Keel.Device.GPIO;
 
 package Board is
    procedure Initialize;
 
-   function Gpio
-     return not null access Keel.Device.Gpio.Controller'Class;
+   function GPIO
+     return not null access Keel.Device.GPIO.Controller'Class;
 
    --  A button from GP16 to GND, on the internal pull-up
    Button_Pin    : constant Keel.Device.Pin_Number := 16;

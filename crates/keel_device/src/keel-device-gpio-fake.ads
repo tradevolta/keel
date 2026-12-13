@@ -1,14 +1,14 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Device.Gpio.Fake (experimental): a controller with no chip
+--  Keel.Device.GPIO.Fake (experimental): a controller with no chip
 --  behind it, for host tests of bindings and boards. The test plays
 --  the outside world: it drives inputs and looks at outputs, makes
 --  modes unsupported, and makes the next call fail.
-package Keel.Device.Gpio.Fake
+package Keel.Device.GPIO.Fake
   with Preelaborate, SPARK_Mode => Off
 is
    --  Pins 0 .. Last
    type Controller (Last : Pin_Number) is
-     limited new Gpio.Controller with private;
+     limited new GPIO.Controller with private;
 
    --  The level the outside world puts on pin N. Undriven, an input
    --  reads its pull (High for a pull-up, else Low), and an open
@@ -68,10 +68,10 @@ private
    type Mode_Set is array (Pin_Mode) of Boolean;
 
    type Controller (Last : Pin_Number) is
-     limited new Gpio.Controller with record
+     limited new GPIO.Controller with record
       Pins    : Pin_States (0 .. Last);
       Refused : Mode_Set := [others => False];
       Failing : Boolean := False;
       Failure : Status := Ok;
    end record;
-end Keel.Device.Gpio.Fake;
+end Keel.Device.GPIO.Fake;
