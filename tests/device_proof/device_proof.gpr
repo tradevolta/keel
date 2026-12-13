@@ -18,7 +18,8 @@ project Device_Proof is
       "keel-device-button-base.ads", "keel-device-button-base.adb",
       "keel-device-led.ads", "keel-device-led.adb",
       "keel-device-bmxx80.ads",
-      "keel-ui.ads", "keel-ui-fonts.ads", "keel-ui-fonts.adb",
+      "keel-ui.ads", "keel-ui.adb",
+      "keel-ui-fonts.ads", "keel-ui-fonts.adb",
       "keel-device-ssd13xx.ads", "keel-device-ssd13xx.adb");
    for Object_Dir use "obj/";
    for Create_Missing_Dirs use "True";

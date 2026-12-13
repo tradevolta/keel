@@ -131,7 +131,8 @@ begin
       Dev.Write ([7], Stat);
       Check ("I2c: no acknowledge -> Io_Error, No_Device",
              Stat = Io_Error
-             and then Keel.Device.I2c.Last_Bus_Status (Dev) = Keel.Bus.I2C.No_Device);
+             and then Keel.Device.I2c.Last_Bus_Status (Dev)
+                        = Keel.Bus.I2C.No_Device);
       Check ("I2c: script done: " & Script.Problem, Script.Done);
       Dev.Write (Empty, Stat);
       Check ("I2c: empty Write -> Invalid_Config",
@@ -230,7 +231,8 @@ begin
                 Stat = Ok and then Matches (R, Vectors (J)));
       end loop;
       Bme280.Set_Pressure_Sampling (Sensor, Skipped);
-      Bme280.Set_Humidity_Sampling (Sensor, Keel.Device.Bmxx80.Standard);
+      Bme280.Set_Humidity_Sampling
+        (Sensor, Keel.Device.Bmxx80.Standard);
       Bme280.Set_Filter_Mode (Sensor, X4);
       Bme280.Set_Standby_Time (Sensor, Ms1000);
       Check ("BME280: duration, T x1, P off, H x4",
@@ -241,7 +243,8 @@ begin
              Stat = Ok
              and then Fake.Peek (16#77#, Reg_Ctrl_Hum) = 3
              and then Fake.Peek (16#77#, Reg_Config) = 2#101_010_00#
-             and then Fake.Peek (16#77#, Reg_Ctrl_Meas) = 2#001_000_11#);
+             and then Fake.Peek (16#77#, Reg_Ctrl_Meas)
+                      = 2#001_000_11#);
       Bme280.Read (Sensor, R, Stat);
       Check ("BME280: skipped pressure is not valid",
              Stat = Ok and then R.Temperature_Valid
@@ -324,11 +327,13 @@ begin
       Same := True;
       for J in Buffer_Index loop
          Same := Same
-           and then Test_Models.Ram (J) = Ssd1306.Get_Buffer (Screen) (J);
+           and then Test_Models.Ram (J)
+                    = Ssd1306.Get_Buffer (Screen) (J);
       end loop;
       Check ("SSD1306: the panel RAM is the frame buffer", Same);
       Check ("SSD1306: 'A' column 0 is 0x7C, column 2 0x13",
-             Test_Models.Ram (0) = 16#7C# and then Test_Models.Ram (2) = 16#13#
+             Test_Models.Ram (0) = 16#7C#
+             and then Test_Models.Ram (2) = 16#13#
              and then Test_Models.Ram (7) = 0);
       Check ("SSD1306: pixel (127, 63) is bit 7 of byte 1023",
              (Test_Models.Ram (1023) and 16#80#) = 16#80#);
@@ -339,6 +344,8 @@ begin
       Ssd1306.Clear_Screen (Screen);
       Ssd1306.Display (Screen, Stat);
       Check ("SSD1306: cleared",
-             Stat = Ok and then Test_Models.Ram = Test_Models.Ram_Array'(others => 0));
+             Stat = Ok
+             and then Test_Models.Ram
+                      = Test_Models.Ram_Array'(others => 0));
    end;
 end Bus_Tests;

@@ -17,6 +17,7 @@ project Keel_Device_SSD1306 is
 
    package Compiler is
       for Default_Switches ("Ada") use
-        Keel_Device_SSD1306_Config.Ada_Compiler_Switches & ("-gnat2022");
+        Keel_Device_SSD1306_Config.Ada_Compiler_Switches
+        & ("-gnat2022");
    end Compiler;
 end Keel_Device_SSD1306;
