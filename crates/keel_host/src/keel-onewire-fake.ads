@@ -38,10 +38,18 @@ package Keel.OneWire.Fake is
    function Slots (B : Bus) return Natural;
    function Resets (B : Bus) return Natural;
 
+   --  Added for the device layer's tests (additions only): the
+   --  scratchpad bytes of the device with this ROM code, TH, TL and
+   --  the configuration, as a later Read Scratchpad would send them.
+   --  Write Scratchpad (0x4E) sets them once all three bytes arrive;
+   --  a reset before that leaves them as they were.
+   procedure Scratchpad_Settings
+     (B : Bus; ROM : ROM_Code; TH, TL, Config : out Byte);
+
 private
    type Phase is
      (Idle, ROM_Command, Search_Bit, Search_Complement, Search_Choice,
-      Matching, Function_Command, Sending);
+      Matching, Function_Command, Sending, Receiving_Pad);
 
    type Device is record
       ROM     : ROM_Code := [others => 0];
@@ -50,6 +58,10 @@ private
       --  The scratchpad as it goes out, which a test may damage
       Sent    : Byte_Array (1 .. 9) := [others => 0];
       State   : Phase := Idle;
+      --  Write Scratchpad: which of its three bytes is arriving, and
+      --  the bytes so far (taken into Pad when the third is in)
+      Pad_Byte : Natural := 0;
+      Incoming : Byte_Array (1 .. 3) := [others => 0];
       Bit_No  : Natural := 0;
       Shifted : Byte := 0;
    end record;
