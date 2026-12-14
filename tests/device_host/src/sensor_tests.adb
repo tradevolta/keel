@@ -280,6 +280,68 @@ begin
    end;
 
    ---------------------------------------------------------------
+   --  DS18B20 Write Scratchpad on the fake: the written TH, TL and
+   --  configuration come back on the next Read Scratchpad, CRC and
+   --  all, and the conversion time follows the resolution
+   ---------------------------------------------------------------
+   declare
+      Bus : aliased Keel.OneWire.Fake.Bus;
+      H : aliased On_Wire.Host (Bus'Access);
+      S : DS.One_Wire.Sensor (H'Access);
+      A : constant Keel.OneWire.ROM_Code := ROM_Of (16#28#, 16#11#);
+      C : constant Keel.OneWire.ROM_Code := ROM_Of (16#28#, 16#22#);
+      TH, TL, Cfg : Keel.OneWire.Byte;
+      T : Integer;
+      Times : constant array (DS.Resolution) of Keel.Time.Time_Span :=
+        [DS.Bits_9 => 93_750, DS.Bits_10 => 187_500,
+         DS.Bits_11 => 375_000, DS.Bits_12 => 750_000];
+      Configs : constant array (DS.Resolution) of Keel.OneWire.Byte :=
+        [DS.Bits_9 => 16#1F#, DS.Bits_10 => 16#3F#,
+         DS.Bits_11 => 16#5F#, DS.Bits_12 => 16#7F#];
+   begin
+      Keel.OneWire.Fake.Attach (Bus, A, 16#0197#);
+      Keel.OneWire.Fake.Attach (Bus, C, -162);
+      H.Open (Stat);
+      DS.One_Wire.Open (S, A, Stat);
+      Check ("DS18B20 power-on config is 12 bits (0x7F)",
+             Stat = Ok and then DS.One_Wire.Resolution_Of (S) = DS.Bits_12);
+      for R in DS.Resolution loop
+         DS.One_Wire.Set_Resolution (S, R, Stat);
+         Keel.OneWire.Fake.Scratchpad_Settings (Bus, A, TH, TL, Cfg);
+         Check ("DS18B20 Set_Resolution" & R'Image
+                & ": fake holds config" & Cfg'Image
+                & ", alarms kept (75, 70)",
+                Stat = Ok and then Cfg = Configs (R)
+                and then TH = 75 and then TL = 70);
+         --  Open again reads the scratchpad back from the device
+         DS.One_Wire.Open (S, A, Stat);
+         Check ("DS18B20 reopened at" & R'Image
+                & ": scratchpad CRC good, resolution and time follow",
+                Stat = Ok and then DS.One_Wire.Resolution_Of (S) = R
+                and then DS.One_Wire.Conversion_Time (S) = Times (R));
+      end loop;
+      DS.One_Wire.Set_Alarm_Limits (S, -10, 40, Stat);
+      Keel.OneWire.Fake.Scratchpad_Settings (Bus, A, TH, TL, Cfg);
+      Check ("DS18B20 Set_Alarm_Limits writes TH 40, TL -10 (0xF6)",
+             Stat = Ok and then TH = 40 and then TL = 16#F6#
+             and then Cfg = 16#7F#);
+      --  Match ROM addresses one device: the other keeps its own
+      Keel.OneWire.Fake.Scratchpad_Settings (Bus, C, TH, TL, Cfg);
+      Check ("DS18B20 the other device's scratchpad is untouched",
+             TH = 75 and then TL = 70 and then Cfg = 16#7F#);
+      --  0x0197 at 9 bits reads as 0x0190: 25.00 C, not 25.44 C
+      DS.One_Wire.Set_Resolution (S, DS.Bits_9, Stat);
+      DS.One_Wire.Start_Conversion (S, Stat);
+      DS.One_Wire.Read_Temperature (S, T, Stat);
+      Check ("DS18B20 9-bit reading masks the undefined bits: 25.00 C",
+             Stat = Ok and then T = 2_500);
+      DS.One_Wire.Set_Resolution (S, DS.Bits_12, Stat);
+      DS.One_Wire.Read_Temperature (S, T, Stat);
+      Check ("DS18B20 back at 12 bits: 25.44 C",
+             Stat = Ok and then T = 2_544);
+   end;
+
+   ---------------------------------------------------------------
    --  WS2812: pure image and the chain on a fake transport
    ---------------------------------------------------------------
    declare

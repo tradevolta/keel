@@ -126,10 +126,32 @@ package body Keel.OneWire.Fake is
                   when 16#BE# =>
                      D.Sent := D.Pad;
                      D.State := Sending;
+                  when 16#4E# =>
+                     --  Write Scratchpad: TH, TL, configuration
+                     D.Pad_Byte := 0;
+                     D.State := Receiving_Pad;
                   when others =>
                      D.State := Idle;
                end case;
                D.Shifted := 0;
+            end if;
+         when Receiving_Pad =>
+            Receive (D, Line);
+            if D.Bit_No = 8 then
+               D.Bit_No := 0;
+               D.Pad_Byte := D.Pad_Byte + 1;
+               D.Incoming (D.Pad_Byte) := D.Shifted;
+               D.Shifted := 0;
+               if D.Pad_Byte = 3 then
+                  D.Pad (3) := D.Incoming (1);
+                  D.Pad (4) := D.Incoming (2);
+                  --  Bits 4 to 0 of the configuration are reserved
+                  --  and always read 1 (DS18B20 datasheet 19-7487
+                  --  Rev 6, configuration register)
+                  D.Pad (5) := D.Incoming (3) or 16#1F#;
+                  D.Pad (9) := CRC8 (D.Pad (1 .. 8));
+                  D.State := Idle;
+               end if;
             end if;
          when Sending =>
             D.Bit_No := D.Bit_No + 1;
@@ -165,4 +187,20 @@ package body Keel.OneWire.Fake is
 
    function Slots (B : Bus) return Natural is (B.Slots);
    function Resets (B : Bus) return Natural is (B.Resets);
+
+
+   procedure Scratchpad_Settings
+     (B : Bus; ROM : ROM_Code; TH, TL, Config : out Byte) is
+   begin
+      TH := 0;
+      TL := 0;
+      Config := 0;
+      for D of B.Devices (1 .. B.Count) loop
+         if D.ROM = ROM then
+            TH := D.Pad (3);
+            TL := D.Pad (4);
+            Config := D.Pad (5);
+         end if;
+      end loop;
+   end Scratchpad_Settings;
 end Keel.OneWire.Fake;
