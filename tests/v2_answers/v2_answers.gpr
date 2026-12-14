@@ -1,0 +1,40 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  v2_answers: the numbers in Volume 2's Appendix A, the answers to
+--  the exercises, worked out by Keel's own code rather than by hand.
+--  It borrows a few units from other host tests: the response-time
+--  analysis of motor_host, the simulated flash, disk and EEPROM of
+--  fs_host, and the macro pad's descriptors.
+with "config/v2_answers_config.gpr";
+with "aunit.gpr";
+with "keel_core.gpr";
+with "keel_drivers.gpr";
+with "keel_fs.gpr";
+with "keel_host.gpr";
+
+project V2_Answers is
+   for Source_Dirs use
+     ("src/", "config/", "../motor_host/src", "../fs_host/src",
+      "../can_host/src", "../../book/v2_ch03_macro_pad/src/common");
+   for Source_Files use
+     ("v2_answers.adb", "answers_ch01_04.ads", "answers_ch01_04.adb",
+      "answers_ch05_08.ads", "answers_ch05_08.adb",
+      "report.ads", "report.adb",
+      "ch09_routines.adb", "answer_tests.ads", "answer_tests.adb",
+      "timing.ads", "timing.adb",
+      "sim_flash.ads", "sim_flash.adb", "cuts.ads", "cuts.adb",
+      "image_disk.ads", "image_disk.adb",
+      "host_tools.ads", "host_tools.adb",
+      "model_24lc.ads", "model_24lc.adb",
+      "pad_descriptors.ads", "models.ads", "models.adb",
+      "v2_answers_config.ads");
+   for Object_Dir use "obj/" & V2_Answers_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("v2_answers.adb", "ch09_routines.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        V2_Answers_Config.Ada_Compiler_Switches
+        & ("-gnat2022", "-gnata");
+   end Compiler;
+end V2_Answers;

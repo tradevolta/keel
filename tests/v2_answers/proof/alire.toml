@@ -1,0 +1,12 @@
+name = "answers_proof"
+description = "Proof: the answers to Vol 2 Ch8 exercises 5 and 8"
+version = "0.8.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+# No executable: run gnatprove on answers_proof.gpr
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+gnatprove = "=16.1.0"
