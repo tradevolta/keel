@@ -75,6 +75,15 @@ names. `Keel.GPIO` is the book's API and is not renamed.
 | `keel_device_ws2812` | `Keel.Device.WS2812` (Image, Encode) | `Iot.Device.Ws28xx` `Image` | proved |
 | | `Keel.Device.WS2812.LED_Strip` (Strip, Transport_Handle) | `Ws2812b` | off |
 | | `Keel.Device.WS2812.LED_Strip.Bus_Adapter` | (SPI in nanoFramework; a PIO state machine here) | off |
+| `keel_device` | `Keel.Device.I2C_Bus.Controller_View` | (a handle as a `Keel.Bus.I2C` controller, for the `keel_drivers` generics) | off |
+| `keel_device_sht4x` | `Keel.Device.SHT4x` (addresses, timing, Reading) | `Iot.Device.Sht4x` | proved |
+| | `Keel.Device.SHT4x.I2C` (Sensor) | `Sht4x` | off |
+| `keel_device_veml7700` | `Keel.Device.VEML7700` (address, Reading) | (no nanoFramework binding) | proved |
+| | `Keel.Device.VEML7700.I2C` (Sensor) | | off |
+| `keel_device_ina219` | `Keel.Device.INA219` (Settings, Config_Word) | `Iot.Device.Adc.Ina219` enums | proved |
+| | `Keel.Device.INA219.I2C` (Sensor) | `Ina219` | off |
+| `keel_device_eeprom_24lc` | `Keel.Device.EEPROM_24LC` (parts, In_Range) | `Iot.Device.At24cxx` | proved |
+| | `Keel.Device.EEPROM_24LC.I2C` (generic; Memory) | `At24c32` .. `At24c512` | off |
 
 The "proved" units have no pins and no clock: `tests/device_proof`
 proves them at GNATprove level 2 with every check as an error. The
@@ -292,12 +301,17 @@ pull-downs and no open-drain outputs, so those two modes report
   them through a protected object of your own.
 - **No interrupts.** No `ValueChanged`; bindings poll. Poll at least
   as often as the shortest window that matters.
-- **Five bus bindings so far.** BME280, SSD1306, MPU6050 (I2C),
-  DS18B20 (1-Wire) and WS2812 (PIO on the RP2350); the other
-  `keel_drivers` come next. The 1-Wire handle reuses
-  `Keel.OneWire.Protocol` and its proved CRC-8; the RP2350 bus is
-  the PIO one, `Keel.OneWire.RP2350`. SPI has a handle but no binding yet, and is
-  host-tested only.
+- **Nine bus bindings so far.** BME280, SSD1306, MPU6050, SHT4x,
+  VEML7700, INA219 and the 24LC EEPROMs (I2C), DS18B20 (1-Wire) and
+  WS2812 (PIO on the RP2350). The SHT4x, VEML7700, INA219 and 24LC
+  bindings run the `keel_drivers` drivers unchanged on a handle
+  (`Keel.Device.I2C_Bus.Controller_View`). The 1-Wire handle reuses
+  `Keel.OneWire.Protocol` and its proved CRC-8; the RP2350 bus is the
+  PIO one, `Keel.OneWire.RP2350`. SPI has a handle but no binding
+  yet, and is host-tested only: ST7789 and MCP2515 need chip-select
+  transactions (and the ST7789 DMA streaming) that `SPI_Handle`
+  doesn't have, and TB6612 needs a PWM handle that `Keel.Device`
+  doesn't have.
 - **Bus settings belong to the bus.** I2C speed is the
   controller's `Open`; SPI chip select, mode and clock are the
   chip's `Attach`.

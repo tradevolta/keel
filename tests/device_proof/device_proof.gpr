@@ -13,6 +13,10 @@ project Device_Proof is
       "../../crates/keel_device_mpu6050/src/",
       "../../crates/keel_device_ds18b20/src/",
       "../../crates/keel_device_ws2812/src/",
+      "../../crates/keel_device_sht4x/src/",
+      "../../crates/keel_device_veml7700/src/",
+      "../../crates/keel_device_ina219/src/",
+      "../../crates/keel_device_eeprom_24lc/src/",
       "../../crates/keel_drivers/src/",
       "../../crates/keel_ui/src/");
    for Source_Files use
@@ -30,7 +34,13 @@ project Device_Proof is
       "keel-drivers-ws2812.ads", "keel-drivers-ws2812.adb",
       "keel-device-mpu6050.ads", "keel-device-mpu6050.adb",
       "keel-device-ds18b20.ads",
-      "keel-device-ws2812.ads", "keel-device-ws2812.adb");
+      "keel-device-ws2812.ads", "keel-device-ws2812.adb",
+      "keel-bus.ads", "keel-bus-i2c.ads", "keel-bus-i2c.adb",
+      "keel-device-sht4x.ads",
+      "keel-drivers-veml7700.ads", "keel-drivers-veml7700.adb",
+      "keel-device-veml7700.ads",
+      "keel-device-ina219.ads",
+      "keel-device-eeprom_24lc.ads");
    for Object_Dir use "obj/";
    for Create_Missing_Dirs use "True";
 
