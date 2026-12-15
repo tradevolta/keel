@@ -20,13 +20,16 @@ is
    --  or was closed. Not_Supported: the controller or pin can't do
    --  it. Invalid_Config: a pin number or value out of range.
    --  Io_Error: the provider failed below the contract.
+   --  Not_Ready: the device is there but has no result yet (an SHT4x
+   --  refuses its address while it measures); try again later.
    type Status is
      (Ok,
       In_Use,
       Not_Open,
       Not_Supported,
       Invalid_Config,
-      Io_Error);
+      Io_Error,
+      Not_Ready);
 
    --  System.Device.GPIO's PinValue: Keel.GPIO's Low and High
    subtype Pin_Value is Keel.GPIO.Level;
