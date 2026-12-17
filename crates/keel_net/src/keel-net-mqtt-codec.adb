@@ -158,7 +158,7 @@ is
    is
    begin
       Put_U16 (Output, Pos, Unsigned_16 (S'Length));
-      for K in 0 .. S'Length - 1 loop
+      for K in Natural range 0 .. S'Length - 1 loop
          pragma Loop_Invariant (Pos = Pos'Loop_Entry + K);
          Put_Byte (Output, Pos, Character'Pos (S (S'First + K)));
       end loop;
@@ -171,7 +171,7 @@ is
           Post => Pos = Pos'Old + D'Length
    is
    begin
-      for K in 0 .. D'Length - 1 loop
+      for K in Natural range 0 .. D'Length - 1 loop
          pragma Loop_Invariant (Pos = Pos'Loop_Entry + K);
          Put_Byte (Output, Pos, D (D'First + K));
       end loop;
