@@ -246,6 +246,9 @@ package body Answers_Ch05_08 is
          Syncs : constant array (1 .. 2) of Positive := [1, 6];
       begin
          --  Exercise 6: a FAT32 volume with too few clusters
+         --  tools/ci-build runs this from the repo root, where obj/
+         --  may not exist yet
+         Ada.Directories.Create_Path ("obj");
          if Ada.Directories.Exists (Img_Path) then
             Ada.Directories.Delete_File (Img_Path);
          end if;

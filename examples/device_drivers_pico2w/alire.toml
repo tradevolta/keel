@@ -1,0 +1,37 @@
+name = "device_drivers_pico2w"
+description = "Experimental: SHT4x, VEML7700, INA219 and 24LC32A through Keel.Device"
+version = "0.1.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "rp2350", "pico2w", "sht4x", "veml7700", "ina219", "eeprom"]
+
+executables = ["drivers"]
+
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_rp2350 = "=16.0.0"
+keel_core = "*"
+keel_rp2350 = "*"
+keel_rp2350_svd = "*"
+keel_drivers = "*"
+keel_device = "*"
+keel_device_sht4x = "*"
+keel_device_veml7700 = "*"
+keel_device_ina219 = "*"
+keel_device_eeprom_24lc = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_rp2350 = { path = "../../crates/keel_rp2350" }
+keel_rp2350_svd = { path = "../../crates/keel_rp2350_svd" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_device = { path = "../../crates/keel_device" }
+keel_device_sht4x = { path = "../../crates/keel_device_sht4x" }
+keel_device_veml7700 = { path = "../../crates/keel_device_veml7700" }
+keel_device_ina219 = { path = "../../crates/keel_device_ina219" }
+keel_device_eeprom_24lc = { path = "../../crates/keel_device_eeprom_24lc" }
+
+[configuration.values]
+light_rp2350.Board = "rpi_pico2"
+keel_rp2350.Startup = "keel"

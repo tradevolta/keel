@@ -1,0 +1,2 @@
+last_build_profile = "device_drivers_pico2w=DEVELOPMENT,gnat_arm_elf=RELEASE,keel_core=RELEASE,keel_device=RELEASE,keel_device_eeprom_24lc=RELEASE,keel_device_ina219=RELEASE,keel_device_sht4x=RELEASE,keel_device_veml7700=RELEASE,keel_drivers=RELEASE,keel_rp2350=RELEASE,keel_rp2350_svd=RELEASE,light_rp2350=RELEASE"
+
