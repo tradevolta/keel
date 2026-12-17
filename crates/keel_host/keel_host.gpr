@@ -1,6 +1,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 with "config/keel_host_config.gpr";
 with "keel_core.gpr";
+with "keel_net.gpr";
 
 project Keel_Host is
    for Library_Name use "Keel_Host";
