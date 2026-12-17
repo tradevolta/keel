@@ -13,7 +13,8 @@ project Net_Proof is
       "keel-net.ads",
       "keel-net-rings.ads", "keel-net-rings.adb",
       "keel-net-stream.ads",
-      "keel-cbor.ads", "keel-cbor.adb");
+      "keel-cbor.ads", "keel-cbor.adb",
+      "keel-net-dns.ads", "keel-net-dns.adb");
    for Object_Dir use "obj/";
    for Create_Missing_Dirs use "True";
 

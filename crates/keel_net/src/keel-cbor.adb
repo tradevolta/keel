@@ -151,8 +151,15 @@ is
                end if;
                Got := (Kind => (if Major = 2 then Byte_String else Text_String),
                        Value => Arg, First => First);
+               pragma Assert
+                 (Unsigned_64 (Got.First - Input'First) + Got.Value
+                  <= Unsigned_64 (Input'Length));
                D.Position := D.Position + Head + N;
             end;
+            pragma Assert
+              (Got.Kind in String_Kind and then Got.First >= Input'First
+               and then Unsigned_64 (Got.First - Input'First) + Got.Value
+                        <= Unsigned_64 (Input'Length));
             Finish_Item (D);
 
          when 4 | 5 =>
