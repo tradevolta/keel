@@ -1,0 +1,17 @@
+name = "keel_device_tb6612"
+description = "Experimental: TB6612 motor driver on a Keel.Device SPI handle"
+version = "0.1.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "pwm", "motor", "tb6612", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+keel_device = "*"
+keel_drivers = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }
+keel_device = { path = "../keel_device" }
+keel_drivers = { path = "../keel_drivers" }

@@ -1,0 +1,17 @@
+name = "keel_device_st7789"
+description = "Experimental: ST7789 panel on a Keel.Device SPI handle"
+version = "0.1.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "spi", "display", "st7789", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+keel_device = "*"
+keel_drivers = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }
+keel_device = { path = "../keel_device" }
+keel_drivers = { path = "../keel_drivers" }
