@@ -8,12 +8,14 @@ with Checks;
 with Socket_Tests;
 with Cbor_Tests;
 with Dns_Tests;
+with Mqtt_Tests;
 
 procedure Net_Host is
 begin
    Socket_Tests.Run;
    Cbor_Tests.Run;
    Dns_Tests.Run;
+   Mqtt_Tests.Run;
    Put_Line (Natural'Image (Checks.Passed) & " passed,"
              & Natural'Image (Checks.Failures) & " failed");
    if Checks.Failures > 0 then

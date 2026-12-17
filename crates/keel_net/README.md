@@ -19,6 +19,8 @@ heap, and a non-blocking `Poll`.
 | `Keel.Net.TCP_Streams` | A TCP socket as a `Stream_Handle` | no |
 | `Keel.CBOR` | CBOR (RFC 8949): a pull decoder (`Start`, `Next`, `Skip`, `Finished`) and an encoder (`Put_Unsigned`, `Put_Integer`, `Put_Bytes`, `Put_Text`, `Put_Array_Head`, `Put_Map_Head`, `Put_Tag`, `Put_Float`, ...) into a caller's array | yes, proved |
 | `Keel.Net.DNS` | DNS messages (RFC 1035): `Build_Query` for an A record, `Parse_Response` | yes, proved |
+| `Keel.Net.MQTT.Codec` | MQTT 3.1.1 packets: `Parse_Header` (Remaining Length, flags), `Build_Connect`, `Build_Publish`, `Build_Puback`, `Build_Subscribe`, `Build_Unsubscribe`, `Build_Empty` (PINGREQ, DISCONNECT), `Parse_Connack`, `Parse_Publish`, `Parse_Ack`, `Parse_Suback`, topic name and filter checks | yes, proved |
+| `Keel.Net.MQTT` | An MQTT 3.1.1 client at QoS 0 and 1 over any `Stream_Handle`: `Connect`, `Publish`, `Subscribe`, `Unsubscribe`, `Disconnect`, `Step`, `Next`/`Release` (received messages as places in the client's buffer), `State_Of`, `Pending_Of`, `Request_Of` | yes, proved |
 | `Keel.Net.Resolvers` | A non-blocking lookup over UDP (`Start`, `Poll`, `Cancel`), with the caller's retry interval and tries | no |
 
 Backends: `Keel.Net.Fake` in `keel_host` (host tests), and the WIZnet
@@ -118,16 +120,88 @@ picks the Id (random, RFC 5452 section 9.2), the local port, the retry
 interval and how many tries; a truncated answer is `Not_Supported`
 (no DNS over TCP).
 
+## MQTT
+
+`Keel.Net.MQTT` follows the design's section 4.4 with phase 1's
+limits (decision 9): MQTT 3.1.1 only (a `V_5` client answers
+`Connect` with `Not_Supported`), QoS 0 and 1, and a clean session
+(`Clean_Start => False` is `Not_Supported`). The client is sized by
+its discriminants: `Rx_Size` is the largest packet it accepts,
+`Tx_Size` its send queue, and `Max_Pending` how many QoS 1 publishes
+may wait for PUBACK.
+
+```ada
+Client : Keel.Net.MQTT.Client (V_3_1_1, Rx_Size => 256, Tx_Size => 256,
+                               Max_Pending => 4);
+...
+Connect (Client, Stream, "keel-pico2w", (Keep_Alive_S => 60, others => <>),
+         Now, Stat);
+loop
+   Net.Poll (Now, Stat);
+   Step (Client, Stream, Now, Stat);
+   Next (Client, Topic_First, Topic_Last, First, Last, Found);
+   if Found then
+      ... Text_Of (Client, Topic_First, Topic_Last) ...
+      Release (Client);
+   end if;
+end loop;
+```
+
+Nothing blocks. Each call queues its packet in the client's send
+buffer and writes whatever the stream accepts. `Step` writes the rest,
+reads, parses every whole packet up to the next PUBLISH for the
+application, acknowledges QoS 1 messages, and sends PINGREQ when the
+keep-alive interval has passed with nothing sent. If no CONNACK or
+PINGRESP comes within the keep-alive interval, the result is
+`Timeout`. The state machine enforces these rules:
+
+- CONNACK first [MQTT-3.2.0-1];
+- no session present on a clean session [MQTT-3.2.2-1];
+- a PUBLISH with both QoS bits set closes the connection
+  [MQTT-3.3.1-4];
+- no DUP flag at QoS 0 [MQTT-3.3.1-2];
+- packet identifiers are never 0 [MQTT-2.3.1-1];
+- topic names carry no wildcards [MQTT-3.3.2-2];
+- filters follow [MQTT-4.7.1-2] and [MQTT-4.7.1-3];
+- strings are UTF-8 without U+0000 [MQTT-1.5.3-1], [MQTT-1.5.3-2];
+- each kind of fixed header carries the flags Table 2.2 gives it.
+
+A Remaining Length not in its shortest form, or longer than four
+bytes, is refused. The decisions not in the design:
+
+- **The stream goes with every call** instead of an `Attach` that
+  keeps it, so the client holds no access value and stays in SPARK.
+- **No will message or retransmission in phase 1.** A clean session
+  resends nothing on reconnect ([MQTT-4.4.0-1] applies to saved
+  sessions), so the pending table holds identifiers only.
+- **One subscribe or unsubscribe at a time**, one filter each. Its
+  outcome is `Request_Of`.
+- **A packet larger than `Rx_Size`** fails the session with
+  `No_Resources` (MQTT 3.1.1 has no maximum packet size to
+  announce).
+
 ## Proof
 
 `tests/net_proof` proves `Keel.Net`, `Keel.Net.Rings` (the counts as
 contracts: `Put` appends what fits, `Get` removes what it copies),
-`Keel.Net.Stream`, `Keel.CBOR` and `Keel.Net.DNS` with GNATprove at
-level 2, no check left unproved. Beyond the absence of run-time errors,
+`Keel.Net.Stream`, `Keel.CBOR`, `Keel.Net.DNS`, `Keel.Net.MQTT.Codec`
+and `Keel.Net.MQTT` with GNATprove at level 2, no check left unproved. Beyond the absence of run-time errors,
 the parsers' contracts prove that every successful `Next` moves
 forward (so `Skip` terminates), that a string's place lies inside
 the input, that nesting never passes `Max_Depth`, and that the
-encoder never writes past its output.
+encoder never writes past its output. For MQTT, the proved
+properties are:
+
+- the Remaining Length is decoded within four bytes and in its
+  shortest form;
+- every field parsed from a packet lies inside it, and every packet
+  built fits the caller's array;
+- the client's type invariant holds after every call: the receive and
+  send counts stay within the buffers, a held message lies inside
+  the held packet, and the stored times are valid clock values;
+- packet identifiers are never 0.
+
+The round trip from build to parse is tested, not proved.
 
 ## Tests
 
@@ -142,13 +216,29 @@ and expects `Not_Supported` for the eleven indefinite-length ones. It
 feeds malformed CBOR, too-deep nesting and 20,000 random inputs (with
 every contract checked at run time), builds and parses DNS messages,
 and runs lookups on the fake: answer, a spoofed source ignored, retry,
-timeout.
+timeout. For MQTT, it covers:
+
+- the codec's bytes against the standard, including Table 2.4's
+  Remaining Length edges;
+- the client's states, acknowledgements, keep-alive, partial writes
+  and reads, and the protocol errors above, on an in-memory stream;
+- a session over `Keel.Net.Fake`;
+- 20,000 random packets.
+
+`tests/mqtt_interop` starts a Mosquitto broker on a free loopback
+port and runs two clients against it: connect, subscribe at QoS 1,
+publish at QoS 0 and 1, receive both at their QoS, stay connected
+on keep-alive pings, unsubscribe, disconnect. Without a `mosquitto`
+executable it says so and passes. CI installs Mosquitto.
 
 ## References
 
 - RFC 8949, *Concise Binary Object Representation (CBOR)*.
   <https://www.rfc-editor.org/rfc/rfc8949>
 - RFC 3629, *UTF-8*. <https://www.rfc-editor.org/rfc/rfc3629>
+- OASIS, *MQTT Version 3.1.1* (2014).
+  <https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html>
+- Eclipse Mosquitto. <https://mosquitto.org/>
 - RFC 1035, *Domain Names: Implementation and Specification*.
   <https://www.rfc-editor.org/rfc/rfc1035>
 - RFC 5452, *Measures for Making DNS More Resilient against Forged
