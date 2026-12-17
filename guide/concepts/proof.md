@@ -29,7 +29,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `gpio_proof` | 25 | 6 | 16 | 0 | 3 | 0 |
 | `i2c_proof` | 778 | 232 | 352 | 59 | 134 | 0 |
 | `irq_proof` | 22 | 6 | 12 | 0 | 4 | 0 |
-| `net_proof` | 482 | 63 | 316 | 32 | 67 | 0 |
+| `net_proof` | 952 | 175 | 541 | 44 | 187 | 0 |
 | `pio_proof` | 302 | 97 | 109 | 6 | 88 | 0 |
 | `power_proof` | 295 | 67 | 167 | 31 | 27 | 0 |
 | `spark_proof` | 322 | 90 | 147 | 26 | 57 | 0 |
@@ -39,7 +39,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `uart_proof` | 394 | 58 | 275 | 24 | 33 | 0 |
 | `usb_proof` | 286 | 58 | 183 | 11 | 28 | 0 |
 
-In all, **6359** checks.
+In all, **6829** checks.
 
 ## Where SPARK is on
 
@@ -72,7 +72,7 @@ Files with `SPARK_Mode` switched on, by crate (a body marked `SPARK_Mode => Off`
 | `keel_fs` | 13 | 17 |
 | `keel_host` | 1 | 14 |
 | `keel_log` | 2 | 6 |
-| `keel_net` | 8 | 16 |
+| `keel_net` | 12 | 20 |
 | `keel_rp2350` | 0 | 46 |
 | `keel_rp2350_svd` | 0 | 12 |
 | `keel_seam_jorvik` | 0 | 12 |
