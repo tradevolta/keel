@@ -1,3 +1,4 @@
+with Keel.DMA;
 --  SPDX-License-Identifier: Apache-2.0
 --  Keel.Device.SPI_Bus.Bus_Adapter (experimental): an SPI_Handle on any
 --  device that matches Keel.Bus.SPI.Device_Signature: a chip's
@@ -37,6 +38,24 @@ is
       Write_Buffer : Byte_Array;
       Read_Buffer : out Byte_Array;
       Stat : out Keel.Device.Status);
+   --  Hold and release the chip select through the bus's own
+   --  Acquire and Release
+   overriding procedure Acquire
+     (D : in out Device; Stat : out Keel.Device.Status);
+   overriding procedure Release
+     (D : in out Device; Stat : out Keel.Device.Status);
+
+   --  The bus's DMA stream
+   overriding procedure Start_Stream
+     (D : in out Device;
+      From : Keel.DMA.Region;
+      Count : Positive;
+      Stat : out Keel.Device.Status);
+   overriding procedure Finish_Stream
+     (D : in out Device;
+      Done : out Keel.DMA.Receipt;
+      Stat : out Keel.Device.Status);
+
 private
    type Device (Port : not null access Bus.Device) is
      new SPI_Handle with null record;

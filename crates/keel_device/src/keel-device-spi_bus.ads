@@ -13,6 +13,7 @@
 --  The chip select pin, mode and clock are given to the chip's bus
 --  when its device is attached (To_Bus_Settings gives what Attach
 --  wants); Settings records them for the binding.
+with Keel.DMA;
 with Keel.GPIO;
 with Keel.Bus.SPI;
 
@@ -74,6 +75,38 @@ is
       Read_Buffer : out Byte_Array;
       Stat : out Keel.Device.Status) is abstract;
 
+   --  Hold the chip select: take the bus for this device, drive its
+   --  chip select and keep both until Release, so several transfers
+   --  make one transaction, as a driver that frames a command and
+   --  its data needs (ST7789, MCP2515). While held, Write, Read and
+   --  Transfer neither take nor give back the bus. In_Use: this
+   --  device already holds it, or another one does. Not_Supported:
+   --  the bus under this handle can't hold (the default).
+   procedure Acquire
+     (D : in out SPI_Handle; Stat : out Keel.Device.Status);
+   --  Give the chip select and the bus back. Not_Supported: not
+   --  held by this device.
+   procedure Release
+     (D : in out SPI_Handle; Stat : out Keel.Device.Status);
+   function Is_Held (D : SPI_Handle'Class) return Boolean;
+
+   --  The DMA stream, while held: start the DMA sending Count 16-bit
+   --  frames from From, most significant bit first, and return at
+   --  once; Finish_Stream waits for the last frame to leave and
+   --  gives the receipt for From. Not_Supported: the bus has no DMA
+   --  stream (the default), or the transfer can't be streamed.
+   --  Invalid_Config: not held, or already streaming.
+   procedure Start_Stream
+     (D : in out SPI_Handle;
+      From : Keel.DMA.Region;
+      Count : Positive;
+      Stat : out Keel.Device.Status);
+   procedure Finish_Stream
+     (D : in out SPI_Handle;
+      Done : out Keel.DMA.Receipt;
+      Stat : out Keel.Device.Status);
+   function Is_Streaming (D : SPI_Handle'Class) return Boolean;
+
    procedure Write_Byte
      (D : in out SPI_Handle'Class; Value : Byte;
       Stat : out Keel.Device.Status);
@@ -89,5 +122,7 @@ private
    type SPI_Handle is abstract tagged limited record
       Config : Settings;
       Opened : Boolean := False;
+      Held : Boolean := False;
+      Streaming : Boolean := False;
    end record;
 end Keel.Device.SPI_Bus;

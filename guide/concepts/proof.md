@@ -22,7 +22,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `can_proof` | 523 | 131 | 278 | 51 | 63 | 0 |
 | `clock_proof` | 61 | 18 | 29 | 7 | 7 | 0 |
 | `control_proof` | 219 | 53 | 103 | 5 | 58 | 0 |
-| `device_proof` | 548 | 133 | 293 | 36 | 84 | 0 |
+| `device_proof` | 585 | 147 | 311 | 36 | 89 | 0 |
 | `dma_proof` | 77 | 31 | 20 | 0 | 26 | 0 |
 | `exec_proof` | 125 | 16 | 78 | 10 | 20 | 0 |
 | `fs_proof` | 481 | 99 | 261 | 26 | 90 | 0 |
@@ -38,7 +38,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `uart_proof` | 394 | 58 | 275 | 24 | 33 | 0 |
 | `usb_proof` | 286 | 58 | 183 | 11 | 28 | 0 |
 
-In all, **5840** checks.
+In all, **5877** checks.
 
 ## Where SPARK is on
 
@@ -49,7 +49,7 @@ Files with `SPARK_Mode` switched on, by crate (a body marked `SPARK_Mode => Off`
 | `keel_adl_compat` | 0 | 3 |
 | `keel_cli` | 5 | 7 |
 | `keel_core` | 118 | 141 |
-| `keel_device` | 1 | 21 |
+| `keel_device` | 1 | 27 |
 | `keel_device_bme280` | 1 | 3 |
 | `keel_device_button` | 3 | 5 |
 | `keel_device_ds18b20` | 1 | 3 |
@@ -57,11 +57,14 @@ Files with `SPARK_Mode` switched on, by crate (a body marked `SPARK_Mode => Off`
 | `keel_device_ina219` | 1 | 3 |
 | `keel_device_led` | 2 | 4 |
 | `keel_device_mcp23017` | 0 | 2 |
+| `keel_device_mcp2515` | 1 | 3 |
 | `keel_device_mpu6050` | 2 | 4 |
 | `keel_device_rp2350` | 0 | 2 |
 | `keel_device_sht4x` | 1 | 3 |
 | `keel_device_ssd1306` | 2 | 4 |
+| `keel_device_st7789` | 1 | 3 |
 | `keel_device_stm32g4` | 0 | 2 |
+| `keel_device_tb6612` | 1 | 3 |
 | `keel_device_veml7700` | 1 | 3 |
 | `keel_device_ws2812` | 2 | 6 |
 | `keel_drivers` | 27 | 29 |

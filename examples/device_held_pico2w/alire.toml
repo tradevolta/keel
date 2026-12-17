@@ -1,0 +1,35 @@
+name = "device_held_pico2w"
+description = "Experimental: ST7789, MCP2515 and TB6612 through Keel.Device"
+version = "0.1.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "rp2350", "pico2w", "st7789", "mcp2515", "tb6612"]
+
+executables = ["held"]
+
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_rp2350 = "=16.0.0"
+keel_core = "*"
+keel_rp2350 = "*"
+keel_rp2350_svd = "*"
+keel_drivers = "*"
+keel_device = "*"
+keel_device_st7789 = "*"
+keel_device_mcp2515 = "*"
+keel_device_tb6612 = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_rp2350 = { path = "../../crates/keel_rp2350" }
+keel_rp2350_svd = { path = "../../crates/keel_rp2350_svd" }
+keel_drivers = { path = "../../crates/keel_drivers" }
+keel_device = { path = "../../crates/keel_device" }
+keel_device_st7789 = { path = "../../crates/keel_device_st7789" }
+keel_device_mcp2515 = { path = "../../crates/keel_device_mcp2515" }
+keel_device_tb6612 = { path = "../../crates/keel_device_tb6612" }
+
+[configuration.values]
+light_rp2350.Board = "rpi_pico2"
+keel_rp2350.Startup = "keel"

@@ -1,0 +1,13 @@
+dependency:keel_core=0.8.0=06cb613663361785735f97c21eea3872d4aa453d335bac9d1c8df3867c1c60de
+dependency:keel_device=0.1.0-dev=53cd781cac574d096ee2d457515ec2aaed59547a54e4b50f1a6611b7c512fd1a
+dependency:keel_device_mcp2515=0.1.0-dev=0a365a22d163812724e68e9e202903e9b70f95e78f70f0f18a9d2523ffd036ee
+dependency:keel_device_st7789=0.1.0-dev=d669991d5cae121e3443fac84d911a6e1b9b59937a6cb1441cccc66d3adfa471
+dependency:keel_device_tb6612=0.1.0-dev=52f1eb05f4f4da379e0d2170ebdc0621c37708f7719c146e30eb18fc7d2c0c49
+dependency:keel_drivers=0.8.0=17e2c4da4ace5e41afe9e7d9ed7f58b6c3f8fb64bfce8ed2d408e7067bb88424
+dependency:keel_rp2350=0.8.0=6b86b5efa501e72ec2ce31ffd026d914c04a5e578c3f886749a0f000804b5980
+dependency:keel_rp2350_svd=0.5.0=67a53471371eab8afb28201de466d45f9b09ac1d96f2c15fa884408b693e1414
+dependency:light_rp2350=16.0.0=01a2c27e80068d56ab62f96df91df966bb1b8ce6e211f74765cb3c5a25f01e44
+external:DEVICE_HELD_PICO2W_LIBRARY_TYPE=default
+external:LIBRARY_TYPE=default
+profile:device_held_pico2w=DEVELOPMENT
+switches:device_held_pico2w=-Og,-fdata-sections,-ffunction-sections,-g,-gnatVa,-gnatW8,-gnatw.X,-gnatwa,-gnaty-d,-gnaty3,-gnatyA,-gnatyB,-gnatyI,-gnatyO,-gnatyS,-gnatya,-gnatyb,-gnatyc,-gnatye,-gnatyf,-gnatyh,-gnatyi,-gnatyk,-gnatyl,-gnatym,-gnatyn,-gnatyp,-gnatyr,-gnatyt,-gnatyu,-gnatyx

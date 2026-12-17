@@ -1,0 +1,269 @@
+# THIS FILE IS GENERATED. DO NOT EDIT.
+
+[solution]
+[solution.context]
+solved = true
+[[solution.state]]
+crate = "gnat_arm_elf"
+fulfilment = "solved"
+pinned = false
+transitivity = "direct"
+versions = "=16.1.0"
+[solution.state.release]
+auto-gpr-with = false
+description = "The GNAT Ada compiler - ARM cross-compiler"
+licenses = "GPL-3.0-or-later AND GPL-3.0-or-later WITH GCC-exception-3.1"
+maintainers = [
+"chouteau@adacore.com",
+"sagaert@adacore.com",
+]
+maintainers-logins = [
+"Fabien-Chouteau",
+"AldanTanneo",
+]
+name = "gnat_arm_elf"
+provides = [
+"gnat=16.1.0",
+]
+version = "16.1.0"
+website = "https://github.com/alire-project/GNAT-FSF-builds"
+[solution.state.release.configuration]
+auto_gpr_with = true
+disabled = true
+generate_ada = true
+generate_c = true
+generate_gpr = true
+output_dir = "config"
+[solution.state.release.environment]
+[solution.state.release.environment.PATH]
+prepend = "${CRATE_ROOT}/bin"
+[solution.state.release.origin]
+binary = true
+hashes = [
+"sha256:9e6bb6696de1b84e26a3fbeebd67d5e7c9aad28a6bdee4cb8e59328b6fd99078",
+]
+url = "https://github.com/alire-project/GNAT-FSF-builds/releases/download/gnat-16.1.0-1/gnat-arm-elf-linux64-x86_64-16.1.0-1.tar.gz"
+[[solution.state]]
+crate = "keel_core"
+fulfilment = "linked"
+pinned = false
+transitivity = "direct"
+versions = "*"
+[solution.state.link]
+lockfiled = true
+path = "../../crates/keel_core"
+[[solution.state]]
+crate = "keel_device"
+fulfilment = "linked"
+pinned = false
+transitivity = "direct"
+versions = "*"
+[solution.state.link]
+lockfiled = true
+path = "../../crates/keel_device"
+[[solution.state]]
+crate = "keel_device_mcp2515"
+fulfilment = "linked"
+pinned = false
+transitivity = "direct"
+versions = "*"
+[solution.state.link]
+lockfiled = true
+path = "../../crates/keel_device_mcp2515"
+[[solution.state]]
+crate = "keel_device_st7789"
+fulfilment = "linked"
+pinned = false
+transitivity = "direct"
+versions = "*"
+[solution.state.link]
+lockfiled = true
+path = "../../crates/keel_device_st7789"
+[[solution.state]]
+crate = "keel_device_tb6612"
+fulfilment = "linked"
+pinned = false
+transitivity = "direct"
+versions = "*"
+[solution.state.link]
+lockfiled = true
+path = "../../crates/keel_device_tb6612"
+[[solution.state]]
+crate = "keel_drivers"
+fulfilment = "linked"
+pinned = false
+transitivity = "direct"
+versions = "*"
+[solution.state.link]
+lockfiled = true
+path = "../../crates/keel_drivers"
+[[solution.state]]
+crate = "keel_rp2350"
+fulfilment = "linked"
+pinned = false
+transitivity = "direct"
+versions = "*"
+[solution.state.link]
+lockfiled = true
+path = "../../crates/keel_rp2350"
+[[solution.state]]
+crate = "keel_rp2350_svd"
+fulfilment = "linked"
+pinned = false
+transitivity = "direct"
+versions = "*"
+[solution.state.link]
+lockfiled = true
+path = "../../crates/keel_rp2350_svd"
+[[solution.state]]
+crate = "light_rp2350"
+fulfilment = "solved"
+pinned = false
+transitivity = "direct"
+versions = "=16.0.0"
+[solution.state.release]
+authors = [
+"AdaCore",
+"Daniel King",
+]
+description = "light runtime for the RP2350 SoC"
+licenses = "GPL-3.0-or-later WITH GCC-exception-3.1"
+long-description = "## Usage\n\nFirst edit your `alire.toml` file and add the following elements:\n - Add `light_rp2350` in the dependency list:\n   ```toml\n   [[depends-on]]\n   light_rp2350 = \"*\"\n   ```\n\nThen edit your project file to add the following elements:\n - \"with\" the run-time project files. With this, gprbuild will compile the run-time before your application\n   ```ada\n   with \"runtime_build.gpr\";\n   ```\n - Specify the `Target` and `Runtime` attributes:\n   ```ada\n      for Target use runtime_build'Target;\n      for Runtime (\"Ada\") use runtime_build'Runtime (\"Ada\");\n   ```\n - specify the `Linker` switches:\n   ```ada\n   package Linker is\n     for Switches (\"Ada\") use Runtime_Build.Linker_Switches & (\"-Wl,--gc-sections\");\n   end Linker;\n   ```\n   Note that `--gc-switches` is recommended as it reduces flash and RAM usage\n   by removing unused code and data, but it is not mandatory.\n\nSee the project website for details on configuring the runtime.\n"
+maintainers = [
+"Daniel King <damaki.gh@gmail.com>",
+]
+maintainers-logins = [
+"damaki",
+]
+name = "light_rp2350"
+project-files = [
+"runtime_build.gpr",
+]
+tags = [
+"embedded",
+"runtime",
+]
+version = "16.0.0"
+website = "https://github.com/damaki/community-bb-runtimes"
+[solution.state.release.configuration]
+auto_gpr_with = true
+disabled = false
+generate_ada = true
+generate_c = true
+generate_gpr = true
+output_dir = "gnat_user"
+[solution.state.release.configuration.variables]
+[solution.state.release.configuration.variables.Board]
+default = "rpi_pico2"
+type = "Enum"
+values = [
+"generic_board",
+"rpi_pico2",
+"pimoroni_pico_lipo_2_xl_w",
+"pimoroni_pico_plus_2",
+"pimoroni_plasma_2350",
+"pimoroni_tiny_2350",
+"pimoroni_rp2350_stamp_xl",
+"pimoroni_rp2350_stamp",
+"pimoroni_pga2350",
+"adafruit_feather_rp2350",
+"adafruit_metro_rp2350",
+"adafruit_fruit_jam",
+]
+[solution.state.release.configuration.variables.Flash_Size]
+default = 2
+first = 2
+last = 16
+type = "Integer"
+[solution.state.release.configuration.variables.Interrupt_Stack_Size]
+default = 1024
+first = 1
+last = 9223372036854775807
+type = "Integer"
+[solution.state.release.configuration.variables.Max_CPUs]
+default = 1
+first = 1
+last = 1
+type = "Integer"
+[solution.state.release.configuration.variables.PLL_Sys_Post_Div_1]
+default = 5
+first = 1
+last = 7
+type = "Integer"
+[solution.state.release.configuration.variables.PLL_Sys_Post_Div_2]
+default = 2
+first = 1
+last = 7
+type = "Integer"
+[solution.state.release.configuration.variables.PLL_Sys_Reference_Div]
+default = 1
+first = 1
+last = 63
+type = "Integer"
+[solution.state.release.configuration.variables.PLL_Sys_VCO_Multiple]
+default = 125
+first = 16
+last = 320
+type = "Integer"
+[solution.state.release.configuration.variables.PLL_USB_Post_Div_1]
+default = 5
+first = 1
+last = 7
+type = "Integer"
+[solution.state.release.configuration.variables.PLL_USB_Post_Div_2]
+default = 2
+first = 1
+last = 7
+type = "Integer"
+[solution.state.release.configuration.variables.PLL_USB_Reference_Div]
+default = 1
+first = 1
+last = 63
+type = "Integer"
+[solution.state.release.configuration.variables.PLL_USB_VCO_Multiple]
+default = 40
+first = 16
+last = 320
+type = "Integer"
+[solution.state.release.configuration.variables.Security_Level]
+default = "Secure"
+type = "Enum"
+values = [
+"Secure",
+"Non_Secure",
+]
+[solution.state.release.configuration.variables.Time_Base_Alarm]
+default = "ALARM3"
+type = "Enum"
+values = [
+"ALARM0",
+"ALARM1",
+"ALARM2",
+"ALARM3",
+]
+[solution.state.release.configuration.variables.Time_Base_Timer]
+default = "TIMER0"
+type = "Enum"
+values = [
+"TIMER0",
+"TIMER1",
+]
+[solution.state.release.configuration.variables.XOSC_Frequency]
+default = 12000000
+first = 0
+last = 9223372036854775807
+type = "Integer"
+[solution.state.release.configuration.variables.XOSC_Startup_Delay_Mult]
+default = 64
+first = 1
+last = 16383
+type = "Integer"
+[solution.state.release.origin]
+hashes = [
+"sha256:005bd9c92c8b472bf9bcc731b5dbe40b36342f7078ce3d3d0dcb175a5cda0e06",
+"sha512:7bbdf00656bc9706b72a44158e2ada5032c4f04b8b957a11973ee874f7928d6f181265188c581d709f41a92c98646e70a0e68ee12374ed098eb1d3aaa800b3e0",
+]
+url = "https://github.com/damaki/community-bb-runtimes/releases/download/v16.0.0/light-rp2350-16.0.0.tar.gz"
+[[solution.state.release.depends-on]]
+gnat_arm_elf = "^16"
+

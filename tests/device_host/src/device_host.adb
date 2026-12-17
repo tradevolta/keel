@@ -23,6 +23,7 @@ with Fake_I2C;
 with Bus_Tests;
 with Sensor_Tests;
 with Driver_Tests;
+with Held_Tests;
 with Interfaces; use type Interfaces.Unsigned_8;
 
 use type Keel.Bus.I2C.Status;
@@ -472,6 +473,7 @@ begin
    Bus_Tests (Failures);
    Sensor_Tests (Failures);
    Driver_Tests.Run (Failures);
+   Held_Tests.Run (Failures);
 
    if Failures = 0 then
       Put_Line ("device_host: all passed");
