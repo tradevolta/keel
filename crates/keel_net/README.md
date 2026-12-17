@@ -17,6 +17,9 @@ heap, and a non-blocking `Poll`.
 | `Keel.Net.Sockets` | `TCP_Socket` (Open_TCP, Connect, Listen, Receive, Send, Close) and `UDP_Socket` (Open_UDP, Send_To, Receive_From, Close) | no |
 | `Keel.Net.Stream` | `Stream_Handle`, the byte stream that plain TCP and TLS share (decision 4) | yes |
 | `Keel.Net.TCP_Streams` | A TCP socket as a `Stream_Handle` | no |
+| `Keel.CBOR` | CBOR (RFC 8949): a pull decoder (`Start`, `Next`, `Skip`, `Finished`) and an encoder (`Put_Unsigned`, `Put_Integer`, `Put_Bytes`, `Put_Text`, `Put_Array_Head`, `Put_Map_Head`, `Put_Tag`, `Put_Float`, ...) into a caller's array | yes, proved |
+| `Keel.Net.DNS` | DNS messages (RFC 1035): `Build_Query` for an A record, `Parse_Response` | yes, proved |
+| `Keel.Net.Resolvers` | A non-blocking lookup over UDP (`Start`, `Poll`, `Cancel`), with the caller's retry interval and tries | no |
 
 Backends: `Keel.Net.Fake` in `keel_host` (host tests), and the WIZnet
 W5500 in `keel_net_w5500`. lwIP on the Pico 2 W's CYW43439 and TLS
@@ -70,11 +73,61 @@ end loop;
   every array's `Length` is a `Natural` and the proofs need no special
   case.
 
+## CBOR
+
+`Keel.CBOR` reads untrusted bytes one data item at a time and never
+indexes outside them: a string comes back as its place in the input
+(`First` and a length), and `Next`'s contract proves the place is
+inside it. The subset (design section 9.4):
+
+- every major type: integers to 64 bits, byte and text strings,
+  arrays, maps, tags, simple values, and half, single and double
+  floats as their IEEE 754 bits;
+- definite lengths only: an indefinite-length item gives
+  `Not_Supported`, a stray "break" `Malformed`;
+- additional information 28 to 30, a two-byte simple value below 32,
+  and the other forms RFC 8949 section 3 calls not well-formed give
+  `Malformed`;
+- text must be UTF-8 (RFC 3629: no overlong forms, no surrogates),
+  or `Invalid_Text`;
+- at most `Max_Depth` (16) arrays and maps open, or `Too_Deep`; a
+  count or length larger than the bytes left is `Truncated` at once,
+  never trusted.
+
+Duplicate map keys are the application's to check (RFC 8949 section
+5.6). The encoder writes preferred serialization (section 4.1); a
+`Put` that does not fit writes nothing and sets `Overflowed`, so a
+message can be built with no check after each call.
+
+```ada
+Start (E);
+Put_Map_Head (E, Out, 2);
+Put_Text (E, Out, "t");  Put_Integer (E, Out, 2150);
+Put_Text (E, Out, "id"); Put_Unsigned (E, Out, 7);
+if not Overflowed (E) then  --  Out (0 .. Length_Of (E) - 1)
+```
+
+## DNS
+
+`Keel.Net.DNS` builds one question (QTYPE A, QCLASS IN, recursion
+desired) and takes the first A record of the answer. Names in a
+response are skipped, never followed, so compression pointers cannot
+loop. `Keel.Net.Resolvers` sends the query to the server's port 53
+and takes only an answer from there with the query's Id. The caller
+picks the Id (random, RFC 5452 section 9.2), the local port, the retry
+interval and how many tries; a truncated answer is `Not_Supported`
+(no DNS over TCP).
+
 ## Proof
 
 `tests/net_proof` proves `Keel.Net`, `Keel.Net.Rings` (the counts as
-contracts: `Put` appends what fits, `Get` removes what it copies) and
-`Keel.Net.Stream` with GNATprove at level 2, no check left unproved.
+contracts: `Put` appends what fits, `Get` removes what it copies),
+`Keel.Net.Stream`, `Keel.CBOR` and `Keel.Net.DNS` with GNATprove at
+level 2, no check left unproved. Beyond the absence of run-time errors,
+the parsers' contracts prove that every successful `Next` moves
+forward (so `Skip` terminates), that a string's place lies inside
+the input, that nesting never passes `Max_Depth`, and that the
+encoder never writes past its output.
 
 ## Tests
 
@@ -82,9 +135,24 @@ contracts: `Put` appends what fits, `Get` removes what it copies) and
 connect, refuse, reset, orderly close after the last bytes, listen,
 partial writes and reads limited by the caller's buffers, slots running
 out and being reused, UDP datagrams whole, cut, or dropped when they
-can never fit.
+can never fit. It decodes every example in RFC 8949 Appendix A
+(Table 6), prints each back in diagnostic notation and compares it with
+the table, checks floats by value, encodes each again byte for byte,
+and expects `Not_Supported` for the eleven indefinite-length ones. It
+feeds malformed CBOR, too-deep nesting and 20,000 random inputs (with
+every contract checked at run time), builds and parses DNS messages,
+and runs lookups on the fake: answer, a spoofed source ignored, retry,
+timeout.
 
 ## References
+
+- RFC 8949, *Concise Binary Object Representation (CBOR)*.
+  <https://www.rfc-editor.org/rfc/rfc8949>
+- RFC 3629, *UTF-8*. <https://www.rfc-editor.org/rfc/rfc3629>
+- RFC 1035, *Domain Names: Implementation and Specification*.
+  <https://www.rfc-editor.org/rfc/rfc1035>
+- RFC 5452, *Measures for Making DNS More Resilient against Forged
+  Answers*. <https://www.rfc-editor.org/rfc/rfc5452>
 
 - WIZnet, *W5500 Datasheet* v1.1.0 (eight hardware sockets).
   <https://docs.wiznet.io/img/products/w5500/W5500_ds_v110e.pdf>
