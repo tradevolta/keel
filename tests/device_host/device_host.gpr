@@ -12,14 +12,19 @@ with "keel_device_sht4x.gpr";
 with "keel_device_veml7700.gpr";
 with "keel_device_ina219.gpr";
 with "keel_device_eeprom_24lc.gpr";
+with "keel_device_st7789.gpr";
+with "keel_device_mcp2515.gpr";
+with "keel_device_tb6612.gpr";
 with "keel_host.gpr";
 
 project Device_Host is
    --  The chip models the driver tests use: tests/i2c_host's Models
    --  and tests/fs_host's Model_24LC (only the mains' closure is built)
    for Source_Dirs use
-     ("src/", "config/", "../i2c_host/src/", "../fs_host/src/");
-   for Excluded_Source_Files use ("i2c_host.adb", "fs_host.adb");
+     ("src/", "config/", "../i2c_host/src/", "../fs_host/src/", "../spi_host/src/",
+      "../can_host/src/");
+   for Excluded_Source_Files use ("i2c_host.adb", "fs_host.adb", "spi_host.adb",
+       "can_host.adb");
    for Object_Dir use "obj/" & Device_Host_Config.Build_Profile;
    for Create_Missing_Dirs use "True";
    for Exec_Dir use "bin";

@@ -36,8 +36,12 @@ is
      (D : in out SPI_Handle'Class; Data : in out Byte_Array)
    is
       S : Keel.Device.Status;
+      Back_Data : Byte_Array (Data'Range);
    begin
-      D.Read (Data, S);
+      --  Transfer sends its write buffer as it is; Read would send
+      --  zeros
+      D.Transfer (Data, Back_Data, S);
+      Data := Back_Data;
    end Exchange;
 
    procedure Start_Stream
