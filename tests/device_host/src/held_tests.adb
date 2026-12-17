@@ -211,7 +211,7 @@ package body Held_Tests is
          B_H.Open ((others => <>), Stat);
          CAN_SPI.Open (A, 8_000_000, 500_000, Stat);
          CAN_SPI.Open (B, 8_000_000, 500_000, Stat);
-Check ("MCP2515 both open at 500 kbit/s",
+         Check ("MCP2515 both open at 500 kbit/s",
                 Stat = Ok and then CAN_SPI.Is_Open (A)
                 and then CAN_SPI.Is_Open (B));
          F := (Id => (Kind => CAN.Standard_Format, Base => 16#123#),
