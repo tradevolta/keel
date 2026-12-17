@@ -1,0 +1,17 @@
+name = "keel_net_tls"
+description = "Experimental: mbedTLS 3.6 LTS TLS stream over Keel.Net.Stream"
+version = "0.1.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "network", "tls", "mbedtls", "spark", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+keel_device = "*"
+keel_net = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }
+keel_device = { path = "../keel_device" }
+keel_net = { path = "../keel_net" }
