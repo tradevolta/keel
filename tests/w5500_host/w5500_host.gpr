@@ -1,0 +1,16 @@
+--  SPDX-License-Identifier: Apache-2.0
+with "config/w5500_host_config.gpr";
+with "keel_net_w5500.gpr";
+
+project W5500_Host is
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & W5500_Host_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("w5500_host.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        W5500_Host_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnata");
+   end Compiler;
+end W5500_Host;

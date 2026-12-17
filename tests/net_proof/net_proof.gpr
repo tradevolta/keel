@@ -6,7 +6,8 @@ project Net_Proof is
    for Source_Dirs use
      ("../../crates/keel_core/src/",
       "../../crates/keel_device/src/",
-      "../../crates/keel_net/src/");
+      "../../crates/keel_net/src/",
+      "../../crates/keel_net_w5500/src/");
    for Source_Files use
      ("keel.ads", "keel-gpio.ads", "keel-time.ads",
       "keel-device.ads",
@@ -16,7 +17,8 @@ project Net_Proof is
       "keel-cbor.ads", "keel-cbor.adb",
       "keel-net-dns.ads", "keel-net-dns.adb",
       "keel-net-mqtt.ads", "keel-net-mqtt.adb",
-      "keel-net-mqtt-codec.ads", "keel-net-mqtt-codec.adb");
+      "keel-net-mqtt-codec.ads", "keel-net-mqtt-codec.adb",
+      "keel-net-w5500_frames.ads", "keel-net-w5500_frames.adb");
    for Object_Dir use "obj/";
    for Create_Missing_Dirs use "True";
 

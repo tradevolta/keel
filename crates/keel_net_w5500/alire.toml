@@ -1,0 +1,17 @@
+name = "keel_net_w5500"
+description = "Experimental: Keel.Net backend for the WIZnet W5500 over SPI"
+version = "0.1.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "network", "ethernet", "w5500", "spark", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+keel_device = "*"
+keel_net = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }
+keel_device = { path = "../keel_device" }
+keel_net = { path = "../keel_net" }
