@@ -1,8 +1,0 @@
-dependency:keel_core=0.8.0=52d373dd33c52079877801a547fe6a2293eaedc686515f9daafb7e6178fe8390
-dependency:keel_device=0.1.0-dev=52c229b1afabbe369913ea88c345f28bcdc012dd0315685f243d75da59b81c1a
-dependency:keel_host=0.8.0=939902bc0d5ecb69634c584c6e4b8fdde9d84a2eca97489f0775ecbc95728dc9
-dependency:keel_net=0.1.0-dev=0b52d3d760859c4ce8cc77919d44ae628ec9aecd42dd5f4f239f9c814b8e78e2
-external:LIBRARY_TYPE=default
-external:NET_HOST_LIBRARY_TYPE=default
-profile:net_host=DEVELOPMENT
-switches:net_host=-Og,-fdata-sections,-ffunction-sections,-g,-gnatVa,-gnatW8,-gnatw.X,-gnatwa,-gnaty-d,-gnaty3,-gnatyA,-gnatyB,-gnatyI,-gnatyO,-gnatyS,-gnatya,-gnatyb,-gnatyc,-gnatye,-gnatyf,-gnatyh,-gnatyi,-gnatyk,-gnatyl,-gnatym,-gnatyn,-gnatyp,-gnatyr,-gnatyt,-gnatyu,-gnatyx
