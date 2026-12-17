@@ -1,7 +1,5 @@
 --  SPDX-License-Identifier: Apache-2.0
 package body Keel.Net.Resolvers is
-   use type Keel.Time.Time;
-   use type Keel.Time.Time_Span;
 
    procedure Send
      (R : in out Resolver; N : in out Backend_Handle'Class;

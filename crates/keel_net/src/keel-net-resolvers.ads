@@ -14,6 +14,8 @@ with Keel.Net.DNS;
 with Keel.Net.Sockets;
 
 package Keel.Net.Resolvers is
+   use type Keel.Time.Time;
+   use type Keel.Time.Time_Span;
 
    type Resolver is limited private;
 
