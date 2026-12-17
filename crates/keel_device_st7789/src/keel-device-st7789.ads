@@ -37,7 +37,8 @@ is
 
    --  RGB565 from 8-bit channels
    function RGB (Red, Green, Blue : Natural) return Pixel is
-     (Pixel ((Red / 8) * 2**11 + (Green / 4) * 2**5 + Blue / 8));
+     (Pixel ((Red / 8) * 2**11 + (Green / 4) * 2**5 + Blue / 8))
+     with Pre => Red <= 255 and then Green <= 255 and then Blue <= 255;
 
    Black : constant Pixel := 16#0000#;
    White : constant Pixel := 16#FFFF#;

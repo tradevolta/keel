@@ -68,10 +68,10 @@ package body Held_Tests is
          end if;
       end Check;
       Stat : Keel.Device.Status;
-   use type Keel.Status;
-   use type Keel.PWM.Duty;
-   use type Keel.Bus.CAN.Standard_Id;
-   use type Keel.Drivers.TB6612.Mode;
+      use type Keel.Status;
+      use type Keel.PWM.Duty;
+      use type Keel.Bus.CAN.Standard_Id;
+      use type Keel.Drivers.TB6612.Mode;
       S : Keel.Status;
    begin
       ---------------------------------------------------------------

@@ -15,5 +15,6 @@ is
 
    --  Speed as a command in steps of Full, the PWM level for 100 %
    function Command_For (S : Speed; Full : Positive) return Integer is
-     (S * Full / 100);
+     (S * Full / 100)
+     with Pre => Full <= 2**16;
 end Keel.Device.TB6612;
