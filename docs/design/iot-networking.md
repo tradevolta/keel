@@ -1,6 +1,7 @@
 # Design: Keel IoT and networking library
 
-* Status: proposed (draft for review; nothing here is implemented yet)
+* Status: proposed; the open questions are decided (section 15). Nothing
+  here is implemented yet
 * Base: `main` at 454e4d9 or later
 * Scope: a design for `Keel.Net` and the protocol libraries above it.
   This is a repository design document, not book text.
@@ -206,7 +207,7 @@ is
       Closing, Failed);
 
    --  Buffers are supplied by the caller and stay owned by the socket
-   --  until Close (section 5).
+   --  until Close (section 5, decision 3).
    procedure Open_TCP
      (N       : in out Net_Handle'Class;
       S       : out TCP_Socket;
@@ -327,7 +328,9 @@ library-level package (`Keel.Net.W5500`, `Keel.Net.LWIP`,
 
 ```ada
 type MQTT_Version is (V_3_1_1, V_5);
-type QoS is (At_Most_Once, At_Least_Once, Exactly_Once);
+--  Phase 1 supports QoS 0 and 1 only (decision 9). Exactly_Once (QoS 2)
+--  is added later, together with saved sessions.
+type QoS is (At_Most_Once, At_Least_Once);
 
 type Client_State is
   (Disconnected, Connecting, Connected, Disconnecting, Failed);
@@ -336,21 +339,24 @@ type Client
   (Version     : MQTT_Version;
    Rx_Size     : Positive;     --  largest packet accepted
    Tx_Size     : Positive;
-   Max_Pending : Positive)     --  unacknowledged QoS 1/2 publishes
+   Max_Pending : Positive)     --  unacknowledged QoS 1 publishes
 is limited private;
 
 type Connect_Settings is record
    Client_Id     : Bounded_String;
    Keep_Alive_S  : Natural := 60;
-   Clean_Start   : Boolean := True;
+   Clean_Start   : Boolean := True;  --  phase 1 connects with a clean
+                                     --  session; saved sessions later
    --  credentials are references to storage, never copied into logs
    ...
 end record;
 
---  Bind the client to an already connected byte stream: a TCP_Socket
---  or a TLS stream with the same Read/Write shape.
+--  Bind the client to an already connected byte stream: a plain TCP
+--  socket or a TLS stream, both through Keel.Net.Stream (section 4.5,
+--  decision 4). The minimal HTTP client is written against the same
+--  interface.
 procedure Attach
-  (C : in out Client; Stream : not null access Stream_Handle'Class;
+  (C : in out Client; Stream : in out Stream_Handle'Class;
    Stat : out Net_Status);
 
 procedure Connect
@@ -387,8 +393,42 @@ receiver of one must close the connection ([MQTT-3.3.1-4]); QoS > 0
 packets carry a non-zero 16-bit packet identifier ([MQTT-2.3.1-1]); and
 on reconnect with a stored session, unacknowledged PUBLISH (QoS > 0) and
 PUBREL packets are resent with their original identifiers
-([MQTT-4.4.0-1]). [MQTT 5.0][mqtt5] adds properties such as Maximum
+([MQTT-4.4.0-1]); the resend on reconnect applies once saved sessions
+are supported, after phase 1. [MQTT 5.0][mqtt5] adds properties such as Maximum
 Packet Size and Topic Alias, which the client must bound the same way.
+
+### 4.5 Stream interface
+
+Plain TCP and TLS present the same non-blocking byte-stream interface,
+so MQTT and the minimal HTTP client work unchanged over either
+(decision 4). A `TCP_Socket` is adapted to it; `Keel.Net.TLS` wraps a
+stream and is itself a stream.
+
+```ada
+package Keel.Net.Stream
+  with SPARK_Mode
+is
+   type Stream_Handle is abstract tagged limited private;
+
+   --  Non-blocking, like the socket calls: Would_Block if no data is
+   --  available yet, Connection_Closed after an orderly close.
+   procedure Read
+     (S : in out Stream_Handle; Data : out Byte_Array;
+      Last : out Natural; Stat : out Net_Status) is abstract;
+
+   procedure Write
+     (S : in out Stream_Handle; Data : Byte_Array;
+      Sent : out Natural; Stat : out Net_Status) is abstract;
+
+   function Is_Open (S : Stream_Handle'Class) return Boolean;
+   function Available_Of (S : Stream_Handle'Class) return Natural;
+   function Space_Of (S : Stream_Handle'Class) return Natural;
+end Keel.Net.Stream;
+```
+
+A protocol client refers to its stream through a slot or index held by
+the application rather than storing an access value, in the same way as
+sockets refer to their network handle (section 4.2).
 
 ## 5. Memory model
 
@@ -473,7 +513,7 @@ Keel's HAL uses status results and no exceptions
 `Keel.Device.Status` is `(Ok, In_Use, Not_Open, Not_Supported,
 Invalid_Config, Io_Error, Not_Ready)`.
 
-Proposal: `Keel.Net.Net_Status` **starts with the same literals in the
+Decided: `Keel.Net.Net_Status` **starts with the same literals in the
 same order** and appends networking values (section 4.1). Existing
 device statuses convert by name, and a device status returned by a bus
 (for example an SPI error from the W5500 backend) maps directly. The
@@ -527,36 +567,46 @@ IPv6 or Matter session security.
 
 ### 8.2 Transports
 
-- **UART**: asynchronous, full duplex. Frames need delimiting and
-  resynchronisation.
-- **SPI**: the coprocessor is the peripheral. The MCU clocks transfers;
+- **SPI** (first, decision 6): the coprocessor is the peripheral. The MCU clocks transfers;
   a coprocessor-driven "data ready" GPIO tells the MCU when to clock.
   Chip select bounds each transaction.
+- **UART** (later): asynchronous, full duplex. Frames are COBS-encoded
+  and delimited by a zero byte (decision 5).
 
-The same frame format is used on both.
+Both carry the same frame format (section 8.3).
 
-### 8.3 Frame format (proposal)
+### 8.3 Frame format
 
 All multi-byte integers are little-endian.
 
 | Offset | Size | Field | Notes |
 |---|---|---|---|
-| 0 | 1 | `SOF` | Fixed start byte, for UART resynchronisation |
+| 0 | 1 | `SOF` | Fixed start byte, a framing check on SPI |
 | 1 | 1 | `Version` | Protocol version; mismatch is rejected |
 | 2 | 1 | `Type` | Request, Response, Event, Ack, Nak |
 | 3 | 1 | `Flags` | Reserved bits must be zero |
 | 4 | 2 | `Seq` | Sequence number, echoed in Response/Ack/Nak |
 | 6 | 2 | `Command` | Command or event identifier |
 | 8 | 2 | `Length` | Payload length, at most `Max_Frame - Header - CRC` |
-| 10 | `Length` | `Payload` | Command-specific, encoded as CBOR or fixed fields (open question) |
+| 10 | `Length` | `Payload` | Command-specific, fixed binary fields defined per command (decision 5) |
 | 10+`Length` | 2 | `CRC` | CRC over bytes 1 .. 9+`Length` |
 
 `Max_Frame` is a compile-time constant agreed by both sides in the
-hello exchange, bounded by the Ada buffer size. Byte stuffing for UART
-(for example COBS) is an open question; without stuffing, `SOF` may
-appear inside payloads and resynchronisation relies on length and CRC.
+hello exchange, bounded by the Ada buffer size. Payloads use fixed
+binary fields rather than CBOR, so each command's layout is known at
+compile time and the decoder's bounds checks are straightforward
+(decision 5).
 
-### 8.4 Commands (proposal)
+On UART, the whole frame above is encoded with Consistent Overhead Byte
+Stuffing (COBS), which removes every zero byte from the encoded data, and
+followed by a zero byte as the delimiter ([COBS paper][cobs]). The
+receiver splits the byte stream at zero bytes, decodes, then checks the
+frame. A decoding error or failed check drops that frame only, and the
+next zero byte resynchronises the stream. On SPI, chip select bounds
+each transaction, so frames are sent unencoded. The COBS encoder and
+decoder are SPARK and join the proof targets of section 8.6.
+
+### 8.4 Commands
 
 | Group | Commands | Events |
 |---|---|---|
@@ -588,6 +638,8 @@ maps them onto the Matter data model.
   frames satisfy the header constraints.
 - **Encoder**: proved to write only within the output buffer and to
   produce a frame the decoder accepts (round trip).
+- **COBS codec** (UART): proved free of run-time errors, with output
+  bounded by the encoded-size limit and a decode/encode round trip.
 - **Link state machine**: proved that retries are bounded, sequence
   matching is correct, and the state is always one of the defined
   states.
@@ -598,7 +650,8 @@ maps them onto the Matter data model.
 
 ### 9.1 TLS
 
-- **mbedTLS** implements TLS and DTLS and is aimed at embedded systems
+- **mbedTLS 3.6 LTS** is the chosen version (decision 8). mbedTLS
+  implements TLS and DTLS and is aimed at embedded systems
   ([mbedTLS README][mbedtls]). TLS 1.3 and DTLS are configuration
   options (`MBEDTLS_SSL_PROTO_TLS1_3`, `MBEDTLS_SSL_PROTO_DTLS`,
   [mbedTLS config][mbedtlscfg]). [RFC 7925][rfc7925] profiles TLS and
@@ -606,9 +659,10 @@ maps them onto the Matter data model.
   the cipher-suite and certificate choices.
 - **Memory**: mbedTLS uses its buffer allocator (section 5.1).
 - **Placement**: TLS runs on the Ada MCU for the W5500 and lwIP
-  backends, wrapping a TCP socket. For the coprocessor backend, TLS for
-  sockets *may* be terminated on the coprocessor (open question); Matter
-  security always stays on the coprocessor.
+  backends, wrapping a TCP socket. For the coprocessor backend, TLS
+  also ends on the Ada MCU, over a coprocessor socket, so the
+  coprocessor only carries ciphertext and never sees plaintext
+  (decision 7). Matter's own session security stays on the coprocessor.
 - **Not proved**: mbedTLS is C. The Ada TLS wrapper is SPARK and checks
   buffer bounds and state transitions at the boundary, but the TLS
   implementation itself is trusted, like lwIP.
@@ -621,9 +675,9 @@ An ATECC608B offers hardware-based key storage, ECDSA sign/verify,
 ECDH, SHA-256, and TLS 1.2/1.3 key-management support, over I2C or a
 single-wire interface ([ATECC608B summary datasheet][atecc]). With one
 fitted, the device private key stays in the element and signing or key
-agreement for the TLS handshake is delegated to it. The integration
-route (a PSA crypto driver, or a direct hook) depends on the mbedTLS
-version chosen and is an open question.
+agreement for the TLS handshake is delegated to it. It plugs in through
+a PSA crypto driver, so mbedTLS uses the element's keys through the PSA
+Crypto API (decision 8).
 
 ### 9.3 OTA image checking
 
@@ -728,7 +782,7 @@ Proof results go on the proof page (`guide/concepts/proof.md`) through
 | W5500 is IPv4 only | Accept for phase 1; IPv6 comes with lwIP (phase 2) or the coprocessor |
 | Additive statuses vs a separate status type | Separate `Net_Status` with the same leading literals (section 7) |
 | Coprocessor protocol grows toward a second RPC framework | Keep the command set small and versioned; payloads bounded |
-| mbedTLS version churn (3.6 LTS vs 4.x, crypto moved to TF-PSA-Crypto) | Pin a version when phase 2 starts; keep the Ada TLS wrapper thin |
+| mbedTLS version churn (3.6 LTS vs 4.x, crypto moved to TF-PSA-Crypto) | mbedTLS 3.6 LTS is chosen (decision 8); keep the Ada TLS wrapper thin so a later move to 4.x stays local |
 | Proof effort for protocol state machines larger than expected | Prove codecs first; state machines with bounded tables |
 | Matter specification access and certification | The coprocessor firmware uses Espressif's SDK; Keel only specifies its own link protocol |
 
@@ -736,36 +790,28 @@ Proof results go on the proof page (`guide/concepts/proof.md`) through
 
 | Phase | Contents | Exit criteria | Volume 3 mapping |
 |---|---|---|---|
-| 1 | `Keel.Net`, sockets, backend interface, host fake, W5500 backend, DNS, MQTT 3.1.1 client, CBOR | Socket API agreed; W5500 backend passes host tests with the fake W5500 and hardware tests on a Pico 2 with W5500; MQTT client interoperates with Mosquitto at QoS 0/1/2; CBOR and MQTT codec proved (0 unproved checks) and fuzzed without findings; proof page updated | Vol 3 "TCP/IP, MQTT and TLS" (wired part) |
-| 2 | lwIP backend on Pico 2 W CYW43, mbedTLS TLS wrapper, secure element option, MQTT 5, HTTP client | Pico 2 W joins Wi-Fi and gets an address; MQTT over TLS interoperates with Mosquitto; certificate failures rejected; lwIP and mbedTLS run without the C heap; Ada boundary code proved | Vol 3 "Wi-Fi Bring-Up" and "TCP/IP, MQTT and TLS" |
-| 3 | Coprocessor link protocol, Ada side proved, ESP32 coprocessor firmware command set, Matter commands, CoAP, OTA checking, provisioning | Link decoder, encoder and state machine proved; link survives injected CRC errors and resets; a Matter attribute set from the Ada MCU is visible to a Matter controller through the coprocessor; OTA rejects bad signatures and downgrades; A/B rollback demonstrated | Vol 3 "Bootloaders and Over-the-Air Updates"; capstone "Keel Weather Node" |
+| 1 | `Keel.Net`, sockets, backend interface, host fake, W5500 backend, DNS, MQTT 3.1.1 client, CBOR | Socket API agreed; W5500 backend passes host tests with the fake W5500 and hardware tests on a Pico 2 with W5500; MQTT client interoperates with Mosquitto at QoS 0 and 1; CBOR and MQTT codec proved (0 unproved checks) and fuzzed without findings; proof page updated | Vol 3 "TCP/IP, MQTT and TLS" (wired part) |
+| 2 | lwIP backend on Pico 2 W CYW43, mbedTLS 3.6 LTS TLS wrapper, secure element option, MQTT 5, HTTP client | Pico 2 W joins Wi-Fi and gets an address; MQTT over TLS interoperates with Mosquitto; certificate failures rejected; lwIP and mbedTLS run without the C heap; Ada boundary code proved | Vol 3 "Wi-Fi Bring-Up" and "TCP/IP, MQTT and TLS" |
+| 3 | Coprocessor link protocol over SPI, Ada side proved, ESP32 coprocessor firmware command set (firmware in a separate repository, decision 10), Matter commands, CoAP, OTA checking, provisioning | Link decoder, encoder and state machine proved; link survives injected CRC errors and resets; a Matter attribute set from the Ada MCU is visible to a Matter controller through the coprocessor; OTA rejects bad signatures and downgrades; A/B rollback demonstrated | Vol 3 "Bootloaders and Over-the-Air Updates"; capstone "Keel Weather Node" |
 | 4 | Selective native ports: Matter TLV codec and data model in SPARK; much later, maybe a minimal native IPv6/UDP stack for Thread | Each port justified by a use case; proved; interop-tested | Later volumes |
 
-## 15. Open questions
+## 15. Decisions
 
-1. **Doc location and status line**: this draft puts the document in
-   `docs/design/`, beside `docs/adr/`. Is that where design documents
-   should live?
-2. **Status type**: is a separate `Keel.Net.Net_Status` that repeats
-   `Keel.Device.Status`'s literals acceptable as the "additive
-   extension", or should `Keel.Device.Status` itself gain the new
-   literals?
-3. **Socket buffers**: caller-owned arrays passed at `Open_*` (as
-   sketched), or discriminant-sized components of the socket?
-4. **Stream abstraction**: should TLS and plain TCP share a
-   `Stream_Handle` interface that MQTT and HTTP are written against?
-5. **Link payload encoding**: CBOR or fixed binary fields for the
-   coprocessor protocol? UART framing: byte stuffing (COBS) or rely on
-   length and CRC?
-6. **Link transport priority**: SPI or UART first for the coprocessor?
-7. **TLS on the coprocessor backend**: terminated on the ESP32, or on
-   the Ada MCU over a coprocessor socket?
-8. **mbedTLS version**: 3.6 LTS or 4.x, and how the secure element
-   plugs in.
-9. **MQTT scope for phase 1**: QoS 2 and session persistence, or QoS
-   0/1 first?
-10. **Coprocessor firmware**: does Keel maintain the ESP32 firmware
-    (and in which repository), or only specify the protocol?
+The open questions of the first draft were decided by Vincent on
+17 December 2026.
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | Where design docs live | Design docs live in `docs/design/` | Keeps them beside `docs/adr/`, outside the `guide/` docs site |
+| 2 | Status type | A separate `Keel.Net.Net_Status` that starts with the `Keel.Device.Status` values in the same order; `Keel.Device.Status` stays unchanged | Device bindings are unaffected, and existing exhaustive `case` statements on `Keel.Device.Status` keep compiling (section 7) |
+| 3 | Socket buffers | Caller-owned socket buffers, passed at open | The application decides sizes and placement; sockets carry no large discriminant-sized arrays (sections 4.2 and 5) |
+| 4 | Stream abstraction | Plain TCP and TLS share one stream interface, which MQTT and HTTP are written against | One protocol implementation serves plain and TLS connections (section 4.5) |
+| 5 | Link payload encoding and UART framing | Fixed binary fields for coprocessor link payloads, not CBOR; UART frames use COBS | Fixed layouts are known at compile time and simple to bound in SPARK; COBS delimits UART frames unambiguously with a zero byte (section 8.3) |
+| 6 | Link transport order | SPI first for the coprocessor link | Chip select bounds each transaction, and it uses the existing `SPI_Handle` |
+| 7 | TLS on the coprocessor backend | TLS ends on the Ada MCU, so the coprocessor never sees plaintext | Plaintext and keys stay on the proved Ada side; the coprocessor carries only ciphertext (section 9.1) |
+| 8 | mbedTLS version and secure element | mbedTLS 3.6 LTS; the secure element plugs in through PSA crypto drivers | 3.6 is a long-term-support branch; PSA drivers give a defined way to keep private keys in the element (section 9.2) |
+| 9 | MQTT scope for phase 1 | Phase 1 MQTT supports QoS 0 and 1 only; QoS 2 and saved sessions come later | Keeps the first proved client smaller; QoS 2 and session storage add state (section 4.4) |
+| 10 | Coprocessor firmware | Keel specifies the coprocessor protocol now; the ESP32 firmware will live in a separate repo later | Keeps the C/C++ firmware and its SDK out of the Ada repository |
 
 ## References
 
@@ -810,6 +856,9 @@ Proof results go on the proof page (`guide/concepts/proof.md`) through
   <https://github.com/project-chip/connectedhomeip>
 - [esphosted] Espressif, *ESP-Hosted* repository.
   <https://github.com/espressif/esp-hosted>
+- [cobs] S. Cheshire and M. Baker, "Consistent Overhead Byte
+  Stuffing", IEEE/ACM Transactions on Networking, 1999.
+  <https://doi.org/10.1109/90.769765>
 - Raspberry Pi, *Pico 2 W* datasheet (CYW43439 connected to the RP2350
   via SPI). <https://datasheets.raspberrypi.com/picow/pico-2-w-datasheet.pdf>
 
@@ -831,3 +880,4 @@ Proof results go on the proof page (`guide/concepts/proof.md`) through
 [espmatterrepo]: https://github.com/espressif/esp-matter
 [chip]: https://github.com/project-chip/connectedhomeip
 [esphosted]: https://github.com/espressif/esp-hosted
+[cobs]: https://doi.org/10.1109/90.769765
