@@ -1,0 +1,37 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Experimental. MCU-agnostic mbedTLS 3.6 LTS wrapper over
+--  Keel.Net.Stream. Built for host and embedded targets alike (ARM,
+--  RISC-V, Xtensa), with each target getting its own object and
+--  library directories.
+with "config/keel_net_tls_config.gpr";
+with "keel_core.gpr";
+with "keel_device.gpr";
+with "keel_net.gpr";
+
+project Keel_Net_Tls is
+   for Languages use ("Ada", "C");
+   for Library_Name use "Keel_Net_Tls";
+   for Library_Kind use "static";
+   for Source_Dirs use
+     ("src/",
+      "config/",
+      "vendor/mbedtls/library/");
+   for Object_Dir use "obj/" & Project'Target & "/"
+     & Keel_Net_Tls_Config.Build_Profile;
+   for Library_Dir use "lib/" & Project'Target;
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Keel_Net_Tls_Config.Ada_Compiler_Switches & ("-gnat2022");
+      for Default_Switches ("C") use
+        ("-std=c99",
+         "-Os",
+         "-ffunction-sections",
+         "-fdata-sections",
+         "-I" & Project'Project_Dir & "src",
+         "-I" & Project'Project_Dir & "vendor/mbedtls/include",
+         "-I" & Project'Project_Dir & "vendor/mbedtls/library",
+         "-DMBEDTLS_CONFIG_FILE=<keel_mbedtls_config.h>");
+   end Compiler;
+end Keel_Net_Tls;
