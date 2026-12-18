@@ -1,0 +1,17 @@
+name = "keel_net_lwip"
+description = "Experimental: lwIP 2.2.1 backend for Keel.Net over any Keel.Net.Link"
+version = "0.1.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "network", "lwip", "tcp", "spark", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+keel_device = "*"
+keel_net = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }
+keel_device = { path = "../keel_device" }
+keel_net = { path = "../keel_net" }
