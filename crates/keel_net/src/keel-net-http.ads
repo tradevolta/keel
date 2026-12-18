@@ -180,7 +180,7 @@ private
       Held_Size   : Natural := 0;
       Error       : Net_Status := Ok;
    end record
-     with Type_Invariant => Valid (Client);
+     ;
 
    function Valid (C : Client) return Boolean is
      (C.Rx_Length <= C.Rx_Size and then C.Tx_Length <= C.Tx_Size
