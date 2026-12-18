@@ -1,0 +1,48 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Host test. Beside the test sources, it builds a second copy of the
+--  lwIP stack and its shim from keel_net_lwip with every C symbol
+--  renamed (peer/peer_rename.h), driven by LWIP_Peer, so two lwIP
+--  stacks can talk over the virtual wire in one program.
+with "config/lwip_host_config.gpr";
+with "keel_net_lwip.gpr";
+with "keel_net_tls.gpr";
+
+project Lwip_Host is
+   for Languages use ("Ada", "C");
+   for Source_Dirs use
+     ("src/",
+      "config/",
+      "peer/",
+      "srv/",
+      "../../crates/keel_net_lwip/src/");
+   for Source_Files use
+     ("lwip_host.adb", "rig.ads", "tls_server.ads", "tls_server.adb", "host_platform.ads", "host_platform.adb", "checks.ads", "checks.adb",
+      "virtual_wire.ads", "virtual_wire.adb",
+      "keel-net-lwip_peer.ads", "keel-net-lwip_peer.adb",
+      "peer_acd.c", "peer_autoip.c", "peer_def.c", "peer_dhcp.c", "peer_etharp.c", "peer_ethernet.c", "peer_icmp.c", "peer_inet_chksum.c", "peer_init.c", "peer_ip.c", "peer_ip4.c", "peer_ip4_addr.c", "peer_ip4_frag.c", "peer_keel_lwip_shim.c", "peer_keel_lwip_support.c", "peer_mem.c", "peer_memp.c", "peer_netif.c", "peer_pbuf.c", "peer_stats.c", "peer_sys.c", "peer_tcp.c", "peer_tcp_in.c", "peer_tcp_out.c", "peer_timeouts.c", "peer_udp.c", "srv_aes.c", "srv_aesce.c", "srv_aesni.c", "srv_aria.c", "srv_asn1parse.c", "srv_asn1write.c", "srv_base64.c", "srv_bignum.c", "srv_bignum_core.c", "srv_bignum_mod.c", "srv_bignum_mod_raw.c", "srv_block_cipher.c", "srv_camellia.c", "srv_ccm.c", "srv_chacha20.c", "srv_chachapoly.c", "srv_cipher.c", "srv_cipher_wrap.c", "srv_cmac.c", "srv_constant_time.c", "srv_ctr_drbg.c", "srv_debug.c", "srv_des.c", "srv_dhm.c", "srv_ecdh.c", "srv_ecdsa.c", "srv_ecjpake.c", "srv_ecp.c", "srv_ecp_curves.c", "srv_ecp_curves_new.c", "srv_entropy.c", "srv_entropy_poll.c", "srv_error.c", "srv_gcm.c", "srv_hkdf.c", "srv_hmac_drbg.c", "srv_lmots.c", "srv_lms.c", "srv_md.c", "srv_md5.c", "srv_memory_buffer_alloc.c", "srv_mps_reader.c", "srv_mps_trace.c", "srv_net_sockets.c", "srv_nist_kw.c", "srv_oid.c", "srv_padlock.c", "srv_pem.c", "srv_pk.c", "srv_pk_ecc.c", "srv_pk_wrap.c", "srv_pkcs12.c", "srv_pkcs5.c", "srv_pkcs7.c", "srv_pkparse.c", "srv_pkwrite.c", "srv_platform.c", "srv_platform_util.c", "srv_poly1305.c", "srv_psa_crypto.c", "srv_psa_crypto_aead.c", "srv_psa_crypto_cipher.c", "srv_psa_crypto_client.c", "srv_psa_crypto_driver_wrappers_no_static.c", "srv_psa_crypto_ecp.c", "srv_psa_crypto_ffdh.c", "srv_psa_crypto_hash.c", "srv_psa_crypto_mac.c", "srv_psa_crypto_pake.c", "srv_psa_crypto_random.c", "srv_psa_crypto_rsa.c", "srv_psa_crypto_se.c", "srv_psa_crypto_slot_management.c", "srv_psa_crypto_storage.c", "srv_psa_its_file.c", "srv_psa_util.c", "srv_ripemd160.c", "srv_rsa.c", "srv_rsa_alt_helpers.c", "srv_sha1.c", "srv_sha256.c", "srv_sha3.c", "srv_sha512.c", "srv_ssl_cache.c", "srv_ssl_ciphersuites.c", "srv_ssl_client.c", "srv_ssl_cookie.c", "srv_ssl_debug_helpers_generated.c", "srv_ssl_msg.c", "srv_ssl_ticket.c", "srv_ssl_tls.c", "srv_ssl_tls12_client.c", "srv_ssl_tls12_server.c", "srv_ssl_tls13_client.c", "srv_ssl_tls13_generic.c", "srv_ssl_tls13_keys.c", "srv_ssl_tls13_server.c", "srv_threading.c", "srv_timing.c", "srv_tls.c", "srv_version.c", "srv_version_features.c", "srv_x509.c", "srv_x509_create.c", "srv_x509_crl.c", "srv_x509_crt.c", "srv_x509_csr.c", "srv_x509write.c", "srv_x509write_crt.c", "srv_x509write_csr.c");
+   for Object_Dir use "obj/" & Lwip_Host_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("lwip_host.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Lwip_Host_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnata");
+      for Default_Switches ("C") use
+        ("-std=c99",
+         "-O2",
+         "-fno-builtin",
+         "-include",
+         Project'Project_Dir & "peer/peer_rename.h",
+         "-I" & Project'Project_Dir & "../../crates/keel_net_lwip/src",
+         "-I" & Project'Project_Dir & "../../crates/keel_net_lwip/src/port",
+         "-I" & Project'Project_Dir
+           & "../../crates/keel_net_lwip/vendor/lwip/src/include",
+         "-I" & Project'Project_Dir & "srv",
+         "-I" & Project'Project_Dir
+           & "../../crates/keel_net_tls/vendor/mbedtls/include",
+         "-I" & Project'Project_Dir
+           & "../../crates/keel_net_tls/vendor/mbedtls/library",
+         "-DMBEDTLS_CONFIG_FILE=<srv_config.h>");
+   end Compiler;
+end Lwip_Host;

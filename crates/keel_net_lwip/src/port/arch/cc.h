@@ -8,6 +8,14 @@
 
 #define LWIP_NO_CTYPE_H 1
 
+/* lwIP typedefs ssize_t as int unless SSIZE_MAX is defined, which
+ * clashes with newlib's 64-bit ssize_t (pulled in by mem.c's stdio.h)
+ * on RISC-V 64 and other LP64 targets. Take ssize_t from sys/types.h
+ * and tell lwIP not to define it; no unistd.h is used. */
+#include <sys/types.h>
+#define SSIZE_MAX __SIZE_MAX__
+#define LWIP_NO_UNISTD_H 1
+
 #define LWIP_PLATFORM_DIAG(x)   do { } while (0)
 extern void keel_lwip_assert_failed(void);
 #define LWIP_PLATFORM_ASSERT(x) do { keel_lwip_assert_failed(); } while (0)

@@ -8,7 +8,8 @@ project Net_Proof is
       "../../crates/keel_device/src/",
       "../../crates/keel_net/src/",
       "../../crates/keel_net_w5500/src/",
-      "../../crates/keel_net_tls/src/");
+      "../../crates/keel_net_tls/src/",
+      "../../crates/keel_net_lwip/src/");
    for Source_Files use
      ("keel.ads", "keel-gpio.ads", "keel-time.ads",
       "keel-device.ads",
@@ -20,7 +21,10 @@ project Net_Proof is
       "keel-net-mqtt.ads", "keel-net-mqtt.adb",
       "keel-net-mqtt-codec.ads", "keel-net-mqtt-codec.adb",
       "keel-net-w5500_frames.ads", "keel-net-w5500_frames.adb",
-      "keel-net-tls_state.ads", "keel-net-tls_state.adb");
+      "keel-net-tls_state.ads", "keel-net-tls_state.adb",
+      "keel-net-link.ads",
+      "keel-net-backend.ads", "keel-net-backend.adb",
+      "keel-net-lwip_state.ads", "keel-net-lwip_state.adb");
    for Object_Dir use "obj/";
    for Create_Missing_Dirs use "True";
 

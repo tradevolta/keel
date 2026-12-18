@@ -29,6 +29,7 @@ project Keel_Net_Lwip is
       for Default_Switches ("C") use
         ("-std=c99",
          "-Os",
+         "-fno-builtin",
          "-ffunction-sections",
          "-fdata-sections",
          "-I" & Project'Project_Dir & "src",
