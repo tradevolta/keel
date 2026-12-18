@@ -83,7 +83,7 @@ is
    begin
       Code := 0;
       Minor := 0;
-      Last := Input'First;
+      Last := 0;
       LE := Line_End (Input);
       if LE = 0 then
          --  Longer than any buffer that holds it: still Incomplete,
@@ -109,7 +109,8 @@ is
       while K < CE and then At_Pos (Input, K) in 48 .. 57 loop
          pragma Loop_Invariant (K in 9 .. CE);
          pragma Loop_Invariant (Digits_Seen = K - 9);
-         pragma Loop_Invariant (Value < 1_000);
+         pragma Loop_Invariant (Digits_Seen <= 2);
+         pragma Loop_Invariant (Value < 100);
          exit when Digits_Seen = 3;
          Value := Value * 10 + Natural (At_Pos (Input, K) - 48);
          Digits_Seen := Digits_Seen + 1;
@@ -196,7 +197,8 @@ is
                --  A list "1, 1" is not accepted
                return;
             end if;
-            if Value > (Max_Body_Length - LL (At_Pos (Input, K) - 48)) / 10
+            if Value > (Max_Body_Length - 9) / 10
+              or else Value * 10 > Max_Body_Length - LL (At_Pos (Input, K) - 48)
             then
                return;
             end if;
@@ -229,7 +231,7 @@ is
    begin
       Content_Length := -1;
       Chunked := False;
-      Last := Input'First;
+      Last := 0;
       loop
          pragma Loop_Invariant (Pos <= Input'Length);
          pragma Loop_Invariant (CL in -1 .. Max_Body_Length);
@@ -280,7 +282,7 @@ is
       Count : Natural := 0;
    begin
       Size := 0;
-      Last := Input'First;
+      Last := 0;
       LE := Line_End (Input);
       if LE = 0 then
          Stat := Incomplete;
@@ -293,7 +295,8 @@ is
          pragma Loop_Invariant (K in 0 .. CE);
          pragma Loop_Invariant (Count = K);
          pragma Loop_Invariant (Value <= Max_Body_Length);
-         if Value > (Max_Body_Length - LL (Hex (At_Pos (Input, K)))) / 16
+         if Value > (Max_Body_Length - 15) / 16
+           or else Value * 16 > Max_Body_Length - LL (Hex (At_Pos (Input, K)))
          then
             Stat := Malformed;
             return;
@@ -358,6 +361,7 @@ is
             C.Rx (K) := C.Rx (K + N);
          end loop;
          C.Rx_Length := Left;
+         C.Held_Size := 0;
       end if;
    end Drop;
 
@@ -438,8 +442,8 @@ is
                      return False;
                   end if;
                   for J in Name'Range loop
-                     if Character'Pos (S (K + J - Name'First)) >= 128
-                       or else Lower (Character'Pos (S (K + J - Name'First)))
+                     if Character'Pos (S (K + (J - Name'First))) >= 128
+                       or else Lower (Character'Pos (S (K + (J - Name'First))))
                                /= Character'Pos (Name (J))
                      then
                         return False;
@@ -490,7 +494,7 @@ is
          end loop;
       end Put_Text;
 
-      Image : String (1 .. 20);
+      Image : String (1 .. 20) := [others => '0'];
       Img_First : Natural;
       N : Natural;
    begin
@@ -512,6 +516,13 @@ is
 
       --  Size: "GET " + path + " HTTP/1.1" CRLF + "Host: " + host CRLF
       --  + "Connection: close" CRLF + extra + body headers + CRLF + body
+      if Path'Length > C.Tx_Size or else Host'Length > C.Tx_Size
+        or else Extra_Headers'Length > C.Tx_Size
+        or else Body_Data'Length > C.Tx_Size
+      then
+         Stat := No_Resources;
+         return;
+      end if;
       Need := 4 + Path'Length + 9 + 2 + 6 + Host'Length + 2 + 17 + 2
               + Extra_Headers'Length + 2;
       if Verb = HEAD then

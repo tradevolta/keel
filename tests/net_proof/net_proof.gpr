@@ -20,6 +20,8 @@ project Net_Proof is
       "keel-net-dns.ads", "keel-net-dns.adb",
       "keel-net-mqtt.ads", "keel-net-mqtt.adb",
       "keel-net-mqtt-codec.ads", "keel-net-mqtt-codec.adb",
+      "keel-net-mqtt-v5.ads", "keel-net-mqtt-v5.adb",
+      "keel-net-http.ads", "keel-net-http.adb",
       "keel-net-w5500_frames.ads", "keel-net-w5500_frames.adb",
       "keel-net-tls_state.ads", "keel-net-tls_state.adb",
       "keel-net-link.ads",

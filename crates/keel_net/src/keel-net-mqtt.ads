@@ -1,6 +1,6 @@
 --  SPDX-License-Identifier: Apache-2.0
---  Keel.Net.MQTT (experimental): an MQTT 3.1.1 client at QoS 0 and 1
---  (design section 4.4, decision 9), in SPARK and proved free of
+--  Keel.Net.MQTT (experimental): an MQTT 3.1.1 or MQTT 5.0 client at
+--  QoS 0 and 1 (design section 4.4, decision 9), in SPARK and proved free of
 --  run-time errors. It runs over any Keel.Net.Stream (decision 4): a
 --  TCP_Stream now, a TLS stream in phase 2. It never blocks: each call
 --  queues a packet in the client's send buffer and writes what the
@@ -17,6 +17,30 @@ is
    use type Keel.Time.Time_Span;
 
    type MQTT_Version is (V_3_1_1, V_5);
+
+   --  MQTT 5.0 (OASIS MQTT Version 5.0, 2019), a client of Version V_5:
+   --  * CONNECT at protocol level 5 with Clean Start and no will; it
+   --    sends Maximum Packet Size = Rx_Size, so the server sends no
+   --    larger packet, and nothing else: no Topic Alias Maximum (0),
+   --    so no Topic Alias may arrive [MQTT-3.3.2-8].
+   --  * Properties are parsed and checked on every packet received
+   --    (CONNACK, PUBLISH, PUBACK, SUBACK, UNSUBACK, DISCONNECT): each
+   --    well-formed, allowed in that packet, not repeated unless
+   --    allowed, with bounded Variable Byte Integers in shortest form.
+   --    Kept: CONNACK Receive Maximum, Maximum QoS, Maximum Packet
+   --    Size, Server Keep Alive, Retain Available; the Reason String.
+   --  * Reason codes of CONNACK, PUBACK, SUBACK, UNSUBACK and a server
+   --    DISCONNECT are checked and kept (Reason_Code_Of).
+   --  * PUBLISH carries an empty Property Length; a received one may
+   --    carry properties, which are checked and skipped.
+   --  * A server DISCONNECT ends the connection (Connection_Closed).
+   --  * QoS 0 and 1 only (decision 9).
+   --  Not supported: wills, AUTH and enhanced authentication, Topic
+   --  Alias, Subscription Identifiers sent by the client, sending
+   --  User Properties, Request/Response, saved sessions (Clean Start
+   --  False), Flow control by Receive Maximum (one subscribe at a
+   --  time, as in 3.1.1), Server Keep Alive replacing the client's
+   --  (the client keeps its own), DISCONNECT with a reason.
    --  QoS 2 comes later, with saved sessions (decision 9)
    type QoS is (At_Most_Once, At_Least_Once);
 
@@ -52,7 +76,8 @@ is
    --  Send CONNECT on Stream, which must already be connected (a
    --  TCP_Stream after its Connect). State becomes Connecting, then
    --  Connected when Step reads the CONNACK. In_Use: not Disconnected
-   --  or Failed. Not_Supported: V_5, or Clean_Start False.
+   --  or Failed. Not_Supported: Clean_Start False.
+   --  (V_5 sends an MQTT 5.0 CONNECT.)
    --  Invalid_Config: a client identifier or user name that is not
    --  valid text, or a password without a user name. Not_Connected:
    --  the stream is not open. No_Resources: CONNECT is larger than
@@ -143,6 +168,18 @@ is
    function Retain_Of (C : Client) return Boolean;
    function Level_Of (C : Client) return QoS;
 
+   --  MQTT 5.0 only (V_3_1_1: 0 and the defaults)
+   --  The reason code of the last CONNACK, PUBACK, SUBACK, UNSUBACK or
+   --  server DISCONNECT (MQTT 5.0 section 2.4)
+   function Reason_Code_Of (C : Client) return Interfaces.Unsigned_8;
+   --  From the CONNACK properties; defaults when absent
+   function Server_Receive_Maximum_Of (C : Client) return Natural;
+   function Server_Maximum_QoS_Of (C : Client) return Natural;
+   function Server_Max_Packet_Size_Of (C : Client) return Natural;
+   function Server_Retain_Available_Of (C : Client) return Boolean;
+   --  A server DISCONNECT ended the connection
+   function Server_Disconnected_Of (C : Client) return Boolean;
+
 private
    type Id_Table is array (Pending_Size range <>) of Interfaces.Unsigned_16;
 
@@ -173,6 +210,13 @@ private
       Last_Sent  : Keel.Time.Time := 0;
       Waiting    : Boolean := False;  --  for CONNACK or PINGRESP
       Wait_Start : Keel.Time.Time := 0;
+      --  MQTT 5.0
+      Reason     : Interfaces.Unsigned_8 := 0;
+      S_Receive_Max : Natural := 65_535;
+      S_Max_QoS  : Natural := 2;
+      S_Max_Packet : Natural := 0;
+      S_Retain_OK : Boolean := True;
+      S_Disconnect : Boolean := False;
    end record
      with Type_Invariant => Valid (Client);
 
@@ -196,4 +240,16 @@ private
    function Duplicate_Of (C : Client) return Boolean is (C.Msg_Dup);
    function Retain_Of (C : Client) return Boolean is (C.Msg_Retain);
    function Level_Of (C : Client) return QoS is (C.Msg_Level);
+   function Reason_Code_Of (C : Client) return Interfaces.Unsigned_8 is
+     (C.Reason);
+   function Server_Receive_Maximum_Of (C : Client) return Natural is
+     (C.S_Receive_Max);
+   function Server_Maximum_QoS_Of (C : Client) return Natural is
+     (C.S_Max_QoS);
+   function Server_Max_Packet_Size_Of (C : Client) return Natural is
+     (C.S_Max_Packet);
+   function Server_Retain_Available_Of (C : Client) return Boolean is
+     (C.S_Retain_OK);
+   function Server_Disconnected_Of (C : Client) return Boolean is
+     (C.S_Disconnect);
 end Keel.Net.MQTT;
