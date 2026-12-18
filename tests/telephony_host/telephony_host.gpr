@@ -1,0 +1,17 @@
+--  SPDX-License-Identifier: Apache-2.0
+with "config/telephony_host_config.gpr";
+with "keel_core.gpr";
+with "keel_device.gpr";
+with "keel_telephony.gpr";
+with "keel_host.gpr";
+project Telephony_Host is
+   for Source_Dirs use ("src/");
+   for Object_Dir use "obj/" & Telephony_Host_Config.Build_Profile;
+   for Exec_Dir use "bin";
+   for Create_Missing_Dirs use "True";
+   for Main use ("telephony_host.adb");
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Telephony_Host_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnata");
+   end Compiler;
+end Telephony_Host;
