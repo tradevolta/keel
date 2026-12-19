@@ -106,7 +106,9 @@ is
    function Body_Received_Of (C : Client) return Long_Long_Integer
      with Post => Body_Received_Of'Result in 0 .. Max_Body_Length;
    --  Why the client failed; Ok unless Failed
-   function Error_Of (C : Client) return Net_Status;
+   function Error_Of (C : Client) return Net_Status
+     with Post => (if State_Of (C) = Failed then Error_Of'Result /= Ok
+                   else Error_Of'Result = Ok);
 
    ----------------------------------------------------------------
    --  The parsers, for tests and fuzzing. Input starts at its First.
@@ -181,6 +183,20 @@ private
       Error       : Net_Status := Ok;
    end record
      with Type_Invariant => Valid (Client);
+
+   procedure Clear (C : in out Client)
+     with Post => Valid (C)
+       and then C.State = P_Idle
+       and then C.Rx_Length = 0
+       and then C.Tx_Length = 0
+       and then C.Tx_Sent = 0
+       and then not C.Held
+       and then C.Held_Size = 0
+       and then C.Code = 0
+       and then C.Error = Ok
+       and then C.Received = 0
+       and then C.Left = 0
+       and then C.Length = 0;
 
    function Valid (C : Client) return Boolean is
      (C.Rx_Length <= C.Rx_Size and then C.Tx_Length <= C.Tx_Size

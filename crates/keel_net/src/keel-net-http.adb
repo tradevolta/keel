@@ -352,6 +352,8 @@ is
    procedure Fail (C : in out Client; Why : Net_Status; Stat : out Net_Status)
      with Pre  => Valid (C) and then Why /= Ok and then not C.Held,
           Post => Valid (C) and then C.State = P_Failed
+                  and then not C.Held
+                  and then C.Rx_Length = C.Rx_Length'Old
    is
    begin
       C.State := P_Failed;
@@ -363,6 +365,12 @@ is
    procedure Drop (C : in out Client; N : Natural)
      with Pre  => Valid (C) and then N <= C.Rx_Length and then not C.Held,
           Post => Valid (C) and then C.Rx_Length = C.Rx_Length'Old - N
+                  and then not C.Held
+                  and then C.State = C.State'Old
+                  and then C.Error = C.Error'Old
+                  and then C.Code = C.Code'Old
+                  and then C.Received = C.Received'Old
+                  and then C.Left = C.Left'Old
    is
       Left : constant Natural := C.Rx_Length - N;
    begin
@@ -386,7 +394,7 @@ is
       end if;
    end Release;
 
-   procedure Reset (C : in out Client) is
+   procedure Clear (C : in out Client) is
    begin
       C.State := P_Idle;
       C.Rx_Length := 0;
@@ -402,6 +410,11 @@ is
       C.Held := False;
       C.Held_Size := 0;
       C.Error := Ok;
+   end Clear;
+
+   procedure Reset (C : in out Client) is
+   begin
+      Clear (C);
    end Reset;
 
    function Clean_Token (S : String) return Boolean is
@@ -548,7 +561,9 @@ is
          return;
       end if;
 
-      Reset (C);
+      Clear (C);
+      pragma Assert (C.Tx_Sent = 0 and then not C.Held
+                     and then C.Code = 0 and then C.Error = Ok);
       case Verb is
          when GET  => Put_Text ("GET ");
          when HEAD => Put_Text ("HEAD ");
@@ -567,14 +582,55 @@ is
             Put_Text ("0");
          else
             Img_First := Image'Last + 1;
-            for D in 1 .. 10 loop
-               pragma Loop_Invariant (Img_First in 11 .. Image'Last + 1);
-               pragma Loop_Invariant (N > 0);
+            --  Natural has at most ten decimal digits
+            Img_First := Img_First - 1;
+            Image (Img_First) := Character'Val (48 + N mod 10);
+            N := N / 10;
+            if N > 0 then
                Img_First := Img_First - 1;
                Image (Img_First) := Character'Val (48 + N mod 10);
                N := N / 10;
-               exit when N = 0;
-            end loop;
+            end if;
+            if N > 0 then
+               Img_First := Img_First - 1;
+               Image (Img_First) := Character'Val (48 + N mod 10);
+               N := N / 10;
+            end if;
+            if N > 0 then
+               Img_First := Img_First - 1;
+               Image (Img_First) := Character'Val (48 + N mod 10);
+               N := N / 10;
+            end if;
+            if N > 0 then
+               Img_First := Img_First - 1;
+               Image (Img_First) := Character'Val (48 + N mod 10);
+               N := N / 10;
+            end if;
+            if N > 0 then
+               Img_First := Img_First - 1;
+               Image (Img_First) := Character'Val (48 + N mod 10);
+               N := N / 10;
+            end if;
+            if N > 0 then
+               Img_First := Img_First - 1;
+               Image (Img_First) := Character'Val (48 + N mod 10);
+               N := N / 10;
+            end if;
+            if N > 0 then
+               Img_First := Img_First - 1;
+               Image (Img_First) := Character'Val (48 + N mod 10);
+               N := N / 10;
+            end if;
+            if N > 0 then
+               Img_First := Img_First - 1;
+               Image (Img_First) := Character'Val (48 + N mod 10);
+               N := N / 10;
+            end if;
+            if N > 0 then
+               Img_First := Img_First - 1;
+               Image (Img_First) := Character'Val (48 + N mod 10);
+               N := N / 10;
+            end if;
             Put_Text (Image (Img_First .. Image'Last));
          end if;
          Put_Text (ASCII.CR & ASCII.LF);
@@ -588,6 +644,13 @@ is
       C.Tx_Length := Pos;
       C.Verb := Verb;
       C.State := P_Sending;
+      pragma Assert (C.Rx_Length <= C.Rx_Size);
+      pragma Assert (C.Tx_Length <= C.Tx_Size);
+      pragma Assert (C.Tx_Sent <= C.Tx_Length);
+      pragma Assert (C.Held_Size <= C.Rx_Length);
+      pragma Assert (not C.Held);
+      pragma Assert (C.Code = 0);
+      pragma Assert (C.Error = Ok);
       Stat := Ok;
    end Start;
 
@@ -597,6 +660,9 @@ is
                   and then Want <= C.Rx_Length
                   and then LL (Want) <= Max_Body_Length - C.Received,
           Post => Valid (C)
+                  and then C.Left = C.Left'Old
+                  and then (if Want > 0 then C.Held and then C.State = P_Body
+                            else not C.Held)
    is
    begin
       if Want = 0 then
@@ -609,17 +675,450 @@ is
       Stat := Ok;
    end Deliver;
 
+   procedure Do_Status
+     (C : in out Client; Closed : Boolean; Stat : out Net_Status;
+      Continue : out Boolean)
+     with Pre  => Valid (C) and then not C.Held
+                  and then C.State = P_Status,
+          Post => Valid (C)
+                  and then (if Continue then not C.Held
+                    and then C.State in P_Status | P_Headers | P_Body
+                      | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF
+                      | P_Trailers
+                    and then C.Rx_Length * 16 + Rank (C.State)
+                      < C.Rx_Length'Old * 16 + Rank (C.State'Old))
+   is
+      PS : Parse_Status;
+      Code, Minor, Last : Natural;
+   begin
+      Stat := Ok;
+      Continue := False;
+               Parse_Status_Line (C.Rx (1 .. C.Rx_Length), Code, Minor,
+                                  Last, PS);
+               if PS = Incomplete then
+                  if C.Rx_Length = C.Rx_Size then
+                     Fail (C, No_Resources, Stat);
+                  elsif Closed then
+                     Fail (C, Connection_Closed, Stat);
+                  else
+                     Stat := Would_Block;
+                  end if;
+                  return;
+               elsif PS /= Ok then
+                  Fail (C, Protocol_Error, Stat);
+                  return;
+               end if;
+               pragma Assert (Code in 100 .. 999);
+               C.Code := Code;
+               pragma Assert (Valid (C));
+               pragma Assert (Last in 1 .. C.Rx_Length);
+               Drop (C, Last);
+               pragma Assert (not C.Held and then C.Error = Ok);
+               pragma Assert (C.Rx_Length <= C.Rx_Size);
+               C.State := P_Headers;
+               pragma Assert (not C.Held);
+               pragma Assert (C.Error = Ok);
+               pragma Assert (C.Code in 100 .. 999);
+               pragma Assert (Valid (C));
+      Continue := C.State in P_Status | P_Headers | P_Body
+        | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF | P_Trailers
+        and then not C.Held;
+   end Do_Status;
+
+   procedure Do_Headers
+     (C : in out Client; Closed : Boolean; Stat : out Net_Status;
+      Continue : out Boolean)
+     with Pre  => Valid (C) and then not C.Held
+                  and then C.State = P_Headers,
+          Post => Valid (C)
+                  and then (if Continue then not C.Held
+                    and then C.State in P_Status | P_Headers | P_Body
+                      | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF
+                      | P_Trailers
+                    and then C.Rx_Length * 16 + Rank (C.State)
+                      < C.Rx_Length'Old * 16 + Rank (C.State'Old))
+   is
+      PS : Parse_Status;
+      Last : Natural;
+      CL : LL;
+      Is_Chunked : Boolean;
+   begin
+      Stat := Ok;
+      Continue := False;
+               Parse_Headers
+                 (C.Rx (1 .. C.Rx_Length), CL, Is_Chunked, Last, PS);
+               if PS = Incomplete then
+                  if C.Rx_Length = C.Rx_Size then
+                     Fail (C, No_Resources, Stat);
+                  elsif Closed then
+                     Fail (C, Connection_Closed, Stat);
+                  else
+                     Stat := Would_Block;
+                  end if;
+                  return;
+               elsif PS /= Ok then
+                  Fail (C, Protocol_Error, Stat);
+                  return;
+               end if;
+               Drop (C, Last);
+               C.Head_Parsed := True;
+               if C.Code in 100 .. 199 then
+                  C.Code := 0;
+                  C.Head_Parsed := False;
+                  C.State := P_Status;
+               elsif C.Verb = HEAD or else C.Code in 204 | 304 then
+                  C.Framing := No_Body;
+                  C.State := P_Complete;
+                  Stat := Ok;
+                  return;
+               elsif Is_Chunked then
+                  C.Framing := Chunked;
+                  C.State := P_Chunk_Size;
+               elsif CL >= 0 then
+                  C.Framing := Content_Length;
+                  C.Length := CL;
+                  C.Left := CL;
+                  if CL = 0 then
+                     C.State := P_Complete;
+                     Stat := Ok;
+                     return;
+                  end if;
+                  C.State := P_Body;
+               else
+                  C.Framing := Until_Close;
+                  C.State := P_Body;
+               end if;
+      Continue := C.State in P_Status | P_Headers | P_Body
+        | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF | P_Trailers
+        and then not C.Held;
+   end Do_Headers;
+
+   procedure Do_Body
+     (C : in out Client; Closed : Boolean; Stat : out Net_Status;
+      Continue : out Boolean)
+     with Pre  => Valid (C) and then not C.Held
+                  and then C.State = P_Body,
+          Post => Valid (C)
+                  and then (if Continue then not C.Held
+                    and then C.State in P_Status | P_Headers | P_Body
+                      | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF
+                      | P_Trailers
+                    and then C.Rx_Length * 16 + Rank (C.State)
+                      < C.Rx_Length'Old * 16 + Rank (C.State'Old))
+   is
+      Avail : Natural;
+   begin
+      Stat := Ok;
+      Continue := False;
+               if C.Framing = Chunked and then C.Left = 0 then
+                  C.State := P_Chunk_CRLF;
+               else
+                  if C.Framing in Content_Length | Chunked
+                    and then C.Left < LL (C.Rx_Length)
+                  then
+                     Avail := Natural (C.Left);
+                  else
+                     Avail := C.Rx_Length;
+                  end if;
+                  if LL (Avail) > Max_Body_Length - C.Received then
+                     Avail := Natural (Max_Body_Length - C.Received);
+                  end if;
+                  if Avail > 0 then
+                     declare
+                        Want : constant Natural := Avail;
+                        Left_Before : constant LL := C.Left;
+                     begin
+                        pragma Assert (Left_Before in 0 .. Max_Body_Length);
+                        if C.Framing in Content_Length | Chunked then
+                           pragma Assert (LL (Want) <= Left_Before);
+                        end if;
+                        Deliver (C, Want, Stat);
+                        pragma Assert (C.Left = Left_Before);
+                        if C.Framing in Content_Length | Chunked
+                          and then LL (Want) <= Left_Before
+                        then
+                           C.Left := Left_Before - LL (Want);
+                        end if;
+                        pragma Assert (Valid (C));
+                     end;
+                     return;
+                  end if;
+                  if C.Framing = Content_Length then
+                     if C.Left = 0 then
+                        C.State := P_Complete;
+                        Stat := Ok;
+                        return;
+                     end if;
+                     if C.Received = Max_Body_Length then
+                        Fail (C, No_Resources, Stat);
+                        return;
+                     end if;
+                  elsif C.Received = Max_Body_Length and then Closed then
+                     C.State := P_Complete;
+                     Stat := Ok;
+                     return;
+                  elsif C.Received = Max_Body_Length then
+                     Fail (C, No_Resources, Stat);
+                     return;
+                  end if;
+                  if Closed then
+                     if C.Framing = Until_Close then
+                        C.State := P_Complete;
+                        Stat := Ok;
+                     else
+                        Fail (C, Connection_Closed, Stat);
+                     end if;
+                     return;
+                  end if;
+                  Stat := Would_Block;
+                  return;
+               end if;
+      Continue := C.State in P_Status | P_Headers | P_Body
+        | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF | P_Trailers
+        and then not C.Held;
+   end Do_Body;
+
+   procedure Do_Chunk_Size
+     (C : in out Client; Closed : Boolean; Stat : out Net_Status;
+      Continue : out Boolean)
+     with Pre  => Valid (C) and then not C.Held
+                  and then C.State = P_Chunk_Size,
+          Post => Valid (C)
+                  and then (if Continue then not C.Held
+                    and then C.State in P_Status | P_Headers | P_Body
+                      | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF
+                      | P_Trailers
+                    and then C.Rx_Length * 16 + Rank (C.State)
+                      < C.Rx_Length'Old * 16 + Rank (C.State'Old))
+   is
+      PS : Parse_Status;
+      Last : Natural;
+      Size : LL;
+   begin
+      Stat := Ok;
+      Continue := False;
+               Parse_Chunk_Size (C.Rx (1 .. C.Rx_Length), Size, Last, PS);
+               if PS = Incomplete then
+                  if C.Rx_Length = C.Rx_Size then
+                     Fail (C, No_Resources, Stat);
+                  elsif Closed then
+                     Fail (C, Connection_Closed, Stat);
+                  else
+                     Stat := Would_Block;
+                  end if;
+                  return;
+               elsif PS /= Ok then
+                  Fail (C, Protocol_Error, Stat);
+                  return;
+               end if;
+               Drop (C, Last);
+               if Size = 0 then
+                  C.State := P_Trailers;
+               else
+                  C.Left := Size;
+                  C.State := P_Chunk_Data;
+               end if;
+      Continue := C.State in P_Status | P_Headers | P_Body
+        | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF | P_Trailers
+        and then not C.Held;
+   end Do_Chunk_Size;
+
+   procedure Do_Chunk_Data
+     (C : in out Client; Closed : Boolean; Stat : out Net_Status;
+      Continue : out Boolean)
+     with Pre  => Valid (C) and then not C.Held
+                  and then C.State = P_Chunk_Data,
+          Post => Valid (C)
+                  and then (if Continue then not C.Held
+                    and then C.State in P_Status | P_Headers | P_Body
+                      | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF
+                      | P_Trailers
+                    and then C.Rx_Length * 16 + Rank (C.State)
+                      < C.Rx_Length'Old * 16 + Rank (C.State'Old))
+   is
+      Avail : Natural;
+   begin
+      Stat := Ok;
+      Continue := False;
+               if C.Left < LL (C.Rx_Length) then
+                  Avail := Natural (C.Left);
+               else
+                  Avail := C.Rx_Length;
+               end if;
+               if LL (Avail) > Max_Body_Length - C.Received then
+                  Fail (C, No_Resources, Stat);
+                  return;
+               end if;
+               if Avail > 0 then
+                  C.Left := C.Left - LL (Avail);
+                  C.State := P_Body;
+                  Deliver (C, Avail, Stat);
+                  return;
+               end if;
+               if C.Left = 0 then
+                  C.State := P_Chunk_CRLF;
+               elsif Closed then
+                  Fail (C, Connection_Closed, Stat);
+                  return;
+               else
+                  Stat := Would_Block;
+                  return;
+               end if;
+      Continue := C.State in P_Status | P_Headers | P_Body
+        | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF | P_Trailers
+        and then not C.Held;
+   end Do_Chunk_Data;
+
+   procedure Do_Chunk_CRLF
+     (C : in out Client; Closed : Boolean; Stat : out Net_Status;
+      Continue : out Boolean)
+     with Pre  => Valid (C) and then not C.Held
+                  and then C.State = P_Chunk_CRLF,
+          Post => Valid (C)
+                  and then (if Continue then not C.Held
+                    and then C.State in P_Status | P_Headers | P_Body
+                      | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF
+                      | P_Trailers
+                    and then C.Rx_Length * 16 + Rank (C.State)
+                      < C.Rx_Length'Old * 16 + Rank (C.State'Old))
+   is
+   begin
+      Stat := Ok;
+      Continue := False;
+               if C.Rx_Length = 0 then
+                  if Closed then
+                     Fail (C, Connection_Closed, Stat);
+                  else
+                     Stat := Would_Block;
+                  end if;
+                  return;
+               end if;
+               if C.Rx (1) = 10 then
+                  Drop (C, 1);
+               elsif C.Rx (1) = 13 then
+                  if C.Rx_Length < 2 then
+                     if Closed then
+                        Fail (C, Connection_Closed, Stat);
+                     else
+                        Stat := Would_Block;
+                     end if;
+                     return;
+                  end if;
+                  if C.Rx (2) /= 10 then
+                     Fail (C, Protocol_Error, Stat);
+                     return;
+                  end if;
+                  Drop (C, 2);
+               else
+                  Fail (C, Protocol_Error, Stat);
+                  return;
+               end if;
+               C.State := P_Chunk_Size;
+      Continue := C.State in P_Status | P_Headers | P_Body
+        | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF | P_Trailers
+        and then not C.Held;
+   end Do_Chunk_CRLF;
+
+   procedure Do_Trailers
+     (C : in out Client; Closed : Boolean; Stat : out Net_Status;
+      Continue : out Boolean)
+     with Pre  => Valid (C) and then not C.Held
+                  and then C.State = P_Trailers,
+          Post => Valid (C)
+                  and then (if Continue then not C.Held
+                    and then C.State in P_Status | P_Headers | P_Body
+                      | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF
+                      | P_Trailers
+                    and then C.Rx_Length * 16 + Rank (C.State)
+                      < C.Rx_Length'Old * 16 + Rank (C.State'Old))
+   is
+      PS : Parse_Status;
+      Last : Natural;
+      CL : LL;
+      Is_Chunked : Boolean;
+   begin
+      Stat := Ok;
+      Continue := False;
+               Parse_Headers
+                 (C.Rx (1 .. C.Rx_Length), CL, Is_Chunked, Last, PS);
+               if PS = Incomplete then
+                  if C.Rx_Length = C.Rx_Size then
+                     Fail (C, No_Resources, Stat);
+                  elsif Closed then
+                     Fail (C, Protocol_Error, Stat);
+                  else
+                     Stat := Would_Block;
+                  end if;
+                  return;
+               elsif PS /= Ok then
+                  Fail (C, Protocol_Error, Stat);
+                  return;
+               end if;
+               Drop (C, Last);
+               C.State := P_Complete;
+               Stat := Ok;
+   end Do_Trailers;
+
+   procedure Handle_One
+     (C : in out Client; Closed : Boolean; Stat : out Net_Status;
+      Continue : out Boolean)
+     with Pre  => Valid (C) and then not C.Held
+                  and then C.State in P_Status | P_Headers | P_Body
+                    | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF
+                    | P_Trailers,
+          Post => Valid (C)
+                  and then (if Continue then not C.Held
+                    and then C.State in P_Status | P_Headers | P_Body
+                      | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF
+                      | P_Trailers
+                    and then C.Rx_Length * 16 + Rank (C.State)
+                      < C.Rx_Length'Old * 16 + Rank (C.State'Old))
+   is
+   begin
+      case C.State is
+         when P_Status     => Do_Status (C, Closed, Stat, Continue);
+         when P_Headers    => Do_Headers (C, Closed, Stat, Continue);
+         when P_Body       => Do_Body (C, Closed, Stat, Continue);
+         when P_Chunk_Size => Do_Chunk_Size (C, Closed, Stat, Continue);
+         when P_Chunk_Data => Do_Chunk_Data (C, Closed, Stat, Continue);
+         when P_Chunk_CRLF => Do_Chunk_CRLF (C, Closed, Stat, Continue);
+         when P_Trailers   => Do_Trailers (C, Closed, Stat, Continue);
+         when others       =>
+            Stat := Ok;
+            Continue := False;
+      end case;
+   end Handle_One;
+
+   procedure Parse_Ready
+     (C : in out Client; Closed : Boolean; Stat : out Net_Status)
+     with Pre  => Valid (C) and then not C.Held
+                  and then C.State in P_Status | P_Headers | P_Body
+                    | P_Chunk_Size | P_Chunk_Data | P_Chunk_CRLF
+                    | P_Trailers,
+          Post => Valid (C)
+   is
+      Continue : Boolean;
+   begin
+      Stat := Ok;
+      loop
+         pragma Loop_Invariant (Valid (C));
+         pragma Loop_Invariant (not C.Held);
+         pragma Loop_Invariant
+           (C.State in P_Status | P_Headers | P_Body | P_Chunk_Size
+              | P_Chunk_Data | P_Chunk_CRLF | P_Trailers);
+         pragma Loop_Variant
+           (Decreases => C.Rx_Length * 16 + Rank (C.State));
+         Handle_One (C, Closed, Stat, Continue);
+         exit when not Continue;
+      end loop;
+   end Parse_Ready;
+
    procedure Step
      (C : in out Client; Stream : in out Stream_Handle'Class;
       Stat : out Net_Status)
    is
       Sent, Got : Natural;
-      PS : Parse_Status;
-      Code, Minor, Last : Natural;
-      CL, Size : LL;
-      Is_Chunked : Boolean;
       Closed : Boolean := False;
-      Avail : Natural;
    begin
       if C.State = P_Idle then
          Stat := Not_Connected;
@@ -668,242 +1167,7 @@ is
          end if;
       end if;
 
-      loop
-         pragma Loop_Invariant (Valid (C));
-         pragma Loop_Invariant (not C.Held);
-         pragma Loop_Invariant
-           (C.State in P_Status | P_Headers | P_Body | P_Chunk_Size
-              | P_Chunk_Data | P_Chunk_CRLF | P_Trailers);
-         --  Dropping bytes lowers Rx_Length; a phase change that keeps
-         --  the bytes lowers Rank, so the loop ends.
-         pragma Loop_Variant
-           (Decreases => C.Rx_Length * 16 + Rank (C.State));
-
-         case C.State is
-            when P_Status =>
-               Parse_Status_Line (C.Rx (1 .. C.Rx_Length), Code, Minor,
-                                  Last, PS);
-               if PS = Incomplete then
-                  if C.Rx_Length = C.Rx_Size then
-                     Fail (C, No_Resources, Stat);
-                  elsif Closed then
-                     Fail (C, Connection_Closed, Stat);
-                  else
-                     Stat := Would_Block;
-                  end if;
-                  return;
-               elsif PS /= Ok then
-                  Fail (C, Protocol_Error, Stat);
-                  return;
-               end if;
-               C.Code := Code;
-               Drop (C, Last);
-               C.State := P_Headers;
-
-            when P_Headers =>
-               Parse_Headers (C.Rx (1 .. C.Rx_Length), CL, Is_Chunked, Last, PS);
-               if PS = Incomplete then
-                  if C.Rx_Length = C.Rx_Size then
-                     Fail (C, No_Resources, Stat);
-                  elsif Closed then
-                     Fail (C, Connection_Closed, Stat);
-                  else
-                     Stat := Would_Block;
-                  end if;
-                  return;
-               elsif PS /= Ok then
-                  Fail (C, Protocol_Error, Stat);
-                  return;
-               end if;
-               Drop (C, Last);
-               C.Head_Parsed := True;
-               if C.Code in 100 .. 199 then
-                  --  RFC 9112 section 6.3 item 1: a 1xx has no body;
-                  --  the final response follows on the same stream.
-                  C.Code := 0;
-                  C.Head_Parsed := False;
-                  C.State := P_Status;
-               elsif C.Verb = HEAD or else C.Code in 204 | 304 then
-                  --  RFC 9112 section 6.3, items 1 and 2
-                  C.Framing := No_Body;
-                  C.State := P_Complete;
-                  Stat := Ok;
-                  return;
-               elsif Is_Chunked then
-                  C.Framing := Chunked;
-                  C.State := P_Chunk_Size;
-               elsif CL >= 0 then
-                  C.Framing := Content_Length;
-                  C.Length := CL;
-                  C.Left := CL;
-                  if CL = 0 then
-                     C.State := P_Complete;
-                     Stat := Ok;
-                     return;
-                  end if;
-                  C.State := P_Body;
-               else
-                  C.Framing := Until_Close;
-                  C.State := P_Body;
-               end if;
-
-            when P_Body =>
-               if C.Framing = Chunked and then C.Left = 0 then
-                  --  The chunk's data is delivered; its CRLF follows
-                  C.State := P_Chunk_CRLF;
-               else
-                  Avail := C.Rx_Length;
-                  if C.Framing in Content_Length | Chunked
-                    and then C.Left < LL (Avail)
-                  then
-                     Avail := Natural (C.Left);
-                  end if;
-                  if LL (Avail) > Max_Body_Length - C.Received then
-                     Avail := Natural (Max_Body_Length - C.Received);
-                  end if;
-                  if Avail > 0 then
-                     Deliver (C, Avail, Stat);
-                     if C.Framing in Content_Length | Chunked then
-                        C.Left := C.Left - LL (Avail);
-                     end if;
-                     return;
-                  end if;
-                  if C.Framing = Content_Length then
-                     if C.Left = 0 then
-                        C.State := P_Complete;
-                        Stat := Ok;
-                        return;
-                     end if;
-                     if C.Received = Max_Body_Length then
-                        Fail (C, No_Resources, Stat);
-                        return;
-                     end if;
-                  elsif C.Received = Max_Body_Length and then Closed then
-                     C.State := P_Complete;
-                     Stat := Ok;
-                     return;
-                  elsif C.Received = Max_Body_Length then
-                     Fail (C, No_Resources, Stat);
-                     return;
-                  end if;
-                  if Closed then
-                     if C.Framing = Until_Close then
-                        C.State := P_Complete;
-                        Stat := Ok;
-                     else
-                        Fail (C, Connection_Closed, Stat);
-                     end if;
-                     return;
-                  end if;
-                  Stat := Would_Block;
-                  return;
-               end if;
-
-            when P_Chunk_Size =>
-               Parse_Chunk_Size (C.Rx (1 .. C.Rx_Length), Size, Last, PS);
-               if PS = Incomplete then
-                  if C.Rx_Length = C.Rx_Size then
-                     Fail (C, No_Resources, Stat);
-                  elsif Closed then
-                     Fail (C, Connection_Closed, Stat);
-                  else
-                     Stat := Would_Block;
-                  end if;
-                  return;
-               elsif PS /= Ok then
-                  Fail (C, Protocol_Error, Stat);
-                  return;
-               end if;
-               Drop (C, Last);
-               if Size = 0 then
-                  C.State := P_Trailers;
-               else
-                  C.Left := Size;
-                  C.State := P_Chunk_Data;
-               end if;
-
-            when P_Chunk_Data =>
-               Avail := C.Rx_Length;
-               if C.Left < LL (Avail) then
-                  Avail := Natural (C.Left);
-               end if;
-               if LL (Avail) > Max_Body_Length - C.Received then
-                  Fail (C, No_Resources, Stat);
-                  return;
-               end if;
-               if Avail > 0 then
-                  C.Left := C.Left - LL (Avail);
-                  C.State := P_Body;
-                  Deliver (C, Avail, Stat);
-                  return;
-               end if;
-               if C.Left = 0 then
-                  C.State := P_Chunk_CRLF;
-               elsif Closed then
-                  Fail (C, Connection_Closed, Stat);
-                  return;
-               else
-                  Stat := Would_Block;
-                  return;
-               end if;
-
-            when P_Chunk_CRLF =>
-               --  After the chunk data: CRLF (or a bare LF)
-               if C.Rx_Length = 0 then
-                  if Closed then
-                     Fail (C, Connection_Closed, Stat);
-                  else
-                     Stat := Would_Block;
-                  end if;
-                  return;
-               end if;
-               if C.Rx (1) = 10 then
-                  Drop (C, 1);
-               elsif C.Rx (1) = 13 then
-                  if C.Rx_Length < 2 then
-                     if Closed then
-                        Fail (C, Connection_Closed, Stat);
-                     else
-                        Stat := Would_Block;
-                     end if;
-                     return;
-                  end if;
-                  if C.Rx (2) /= 10 then
-                     Fail (C, Protocol_Error, Stat);
-                     return;
-                  end if;
-                  Drop (C, 2);
-               else
-                  Fail (C, Protocol_Error, Stat);
-                  return;
-               end if;
-               C.State := P_Chunk_Size;
-
-            when P_Trailers =>
-               Parse_Headers (C.Rx (1 .. C.Rx_Length), CL, Is_Chunked, Last, PS);
-               if PS = Incomplete then
-                  if C.Rx_Length = C.Rx_Size then
-                     Fail (C, No_Resources, Stat);
-                  elsif Closed then
-                     --  A missing final CRLF after the last chunk
-                     Fail (C, Protocol_Error, Stat);
-                  else
-                     Stat := Would_Block;
-                  end if;
-                  return;
-               elsif PS /= Ok then
-                  Fail (C, Protocol_Error, Stat);
-                  return;
-               end if;
-               Drop (C, Last);
-               C.State := P_Complete;
-               Stat := Ok;
-               return;
-
-            when others =>
-               null;
-         end case;
-      end loop;
+      Parse_Ready (C, Closed, Stat);
    end Step;
 
    procedure Next_Body

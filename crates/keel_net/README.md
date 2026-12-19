@@ -3,11 +3,12 @@
 **Experimental.** Not part of Keel's API, not covered by the 1.0
 freeze, not published to Alire, and free to change or go.
 
-This crate is phase 1 of the design in
+This crate is phases 1 and 2 of the design in
 [docs/design/iot-networking.md](../../docs/design/iot-networking.md):
 networking as a device handle, with Keel's names (Open/Close,
 Settings, `_Of` getters), status results instead of exceptions, no
-heap, and a non-blocking `Poll`.
+heap, and a non-blocking `Poll`. Phase 2 adds MQTT 5.0 and the
+minimal HTTP client. TLS is `keel_net_tls`; lwIP is `keel_net_lwip`.
 
 | Package | What it is | SPARK |
 |---|---|---|
@@ -20,12 +21,14 @@ heap, and a non-blocking `Poll`.
 | `Keel.CBOR` | CBOR (RFC 8949): a pull decoder (`Start`, `Next`, `Skip`, `Finished`) and an encoder (`Put_Unsigned`, `Put_Integer`, `Put_Bytes`, `Put_Text`, `Put_Array_Head`, `Put_Map_Head`, `Put_Tag`, `Put_Float`, ...) into a caller's array | yes, proved |
 | `Keel.Net.DNS` | DNS messages (RFC 1035): `Build_Query` for an A record, `Parse_Response` | yes, proved |
 | `Keel.Net.MQTT.Codec` | MQTT 3.1.1 packets: `Parse_Header` (Remaining Length, flags), `Build_Connect`, `Build_Publish`, `Build_Puback`, `Build_Subscribe`, `Build_Unsubscribe`, `Build_Empty` (PINGREQ, DISCONNECT), `Parse_Connack`, `Parse_Publish`, `Parse_Ack`, `Parse_Suback`, topic name and filter checks | yes, proved |
-| `Keel.Net.MQTT` | An MQTT 3.1.1 client at QoS 0 and 1 over any `Stream_Handle`: `Connect`, `Publish`, `Subscribe`, `Unsubscribe`, `Disconnect`, `Step`, `Next`/`Release` (received messages as places in the client's buffer), `State_Of`, `Pending_Of`, `Request_Of` | yes, proved |
+| `Keel.Net.MQTT` | An MQTT 3.1.1 or MQTT 5.0 client at QoS 0 and 1 over any `Stream_Handle`: `Connect`, `Publish`, `Subscribe`, `Unsubscribe`, `Disconnect`, `Step`, `Next`/`Release` (received messages as places in the client's buffer), `State_Of`, `Pending_Of`, `Request_Of` | yes, proved |
+| `Keel.Net.MQTT.V5` | MQTT 5.0 packets and properties: `Parse_VBI`, `Parse_Properties`, `Build_Connect`, `Build_Publish`, `Build_Subscribe`, `Build_Unsubscribe`, and parsers for CONNACK, PUBLISH, PUBACK, SUBACK, UNSUBACK and DISCONNECT | yes, proved |
+| `Keel.Net.HTTP` | A minimal HTTP/1.1 client: `Start` (GET, HEAD, POST), `Step`, `Next_Body`/`Release`, and parsers for the status line, headers and chunk sizes | yes, proved |
 | `Keel.Net.Resolvers` | A non-blocking lookup over UDP (`Start`, `Poll`, `Cancel`), with the caller's retry interval and tries | no |
 
-Backends: `Keel.Net.Fake` in `keel_host` (host tests), and the WIZnet
-W5500 in `keel_net_w5500`. lwIP on the Pico 2 W's CYW43439 and TLS
-are phase 2.
+Backends: `Keel.Net.Fake` in `keel_host` (host tests), the WIZnet
+W5500 in `keel_net_w5500`, and lwIP in `keel_net_lwip`. TLS is
+`keel_net_tls`. The CYW43 glue is a later crate.
 
 ## Status
 
@@ -123,8 +126,8 @@ interval and how many tries; a truncated answer is `Not_Supported`
 ## MQTT
 
 `Keel.Net.MQTT` follows the design's section 4.4 with phase 1's
-limits (decision 9): MQTT 3.1.1 only (a `V_5` client answers
-`Connect` with `Not_Supported`), QoS 0 and 1, and a clean session
+limits (decision 9): MQTT 3.1.1 or MQTT 5.0 (`Version` discriminant),
+QoS 0 and 1, and a clean session
 (`Clean_Start => False` is `Not_Supported`). The client is sized by
 its discriminants: `Rx_Size` is the largest packet it accepts,
 `Tx_Size` its send queue, and `Max_Pending` how many QoS 1 publishes
@@ -178,14 +181,27 @@ bytes, is refused. The decisions not in the design:
   outcome is `Request_Of`.
 - **A packet larger than `Rx_Size`** fails the session with
   `No_Resources` (MQTT 3.1.1 has no maximum packet size to
-  announce).
+  announce). A `V_5` client sends Maximum Packet Size = `Rx_Size`.
+
+## HTTP
+
+`Keel.Net.HTTP` is the minimal client of design section 2: GET, HEAD
+and POST of a bounded body, one request at a time, `Connection:
+close`. `Start` queues the request on a connected `Stream_Handle`;
+`Step` writes it and parses the response. Body bytes are places in
+the client's receive buffer (`Next_Body` / `Release`), like MQTT's
+`Next`. Content-Length, chunked and until-close framing are
+accepted; a 1xx is skipped and the final response is read. The
+status line, headers and chunk sizes are also available as parsers
+for tests.
 
 ## Proof
 
 `tests/net_proof` proves `Keel.Net`, `Keel.Net.Rings` (the counts as
 contracts: `Put` appends what fits, `Get` removes what it copies),
-`Keel.Net.Stream`, `Keel.CBOR`, `Keel.Net.DNS`, `Keel.Net.MQTT.Codec`
-and `Keel.Net.MQTT` with GNATprove at level 2, no check left unproved. Beyond the absence of run-time errors,
+`Keel.Net.Stream`, `Keel.CBOR`, `Keel.Net.DNS`, `Keel.Net.MQTT.Codec`,
+`Keel.Net.MQTT.V5`, `Keel.Net.MQTT` and `Keel.Net.HTTP` with
+GNATprove at level 2, no check left unproved. Beyond the absence of run-time errors,
 the parsers' contracts prove that every successful `Next` moves
 forward (so `Skip` terminates), that a string's place lies inside
 the input, that nesting never passes `Max_Depth`, and that the
@@ -226,10 +242,15 @@ timeout. For MQTT, it covers:
 - 20,000 random packets.
 
 `tests/mqtt_interop` starts a Mosquitto broker on a free loopback
-port and runs two clients against it: connect, subscribe at QoS 1,
-publish at QoS 0 and 1, receive both at their QoS, stay connected
-on keep-alive pings, unsubscribe, disconnect. Without a `mosquitto`
-executable it says so and passes. CI installs Mosquitto.
+port and runs two MQTT 3.1.1 clients, then two MQTT 5.0 clients:
+connect, subscribe at QoS 1, publish at QoS 0 and 1, receive both
+at their QoS, stay connected on keep-alive pings, unsubscribe,
+disconnect. Without a `mosquitto` executable it says so and passes.
+CI installs Mosquitto.
+
+`tests/http_interop` starts Python's `http.server` on a free
+loopback port and GETs a small file (200) and a missing path (404).
+Without `python3` it says so and passes.
 
 ## References
 

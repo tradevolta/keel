@@ -258,7 +258,10 @@ is
             when T_None =>
                return;
          end case;
-         pragma Assert (K > Before);
+         if K <= Before then
+            Stat := Malformed;
+            return;
+         end if;
       end loop;
       Stat := Ok;
    end Parse_Properties;
