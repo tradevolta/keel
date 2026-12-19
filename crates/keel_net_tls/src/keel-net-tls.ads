@@ -41,15 +41,17 @@ package Keel.Net.TLS is
       Entropy : Entropy_Source := null;
       Clock   : Clock_Source   := null;
       --  When True, client authentication signs through the PSA
-      --  secure-element hook (ATECC608B) instead of a software key.
+      --  secure-element driver (ATECC608B) instead of a software key.
       --  Client_Cert is still required; Client_Key stays empty.
+      --  Secure_Slot is the element key slot used for the handshake.
       Secure_Element : Boolean := False;
       Secure_Slot    : Natural := 0;
    end record;
 
    --  Attach the ATECC608B (or a host model of it) as the PSA secure
-   --  element. Call before Open of a session that sets Secure_Element.
-   --  Sign_Hash is the PSA-facing entry: 32-byte digest, 64-byte R||S.
+   --  element. Call before the first TLS Open so the driver can be
+   --  registered, and before Open of a session that sets Secure_Element.
+   --  Sign_Hash is the PSA driver entry: 32-byte digest, 64-byte R||S.
    type Sign_Hash_Fn is access procedure
      (Slot : Natural; Digest : Byte_Array; Signature : out Byte_Array;
       Stat : out Net_Status);

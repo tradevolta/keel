@@ -35,6 +35,13 @@ int keel_tls_fprintf(void *stream, const char *fmt, ...);
 /* PSA Crypto core (required by TLS 1.3 and ATECC608B secure-element seam) */
 #define MBEDTLS_PSA_CRYPTO_C
 #define MBEDTLS_PSA_CRYPTO_CLIENT
+/* Opaque PSA keys: TLS client auth signs through a registered SE driver.
+ * STORAGE_C is required by the SE driver; ITS is a static RAM table
+ * (no filesystem) so the crate stays MCU-agnostic.
+ */
+#define MBEDTLS_USE_PSA_CRYPTO
+#define MBEDTLS_PSA_CRYPTO_STORAGE_C
+#define MBEDTLS_PSA_CRYPTO_SE_C
 
 /* TLS 1.2 + TLS 1.3 client */
 #define MBEDTLS_SSL_TLS_C

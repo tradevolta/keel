@@ -15,8 +15,11 @@
 
 #include "mbedtls/pk.h"
 #include "mbedtls/ssl.h"
+#include "mbedtls/ssl_ciphersuites.h"
 #include "mbedtls/x509_crt.h"
 #include "psa/crypto.h"
+
+#include "keel_tls_se.h"
 
 /* Default static pool (96 KB) used if caller does not supply one via
  * keel_tls_pool_init(). Sized to support concurrent TLS 1.2/1.3 sessions
@@ -126,6 +129,7 @@ typedef struct {
     keel_tls_clock_fn clock_fn;
     void *clock_ctx;
     int has_client_cred;
+    int use_secure_element;
     mbedtls_ssl_context ssl;
     mbedtls_ssl_config conf;
     mbedtls_x509_crt cacert;
@@ -265,6 +269,9 @@ static void keel_tls_free_session(keel_tls_session_t *s) {
         mbedtls_x509_crt_free(&s->clicert);
         mbedtls_pk_free(&s->pkey);
     }
+    if (s->use_secure_element) {
+        keel_tls_se_unbind((int)(s - g_sessions));
+    }
     mbedtls_ctr_drbg_free(&s->ctr_drbg);
     mbedtls_entropy_free(&s->entropy);
     memset(s, 0, sizeof(*s));
@@ -288,6 +295,8 @@ int keel_tls_open(
     const uint8_t *client_key,
     size_t client_key_len,
     int verify_mode,
+    int use_secure_element,
+    int secure_slot,
     int *out_mbedtls_err)
 {
     int slot = -1;
@@ -318,6 +327,10 @@ int keel_tls_open(
         return ret;
     }
     if (!g_psa_ready) {
+        /* SE driver registration is only allowed before psa_crypto_init. */
+        if (keel_tls_se_register() != KEEL_TLS_OK) {
+            return KEEL_TLS_BAD_ARG;
+        }
         if (psa_crypto_init() != PSA_SUCCESS) {
             return KEEL_TLS_NO_MEM;
         }
@@ -378,8 +391,29 @@ int keel_tls_open(
         }
     }
 
-    if (client_cert != NULL && client_cert_len > 0U &&
-        client_key != NULL && client_key_len > 0U) {
+    if (use_secure_element) {
+        if (client_cert == NULL || client_cert_len == 0U ||
+            (client_key != NULL && client_key_len > 0U) ||
+            secure_slot < 0 || secure_slot > 15) {
+            keel_tls_free_session(s);
+            return KEEL_TLS_BAD_ARG;
+        }
+        s->has_client_cred = 1;
+        s->use_secure_element = 1;
+        ret = mbedtls_x509_crt_parse(&s->clicert, client_cert, client_cert_len);
+        if (ret != 0) {
+            if (out_mbedtls_err != NULL) *out_mbedtls_err = ret;
+            keel_tls_free_session(s);
+            return KEEL_TLS_BAD_CERT;
+        }
+        ret = keel_tls_se_bind(slot, secure_slot, &s->pkey);
+        if (ret != KEEL_TLS_OK) {
+            if (out_mbedtls_err != NULL) *out_mbedtls_err = ret;
+            keel_tls_free_session(s);
+            return KEEL_TLS_BAD_CERT;
+        }
+    } else if (client_cert != NULL && client_cert_len > 0U &&
+               client_key != NULL && client_key_len > 0U) {
         s->has_client_cred = 1;
         ret = mbedtls_x509_crt_parse(&s->clicert, client_cert, client_cert_len);
         if (ret != 0) {
@@ -426,6 +460,17 @@ int keel_tls_open(
             keel_tls_free_session(s);
             return KEEL_TLS_BAD_CERT;
         }
+    }
+    if (s->use_secure_element) {
+        /* ATECC608B Sign is P-256 / 32-byte digest. Keep TLS 1.2 on
+         * SHA-256 ciphersuites so CertificateVerify hashes fit.
+         */
+        static const int se_suites[] = {
+            MBEDTLS_TLS1_3_AES_128_GCM_SHA256,
+            MBEDTLS_TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+            0
+        };
+        mbedtls_ssl_conf_ciphersuites(&s->conf, se_suites);
     }
 
     mbedtls_ssl_conf_rng(&s->conf, mbedtls_ctr_drbg_random, &s->ctr_drbg);
