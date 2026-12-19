@@ -20,8 +20,8 @@ package Keel.Telephony.Fake_Transport is
 
    procedure Peer_Send (Text : String);
    procedure Peer_Take (Text : out String; Last : out Natural);
-   function Peer_Pending return Natural;
-   function Device_Pending return Natural;
+   function Peer_Pending_Of return Natural;
+   function Device_Pending_Of return Natural;
    function Dropped_Of return Natural;
 
    procedure Set_Read_Chunk (Chunk : Positive);

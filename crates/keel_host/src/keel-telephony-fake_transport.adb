@@ -141,9 +141,9 @@ package body Keel.Telephony.Fake_Transport is
       end loop;
    end Peer_Take;
 
-   function Peer_Pending return Natural is
+   function Peer_Pending_Of return Natural is
      (In_Queue.Count);
-   function Device_Pending return Natural is
+   function Device_Pending_Of return Natural is
      (Out_Queue.Count);
    function Dropped_Of return Natural is
      (Dropped);

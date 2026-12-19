@@ -88,10 +88,8 @@ is
    is
    begin
       while K <= Text'Last and then Text (K) = ' ' loop
-         pragma Loop_Invariant (K in Text'First .. Text'Last);
+         pragma Loop_Invariant (K in Text'First .. Text'Last + 1);
          pragma Loop_Variant (Increases => K);
-         exit when K = Text'Last;
-         pragma Assert (K < Text'Last);
          K := K + 1;
       end loop;
    end Skip_Spaces;
@@ -129,10 +127,14 @@ is
       Open := K <= Line'Last;
    end Open_Tag;
 
+   function All_Spaces (Text : String) return Boolean is
+     (for all C of Text => C = ' ');
+
    function SIM_Token (Text, Token : String) return Boolean is
      (Starts_With (Text, Token)
       and then (Text'Length = Token'Length
-                or else Text (Text'First + Token'Length) = ' '));
+                or else All_Spaces (Text (Text'First + Token'Length
+                                          .. Text'Last))));
 
    procedure Parse_SIM_Line
      (Line : String; SIM : out SIM_State; Found : out Boolean)
@@ -163,7 +165,8 @@ is
    is
       K : Natural;
       A, B : Natural;
-      Have_A, Have_B, After_A, After_B : Boolean;
+      Have_A, After_A : Boolean;
+      Have_B : Boolean := False;
       Status_Value : Natural;
    begin
       Network := Unknown;
@@ -172,24 +175,33 @@ is
          return;
       end if;
       Found := False;  --  A matching tag alone is not a valid status.
-      Read_Field (Line, K, 3, A, Have_A, After_A);
+      Read_Field (Line, K, 5, A, Have_A, After_A);
       if not Have_A then
          return;
       end if;
-      Read_Field (Line, K, 5, B, Have_B, After_B);
-      pragma Unreferenced (K, After_B);
-      if Have_B then
-         Status_Value := B;
-      elsif After_A then
-         --  Query form "+CGREG: 0," has no valid second field.
-         return;
-      else
-         Status_Value := A;
+      Status_Value := A;
+      if After_A then
+         --  Query form: <n>,<stat>. Notice form: <stat>,"<lac>","<ci>".
+         --  Do not mistake the location code for a numeric status.
+         if K > Line'Last or else Line (K) /= '"' then
+            Read_Field (Line, K, 5, B, Have_B, After_A);
+            if not Have_B then
+               --  Notices may omit location fields, e.g. "1,,,7".
+               --  An invalid numeric status still rejects a query reply.
+               if A not in 1 .. 5 then
+                  return;
+               end if;
+            end if;
+            if Have_B then
+               Status_Value := B;
+            end if;
+         end if;
       end if;
+      pragma Unreferenced (K, Have_B, After_A);
       Found := Status_Value in 0 .. 5;
       case Status_Value is
+         when 0 | 2 => Network := Searching;
          when 1 => Network := Home;
-         when 2 => Network := Searching;
          when 3 => Network := Denied;
          when 5 => Network := Roaming;
          when others => null;

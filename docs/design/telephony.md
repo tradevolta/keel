@@ -73,10 +73,10 @@ for its answer inside a procedure.
 type Status is
   (Ok, In_Use, Not_Open, Not_Supported, Invalid_Config, Io_Error,
    Not_Ready, Timeout, Would_Block, Busy, No_Resources, Overflow,
-   Malformed_Response, Modem_Error, Sim_Not_Ready, Not_Registered,
+   Malformed_Response, Modem_Error, SIM_Not_Ready, Not_Registered,
    Failed);
 
-type Modem_State is (Closed, Probing, Sim_Ready, Registered, Failed);
+type Modem_State is (Closed, Probing, SIM_Ready, Registered, Failed);
 type SIM_State is (Unknown, Ready, Missing, Locked);
 type Network_State is (Unknown, Searching, Home, Roaming, Denied);
 ```
@@ -194,8 +194,15 @@ In contrast, a malformed SIM, registration or signal reply completes
 the command with `Malformed_Response` and `Rejected`, preserves the
 previous valid reading and does not permanently fail the modem.
 An oversized information line or result reports `Overflow`/`Too_Long`;
-the line framer resumes at the next line. A full URC queue retains the
-oldest entries and drops the newest, with counters for diagnostics.
+the line framer resumes at the next line. The engine drains the
+remainder of that result through its final code, so a late `OK` or
+`ERROR` cannot complete the next command. Genuine unsolicited results
+still update the readings during that interval. Collected text longer
+than the parsers' 256-character input bound is rejected before parsing,
+including for custom engines with a larger information buffer.
+An oversized idle line is queued as an empty URC with `Overflow` set.
+A full URC queue retains the oldest entries and drops the newest, with
+counters for diagnostics.
 
 ## Memory and proof boundaries
 
@@ -223,7 +230,7 @@ GNSS/NMEA are not proof targets in this slice.
 
 ## Host validation and CI
 
-`tests/telephony_host` contains **282 passing checks**. It exercises
+`tests/telephony_host` contains **354 passing checks**. It exercises
 numeric/SIM/registration/signal parsing, command validation and tags,
 CR/LF framing, oversized-line recovery, status compatibility, all six
 open probes, echoed and non-echoed replies, SIM removal/recovery,
@@ -232,6 +239,10 @@ queues, malformed-control-reply recovery, ordinary and numbered AT
 errors, timeouts and late replies, modem power-down, transport I/O
 faults, oversized result information, full URC queues, one-byte
 partial reads and writes, and reading a failed handle after reopening.
+It also covers one-field registration notices, quoted location fields,
+CRLF frame counts, caller slices beyond index 256, discarded late
+final codes and collected text beyond 256 characters on a wider
+custom engine.
 
 CI discovers the new crate and both test projects automatically:
 `tools/ci-build` builds the host executable and runs its checks, and
@@ -264,7 +275,7 @@ AT command stream. A later PPP backend can produce a link for
 
 | Phase | Contents | Acceptance |
 | --- | --- | --- |
-| 1 | UART handle, pure parsers, scripted modem, host tests | Complete: 282 host checks pass; 221 pure-layer proof checks proved |
+| 1 | UART handle, pure parsers, scripted modem, host tests | Complete: 354 host checks pass; 221 pure-layer proof checks proved |
 | 2 | Real UART adapter and SIM7600 board wiring | Probe, SIM, registration and signal on the actual module |
 | 3 | SMS text storage and indexed reads | Bounded send/receive tests with fake and real SIM |
 | 4 | GNSS NMEA and position readings | Valid/invalid NMEA, antenna and fix timing |

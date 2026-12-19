@@ -23,12 +23,12 @@ is
       Overflow,
       Malformed_Response,
       Modem_Error,
-      Sim_Not_Ready,
+      SIM_Not_Ready,
       Not_Registered,
       Failed);
 
    type Modem_State is
-     (Closed, Probing, Sim_Ready, Registered, Failed);
+     (Closed, Probing, SIM_Ready, Registered, Failed);
    type SIM_State is (Unknown, Ready, Missing, Locked);
    type Network_State is
      (Unknown, Searching, Home, Roaming, Denied);

@@ -16,7 +16,7 @@ use Keel.Telephony.Fake_Transport;
 use type Keel.Telephony.AT_Syntax.URC_Kind;
 
 procedure Telephony_Host is
-   Test_Info_Size : constant := 512;
+   Test_Info_Size : constant := 1_024;
    Test_Line_Size : constant := 256;
    Test_Command_Size : constant := 128;
    package Modem renames Keel.Telephony.Test_Modem.Core;
@@ -41,6 +41,7 @@ procedure Telephony_Host is
    Command_Buffer : String (1 .. 256);
    Sent : Natural := 0;
    Line : String (1 .. Test_Line_Size);
+   Offset_Command : constant String (300 .. 306) := "AT+CGMI";
 
    CR : constant Character := Character'Val (13);
    LF : constant Character := Character'Val (10);
@@ -73,7 +74,7 @@ procedure Telephony_Host is
    procedure Expect_Sent (Expected : String) is
    begin
       for Try in 1 .. Integer (Test_Command_Size) + 10 loop
-         exit when Fake_Transport.Device_Pending = Expected'Length + 1;
+         exit when Fake_Transport.Device_Pending_Of = Expected'Length + 1;
          Tick;
       end loop;
       Fake_Transport.Peer_Take (Command_Buffer, Sent);
@@ -211,11 +212,24 @@ procedure Telephony_Host is
       Check ("SIM initializing", Found and then SIM = Unknown);
       Parse_SIM_Line ("+CPIN: READYFOO", SIM, Found);
       Check ("SIM suffix rejected", Found and then SIM = Unknown);
+      Parse_SIM_Line ("+CPIN: READY   ", SIM, Found);
+      Check ("SIM trailing spaces accepted", Found and then SIM = Ready);
+      Parse_SIM_Line ("+CPIN:    ", SIM, Found);
+      Check ("SIM spaces are not a status", not Found and then SIM = Unknown);
       Parse_SIM_Line ("+CPINS: READY", SIM, Found);
       Check ("SIM prefix rejected", not Found);
 
       Parse_Registration_Line ("+CGREG: 1", "+CGREG", Network, Found);
       Check ("single-field home registration", Found and then Network = Home);
+      Parse_Registration_Line ("+CREG: 4", "+CREG", Network, Found);
+      Check ("one-field registration 4 accepted", Found and then Network = Unknown);
+      Parse_Registration_Line ("+CGREG: 5", "+CGREG", Network, Found);
+      Check ("one-field roaming registration", Found and then Network = Roaming);
+      Parse_Registration_Line
+        ("+CREG: 1,""1234"",""5678""", "+CREG", Network, Found);
+      Check ("quoted location fields ignored", Found and then Network = Home);
+      Parse_Registration_Line ("+CREG: 1,,,7", "+CREG", Network, Found);
+      Check ("empty location fields ignored", Found and then Network = Home);
       Parse_Registration_Line ("+CREG: 0,1", "+CREG", Network, Found);
       Check ("home registration", Found and then Network = Home);
       Parse_Registration_Line ("+CGREG: 0,5", "+CGREG", Network, Found);
@@ -283,6 +297,9 @@ procedure Telephony_Host is
       Check ("OK is not URC", not Keel.Telephony.AT_Syntax.Is_Unsolicited ("OK"));
       Check ("identity is not known URC",
              not Keel.Telephony.AT_Syntax.Is_Unsolicited ("SIMCOM_LTE"));
+      Check ("call URC prefix",
+             Keel.Telephony.AT_Syntax.URC_Kind_Of ("NO CARRIER: busy")
+             = Keel.Telephony.AT_Syntax.Call);
    end AT_Tests;
 
    procedure Reader_Tests is
@@ -294,6 +311,7 @@ procedure Telephony_Host is
       Two : constant String := "AT";
       Digits_Text : constant String := "123456789";
       OK_Text : constant String := "OK";
+      CRLF_OK : constant String := "OK" & CR & LF;
    begin
       Small.Reset (R);
       for C of Two loop
@@ -303,11 +321,24 @@ procedure Telephony_Host is
       Check ("reader CR ends line", Complete and then Last = 2
              and then B (1 .. Last) = "AT" and then not Overflow);
       Small.Push (R, LF, B, Last, Complete, Overflow);
-      Check ("reader swallows CRLF LF", Complete and then Last = 0);
+      Check ("reader consumes CRLF LF", not Complete and then Last = 0);
       Small.Push (R, 'A', B, Last, Complete, Overflow);
       Check ("reader waits for end", not Complete and then Last = 0);
       Small.Push (R, LF, B, Last, Complete, Overflow);
       Check ("reader accepts bare LF", Complete and then Last = 1 and then B (1) = 'A');
+      declare
+         LF_Count : Natural := 0;
+         Saw_OK : Boolean := False;
+      begin
+         for C of CRLF_OK loop
+            Small.Push (R, C, B, Last, Complete, Overflow);
+            if Complete then
+               LF_Count := LF_Count + 1;
+               Saw_OK := Last = 2 and then B (1 .. Last) = "OK";
+            end if;
+         end loop;
+         Check ("CRLF produces one completed line", LF_Count = 1 and Saw_OK);
+      end;
       for C of Digits_Text loop
          Small.Push (R, C, B, Last, Complete, Overflow);
          Check ("reader buffers or discards one byte", Last = 0 and then not Complete);
@@ -334,7 +365,7 @@ procedure Telephony_Host is
       Check ("Open queues probes", Stat = Keel.Telephony.Ok and then Pending_Of (M) = 6);
       Open (M, Stat);
       Check ("second Open is In_Use", Stat = Keel.Telephony.In_Use);
-      Submit (M, "AT+CGMI", Stat);
+      Submit (M, Offset_Command, Stat);
       Check ("queue accepts seventh command", Stat = Keel.Telephony.Ok and then Pending_Of (M) = 7);
       Submit (M, "AT+CGMM", Stat);
       Check ("queue accepts eighth command", Stat = Keel.Telephony.Ok and then Pending_Of (M) = 8);
@@ -366,7 +397,7 @@ procedure Telephony_Host is
    begin
       Begin_Test;
       Initial_Setup (False);
-      Check ("no PS registration is recoverable", State_Of (M) = Keel.Telephony.Sim_Ready
+      Check ("no PS registration is recoverable", State_Of (M) = Keel.Telephony.SIM_Ready
              and then Reading_Of (M).SIM = Keel.Telephony.Ready
              and then Reading_Of (M).Packet = Keel.Telephony.Searching);
       Send_Reply ("+CGREG: 1");
@@ -424,9 +455,22 @@ procedure Telephony_Host is
    end Command_Tests;
 
    procedure Recovery_Tests is
+      package Wide is new Keel.Device.Modem
+        (Max_Info => 1_024,
+         Write => Keel.Telephony.Fake_Transport.Write,
+         Read => Keel.Telephony.Fake_Transport.Read,
+         Is_Open => Keel.Telephony.Fake_Transport.Is_Open);
+      Wide_M : Wide.Handle;
+      Wide_Result : Wide.Command_Result;
+      use type Wide.Outcome;
    begin
       Begin_Test;
       Initial_Setup;
+      Submit (M, "AT+CEREG?", Stat, Purpose => Purpose_Registration);
+      Run_Command ("AT+CEREG?", "+CEREG: 1" & CR & LF & "OK", Keel.Telephony.Ok);
+      Check ("CEREG registration reply accepted",
+             Last_Result.Final = Final_Success
+             and then Reading_Of (M).Packet = Keel.Telephony.Home);
       Submit (M, "AT+CPIN?", Stat, Purpose => Purpose_SIM);
       Run_Command ("AT+CPIN?", "UNEXPECTED" & CR & LF & "OK", Keel.Telephony.Malformed_Response);
       Check ("malformed SIM reply is recoverable",
@@ -442,6 +486,58 @@ procedure Telephony_Host is
       Submit (M, "AT+CGMI", Stat);
       Run_Command ("AT+CGMI", "SIMCOM_LTE" & CR & LF & "OK", Keel.Telephony.Ok);
       Check ("ordinary command after malformed replies", Is_Text ("SIMCOM_LTE"));
+
+      Begin_Test;
+      Fake_Transport.Open;
+      Wide.Open (Wide_M, Stat);
+      for Probe in 1 .. 6 loop
+         for Try in 1 .. 20 loop
+            Wide.Step (Wide_M, Now, Stat);
+            Now := Keel.Time."+" (Now, Keel.Time.Milliseconds (10));
+            exit when Fake_Transport.Device_Pending_Of > 0;
+         end loop;
+         Fake_Transport.Peer_Take (Command_Buffer, Sent);
+         case Probe is
+            when 1 | 2 => Send_Reply ("OK");
+            when 3 => Send_Reply ("+CPIN: READY" & CR & LF & "OK");
+            when 4 => Send_Reply ("+CREG: 1" & CR & LF & "OK");
+            when 5 => Send_Reply ("+CGREG: 1" & CR & LF & "OK");
+            when 6 => Send_Reply ("+CSQ: 20,99" & CR & LF & "OK");
+            when others => null;
+         end case;
+         for Try in 1 .. 20 loop
+            Wide.Step (Wide_M, Now, Stat);
+            Now := Keel.Time."+" (Now, Keel.Time.Milliseconds (10));
+            exit when Wide.Result_Ready_Of (Wide_M);
+         end loop;
+         Wide.Take_Result (Wide_M, Info, Info_Last, Wide_Result, Stat);
+         Check ("wide initial probe " & Probe'Image & " succeeds",
+                Stat = Keel.Telephony.Ok
+                and then Wide_Result.Final = Wide.Succeeded);
+      end loop;
+      Wide.Submit (Wide_M, "AT+CPIN?", Stat,
+                   Purpose => Wide.SIM_Status);
+      for Try in 1 .. 20 loop
+         Wide.Step (Wide_M, Now, Stat);
+         Now := Keel.Time."+" (Now, Keel.Time.Milliseconds (10));
+         exit when Fake_Transport.Device_Pending_Of > 0;
+      end loop;
+      Fake_Transport.Peer_Take (Command_Buffer, Sent);
+      Check ("wide engine sent CPIN query",
+             Sent = 9 and then Command_Buffer (1 .. Sent) = "AT+CPIN?" & CR);
+      Fake_Transport.Peer_Send ([1 .. 250 => 'A'] & CR & LF
+                                & "+CPIN: READY" & CR & LF & "OK" & CR & LF);
+      for Try in 1 .. 20 loop
+         Wide.Step (Wide_M, Now, Stat);
+         Now := Keel.Time."+" (Now, Keel.Time.Milliseconds (10));
+         exit when Wide.Result_Ready_Of (Wide_M);
+      end loop;
+      Wide.Take_Result (Wide_M, Info, Info_Last, Wide_Result, Stat);
+      Check ("oversized collected text never reaches parser",
+             Stat = Keel.Telephony.Ok
+             and then Wide_Result.Result_Status = Keel.Telephony.Overflow
+             and then Wide_Result.Final = Wide.Too_Long
+             and then Wide_Result.Info_Length > 256);
    end Recovery_Tests;
 
    procedure Failure_Tests is
@@ -503,6 +599,62 @@ procedure Telephony_Host is
 
       Begin_Test;
       Initial_Setup;
+      Submit (M, "AT+CGMI", Stat);
+      Expect_Sent ("AT+CGMI");
+      Fake_Transport.Peer_Send ([1 .. 300 => 'A'] & CR & LF);
+      for Try in 1 .. 10 loop
+         exit when Result_Ready_Of (M);
+         Tick;
+      end loop;
+      Take;
+      Check ("oversized command completed", Last_Result.Final = Final_Too_Long);
+      Submit (M, "AT+CGMI", Stat);
+      Expect_Sent ("AT+CGMI");
+      Send_Reply ("+CPIN: NOT INSERTED");
+      Send_Reply ("OK");
+      Tick;
+      Check ("late final code does not finish next command", not Result_Ready_Of (M)
+             and then Active_Of (M));
+      Check ("URC retained while discarding late result",
+             Reading_Of (M).SIM = Keel.Telephony.Missing and then URC_Ready_Of (M) = 1);
+      Take_URC ("+CPIN: NOT INSERTED");
+      Send_Reply ("SIMCOM_LTE" & CR & LF & "OK");
+      Tick;
+      Take;
+      Check ("command works after draining oversized result",
+             Last_Result.Final = Final_Success and then Is_Text ("SIMCOM_LTE"));
+
+      Begin_Test;
+      Initial_Setup;
+      Submit (M, "AT+CGMI", Stat);
+      Expect_Sent ("AT+CGMI");
+      for I in 1 .. 3 loop
+         Fake_Transport.Peer_Send ([1 .. 200 => 'A'] & CR & LF);
+      end loop;
+      Send_Reply ("ERROR");
+      for Try in 1 .. 10 loop
+         exit when Result_Ready_Of (M);
+         Tick;
+      end loop;
+      Take;
+      Check ("overflow preserves modem failure",
+             Last_Result.Result_Status = Keel.Telephony.Modem_Error
+             and then Last_Result.Final = Final_Rejected
+             and then Last_Result.Overflow);
+
+      Begin_Test;
+      Initial_Setup;
+      Fake_Transport.Peer_Send ([1 .. 300 => 'A'] & CR & LF);
+      for Try in 1 .. 10 loop
+         exit when URC_Ready_Of (M) > 0;
+         Tick;
+      end loop;
+      Check ("idle oversized line queued", URC_Ready_Of (M) = 1
+             and then Counts_Of (M).Dropped >= 1);
+      Take_URC ("", Want_Overflow => True);
+
+      Begin_Test;
+      Initial_Setup;
       for I in 1 .. 9 loop
          Send_Reply ("+CREG: 1");
       end loop;
@@ -531,6 +683,14 @@ procedure Telephony_Host is
       Fake_Transport.Open;
       Open (M, Stat);
       Check ("partial transport Open", Stat = Keel.Telephony.Ok);
+      Check ("first Step has not sent a probe", Fake_Transport.Device_Pending_Of = 0);
+      Tick;
+      Check ("first Step stages the probe", Fake_Transport.Device_Pending_Of = 0
+             and then Active_Of (M));
+      for Try in 1 .. 3 loop
+         Tick;
+      end loop;
+      Check ("subsequent Steps send the staged probe", Fake_Transport.Device_Pending_Of = 3);
       for I in 1 .. 6 loop
          Expect_Initial (I);
          Initial_Reply (I);

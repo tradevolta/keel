@@ -110,7 +110,7 @@ is
          return SMS_Index;
       elsif Starts_With (Line, "+CLIP:")
         or else Line = "RING"
-        or else Line = "NO CARRIER"
+        or else Starts_With (Line, "NO CARRIER")
         or else Line = "CONNECT"
       then
          return Call;

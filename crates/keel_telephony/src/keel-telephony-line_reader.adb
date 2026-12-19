@@ -59,7 +59,11 @@ is
       if R.After_CR then
          R.After_CR := False;
          if C = Character'Val (10) then
-            Finish (R, Line, Last, Complete, Overflow);
+            --  The previous CR already finished the line. Swallow its
+            --  optional LF rather than emitting a spurious blank line.
+            Complete := False;
+            Last := 0;
+            Overflow := False;
             return;
          end if;
       end if;

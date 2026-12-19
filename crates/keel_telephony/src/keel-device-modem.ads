@@ -63,7 +63,8 @@ is
 
    --  The application has already opened the transport and powered the
    --  module. Open queues AT, ATE0, CPIN, CREG, CGREG and CSQ probes.
-   --  The first Step sends the first probe; nothing waits for a reply.
+   --  The first Step stages AT; the next Step sends it. Nothing waits
+   --  for a reply, and the caller takes each completed result first.
    procedure Open (M : in out Handle; Stat : out Status);
    --  Does not close or power down the transport.
    procedure Close (M : in out Handle; Stat : out Status);
@@ -161,6 +162,7 @@ private
       Info        : String (1 .. Max_Info);
       Info_Last   : Info_Length := 0;
       Info_Overflow : Boolean := False;
+      Discard_Final : Boolean := False;
       URCS        : URC_Queue;
       URC_Head    : URC_Index := 1;
       URC_Count   : Natural range 0 .. Max_URCs := 0;

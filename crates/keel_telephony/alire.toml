@@ -1,5 +1,5 @@
 name = "keel_telephony"
-description = "UART cellular modem AT engine, SIM/registration parsing and SIM7600G-H profile"
+description = "UART cellular modem AT engine and SIM7600 profile"
 version = "0.1.0-dev"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"

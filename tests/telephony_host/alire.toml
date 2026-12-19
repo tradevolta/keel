@@ -1,5 +1,5 @@
 name = "telephony_host"
-description = "Host tests: UART telephony parsers, SIM7600 control, scripted replies and faults"
+description = "Host tests for UART telephony and SIM7600 control"
 version = "0.1.0-dev"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
