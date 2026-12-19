@@ -2,6 +2,7 @@
 with "config/keel_host_config.gpr";
 with "keel_core.gpr";
 with "keel_net.gpr";
+with "keel_telephony.gpr";
 
 project Keel_Host is
    for Library_Name use "Keel_Host";

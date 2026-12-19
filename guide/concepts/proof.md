@@ -34,12 +34,13 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `power_proof` | 295 | 67 | 167 | 31 | 27 | 0 |
 | `spark_proof` | 322 | 90 | 147 | 26 | 57 | 0 |
 | `spi_proof` | 600 | 85 | 323 | 69 | 120 | 0 |
+| `telephony_proof` | 221 | 54 | 107 | 30 | 25 | 0 |
 | `test_proof` | 137 | 37 | 79 | 8 | 13 | 0 |
 | `timer_proof` | 124 | 24 | 89 | 2 | 9 | 0 |
 | `uart_proof` | 394 | 58 | 275 | 24 | 33 | 0 |
 | `usb_proof` | 286 | 58 | 183 | 11 | 28 | 0 |
 
-In all, **6907** checks.
+In all, **7128** checks.
 
 ## Where SPARK is on
 
@@ -70,7 +71,7 @@ Files with `SPARK_Mode` switched on, by crate (a body marked `SPARK_Mode => Off`
 | `keel_device_ws2812` | 2 | 6 |
 | `keel_drivers` | 27 | 29 |
 | `keel_fs` | 13 | 17 |
-| `keel_host` | 1 | 14 |
+| `keel_host` | 1 | 16 |
 | `keel_log` | 2 | 6 |
 | `keel_net` | 13 | 21 |
 | `keel_net_lwip` | 2 | 4 |
@@ -81,6 +82,7 @@ Files with `SPARK_Mode` switched on, by crate (a body marked `SPARK_Mode => Off`
 | `keel_seam_jorvik` | 0 | 12 |
 | `keel_stm32g4` | 0 | 38 |
 | `keel_stm32g4_svd` | 0 | 5 |
+| `keel_telephony` | 6 | 9 |
 | `keel_ui` | 8 | 8 |
 
 The chip HALs touch registers and stay outside SPARK; see [Errors, contracts and SPARK](errors.md).

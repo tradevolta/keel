@@ -19,3 +19,4 @@
 | `keel_net_w5500` | Experimental: `Keel.Net.W5500`, the WIZnet W5500 as a `Keel.Net` backend on any `Keel.Device` SPI handle (eight sockets, static addressing), and `Keel.Net.W5500_Frames` (frame, buffer split and ring pointers, proved) | Volume 3 (connectivity) |
 | `keel_fs`, `keel_ui`, `keel_boot` | Middleware | Chapters 16-28 |
 | `keel_adl_compat` | Adapters to the `hal` crate interfaces: `Keel.ADL_Compat.I2C`, any Keel I2C controller as a `HAL.I2C.I2C_Port` | Volume 2, Chapter 1 |
+| `keel_telephony` | Experimental UART cellular control: `Keel.Telephony` (SIM/registration/signal parsers), `Keel.Telephony.Line_Reader`, `Keel.Telephony.AT_Syntax` (pure modules, proved), `Keel.Device.Modem` (polled static-buffer AT engine) and `Keel.Telephony.SIM7600` (generic UART profile); host scripted transport in `keel_host` | Volume 3 (connectivity) |

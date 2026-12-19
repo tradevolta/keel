@@ -1,0 +1,13 @@
+name = "keel_telephony"
+description = "UART cellular modem AT engine and SIM7600 profile"
+version = "0.1.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "cellular", "uart", "modem", "spark", "keel"]
+[[depends-on]]
+keel_core = "*"
+keel_device = "*"
+[[pins]]
+keel_core = { path = "../keel_core" }
+keel_device = { path = "../keel_device" }
