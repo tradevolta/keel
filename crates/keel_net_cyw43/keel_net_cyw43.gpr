@@ -1,0 +1,49 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Experimental. Pico 2 W CYW43439 Wi-Fi link. RP2350-specific glue
+--  stays in this crate; keel_net_lwip never depends on it.
+with "config/keel_net_cyw43_config.gpr";
+with "runtime_build.gpr";
+with "keel_core.gpr";
+with "keel_device.gpr";
+with "keel_net.gpr";
+with "keel_rp2350.gpr";
+
+project Keel_Net_Cyw43 is
+   for Target use Runtime_Build'Target;
+   for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+   for Languages use ("Ada", "C");
+   for Library_Name use "Keel_Net_Cyw43";
+   for Library_Kind use "static";
+   for Source_Dirs use
+     ("src/",
+      "config/",
+      "vendor/cyw43-driver/src/");
+   for Source_Files use
+     ("keel-net-cyw43.ads",
+      "keel-net-cyw43.adb",
+      "keel-net-cyw43_frames.ads",
+      "keel_cyw43_port.c",
+      "keel_cyw43_shim.c",
+      "cyw43_ctrl.c",
+      "cyw43_ll.c",
+      "cyw43_spi.c");
+   for Object_Dir use "obj/" & Project'Target & "/"
+     & Keel_Net_Cyw43_Config.Build_Profile;
+   for Library_Dir use "lib/" & Project'Target;
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Keel_Net_Cyw43_Config.Ada_Compiler_Switches & ("-gnat2022");
+      for Default_Switches ("C") use
+        ("-std=gnu11",
+         "-Os",
+         "-ffunction-sections",
+         "-fdata-sections",
+         "-DNDEBUG",
+         "-DCYW43_CONFIG_FILE=<keel_cyw43_configport.h>",
+         "-I" & Project'Project_Dir & "src",
+         "-I" & Project'Project_Dir & "firmware",
+         "-I" & Project'Project_Dir & "vendor/cyw43-driver/src");
+   end Compiler;
+end Keel_Net_Cyw43;

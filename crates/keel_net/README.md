@@ -28,7 +28,7 @@ minimal HTTP client. TLS is `keel_net_tls`; lwIP is `keel_net_lwip`.
 
 Backends: `Keel.Net.Fake` in `keel_host` (host tests), the WIZnet
 W5500 in `keel_net_w5500`, and lwIP in `keel_net_lwip`. TLS is
-`keel_net_tls`. The CYW43 glue is a later crate.
+`keel_net_tls`. The CYW43 glue is `keel_net_cyw43`.
 
 ## Status
 

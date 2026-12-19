@@ -38,6 +38,11 @@ package Rig is
    LS : array (1 .. 3) of TCP_Socket;
    CS : array (1 .. 3) of TCP_Socket;
    UA, UB : UDP_Socket;
+   DHCP_Rx, DHCP_Tx : aliased Byte_Array := [0 .. 2047 => 0];
+   DHCP_S : UDP_Socket;
+   Cfg_A_DHCP : constant Settings :=
+     (Mode => DHCP, others => <>);
+   Lease : constant IPv4_Address := [192, 168, 7, 50];
    T_A_Rx, T_A_Tx : aliased Byte_Array := [0 .. 4095 => 0];
    Client_TCP : aliased Keel.Net.TCP_Streams.TCP_Stream (A'Access);
    Client_TLS : Keel.Net.TLS.TLS_Stream (Client_TCP'Access);

@@ -40,7 +40,28 @@ package Keel.Net.TLS is
       Verify  : Verify_Mode    := Verify_Required;
       Entropy : Entropy_Source := null;
       Clock   : Clock_Source   := null;
+      --  When True, client authentication signs through the PSA
+      --  secure-element hook (ATECC608B) instead of a software key.
+      --  Client_Cert is still required; Client_Key stays empty.
+      Secure_Element : Boolean := False;
+      Secure_Slot    : Natural := 0;
    end record;
+
+   --  Attach the ATECC608B (or a host model of it) as the PSA secure
+   --  element. Call before Open of a session that sets Secure_Element.
+   --  Sign_Hash is the PSA-facing entry: 32-byte digest, 64-byte R||S.
+   type Sign_Hash_Fn is access procedure
+     (Slot : Natural; Digest : Byte_Array; Signature : out Byte_Array;
+      Stat : out Net_Status);
+
+   procedure Use_Secure_Element
+     (Sign : Sign_Hash_Fn; Stat : out Net_Status);
+
+   function Secure_Element_Attached return Boolean;
+
+   procedure Secure_Sign
+     (Slot : Natural; Digest : Byte_Array; Signature : out Byte_Array;
+      Stat : out Net_Status);
 
    --  Optionally supply a caller-owned static buffer for mbedTLS's
    --  buffer allocator before opening the first TLS session. If not

@@ -12,6 +12,7 @@
 #include "mbedtls/memory_buffer_alloc.h"
 #include "mbedtls/platform.h"
 #include "mbedtls/platform_time.h"
+
 #include "mbedtls/pk.h"
 #include "mbedtls/ssl.h"
 #include "mbedtls/x509_crt.h"
@@ -47,6 +48,18 @@ static mbedtls_time_t keel_mbedtls_time(mbedtls_time_t *timer) {
         *timer = now;
     }
     return now;
+}
+
+/* Portable millisecond clock for TLS 1.3 ticket age. Uses the
+ * session wall-clock when one is set; otherwise 0.
+ */
+mbedtls_ms_time_t mbedtls_ms_time(void)
+{
+    mbedtls_time_t now = keel_mbedtls_time(NULL);
+    if (now <= 0) {
+        return 0;
+    }
+    return (mbedtls_ms_time_t)now * 1000;
 }
 
 /* Pure C99 civil-from-days UTC breakdown (Howard Hinnant's algorithm).

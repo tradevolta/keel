@@ -59,4 +59,5 @@ end loop;
 Static pool footprint (lwIP plus shim, `-Os`): about 39 KB of `.bss`
 on Cortex-M33 and 42 KB on RISC-V 64, about 33 KB and 50 KB of code.
 
-Host tests: `tests/lwip_host`.
+Host tests: `tests/lwip_host`, including a DHCP lease from a one-address
+server on the virtual wire.

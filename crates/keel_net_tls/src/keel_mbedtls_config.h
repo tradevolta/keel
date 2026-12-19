@@ -11,15 +11,20 @@
 
 /* Platform & static buffer allocator (no malloc/calloc/free) */
 #define MBEDTLS_PLATFORM_C
+#define MBEDTLS_PLATFORM_FPRINTF_MACRO keel_tls_fprintf
+int keel_tls_fprintf(void *stream, const char *fmt, ...);
 #define MBEDTLS_PLATFORM_MEMORY
 #define MBEDTLS_MEMORY_BUFFER_ALLOC_C
+#if !defined(__arm__) && !defined(__riscv) && !defined(__XTENSA__)
 #define MBEDTLS_MEMORY_DEBUG
+#endif
 
 /* Pluggable wall-clock time for X.509 validity checks (no libc time()) */
 #define MBEDTLS_HAVE_TIME
 #define MBEDTLS_HAVE_TIME_DATE
 #define MBEDTLS_PLATFORM_TIME_ALT
 #define MBEDTLS_PLATFORM_GMTIME_R_ALT
+#define MBEDTLS_PLATFORM_MS_TIME_ALT
 
 /* Pluggable entropy only (no /dev/urandom or OS calls) */
 #define MBEDTLS_NO_PLATFORM_ENTROPY
@@ -87,6 +92,7 @@
 #define MBEDTLS_PK_PARSE_C
 #define MBEDTLS_X509_USE_C
 #define MBEDTLS_X509_CRT_PARSE_C
+#define MBEDTLS_X509_REMOVE_INFO
 
 /* Record sizing: 16 KB RX for full TLS compatibility, 4 KB TX for RAM */
 #define MBEDTLS_SSL_IN_CONTENT_LEN   16384

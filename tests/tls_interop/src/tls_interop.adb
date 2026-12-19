@@ -237,7 +237,8 @@ procedure Tls_Interop is
       Cfg : constant TLS.TLS_Settings :=
         (Verify  => TLS.Verify_Required,
          Entropy => Host_Platform.Host_Entropy'Access,
-         Clock   => Clk);
+         Clock   => Clk,
+         others  => <>);
       St  : Net_Status;
       Con : Boolean;
       Cls : Net_Status;
@@ -269,7 +270,8 @@ procedure Tls_Interop is
    Cfg_Valid : constant TLS.TLS_Settings :=
      (Verify  => TLS.Verify_Required,
       Entropy => Host_Platform.Host_Entropy'Access,
-      Clock   => Host_Platform.Host_Clock'Access);
+      Clock   => Host_Platform.Host_Clock'Access,
+      others  => <>);
 begin
    Run_Unit_Tests;
 
