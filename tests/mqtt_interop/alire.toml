@@ -1,5 +1,5 @@
 name = "mqtt_interop"
-description = "Interop test: Keel.Net.MQTT against a local Mosquitto"
+description = "Interop: Keel.Net.MQTT 3.1.1 and 5.0 with Mosquitto"
 version = "0.1.0"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"

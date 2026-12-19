@@ -1,5 +1,6 @@
 --  SPDX-License-Identifier: Apache-2.0
 with Keel.Net.MQTT.Codec; use Keel.Net.MQTT.Codec;
+with Keel.Net.MQTT.V5;
 
 package body Keel.Net.MQTT
   with SPARK_Mode
@@ -176,7 +177,7 @@ is
       if C.State not in Disconnected | Failed then
          Stat := In_Use;
          return;
-      elsif C.Version = V_5 or else not Config.Clean_Start then
+      elsif not Config.Clean_Start then
          Stat := Not_Supported;
          return;
       elsif not Stream.Is_Open then
@@ -192,9 +193,23 @@ is
       C.Request := Idle;
       C.Request_Id := 0;
       C.Code := 0;
-      Build_Connect (C.Tx, Client_Id, Interfaces.Unsigned_16
-                     (Config.Keep_Alive_S), Username, Password,
-                     Length, Result);
+      C.Reason := 0;
+      C.S_Receive_Max := 65_535;
+      C.S_Max_QoS := 2;
+      C.S_Max_Packet := 0;
+      C.S_Retain_OK := True;
+      C.S_Disconnect := False;
+      if C.Version = V_5 then
+         V5.Build_Connect
+           (C.Tx, Client_Id, Interfaces.Unsigned_16 (Config.Keep_Alive_S),
+            Username, Password, Session_Expiry => 0,
+            Receive_Max => 65_535, Max_Packet => C.Rx_Size,
+            Length => Length, Stat => Result);
+      else
+         Build_Connect (C.Tx, Client_Id, Interfaces.Unsigned_16
+                        (Config.Keep_Alive_S), Username, Password,
+                        Length, Result);
+      end if;
       Queued (C, Length, Result, Stat);
       if Stat /= Ok then
          return;
@@ -238,8 +253,29 @@ is
          end loop;
          New_Id (C, Id);
       end if;
-      Build_Publish (C.Tx (C.Tx_Length + 1 .. C.Tx'Last), Topic, Payload,
-                     Level, Retain, Id, Length, Result);
+      if C.Version = V_5 then
+         V5.Build_Publish (C.Tx (C.Tx_Length + 1 .. C.Tx'Last), Topic,
+                           Payload, Level, Retain, Id, Length, Result);
+      else
+         Build_Publish (C.Tx (C.Tx_Length + 1 .. C.Tx'Last), Topic, Payload,
+                        Level, Retain, Id, Length, Result);
+      end if;
+      --  MQTT 5.0: the server's Maximum Packet Size [MQTT-3.1.2-24]
+      if Result = Ok and then C.S_Max_Packet > 0
+        and then Length > C.S_Max_Packet
+      then
+         Stat := No_Resources;
+         return;
+      end if;
+      if Result = Ok and then Level = At_Least_Once and then C.S_Max_QoS = 0
+      then
+         Stat := Not_Supported;          --  [MQTT-3.2.2-11]
+         return;
+      end if;
+      if Result = Ok and then Retain and then not C.S_Retain_OK then
+         Stat := Not_Supported;
+         return;
+      end if;
       Queued (C, Length, Result, Stat);
       if Stat /= Ok then
          return;
@@ -273,7 +309,15 @@ is
       end if;
       C.Request_Id := 0;
       New_Id (C, Id);
-      if Subscribing_Now then
+      if C.Version = V_5 then
+         if Subscribing_Now then
+            V5.Build_Subscribe (C.Tx (C.Tx_Length + 1 .. C.Tx'Last), Id,
+                                Filter, Level, Length, Result);
+         else
+            V5.Build_Unsubscribe (C.Tx (C.Tx_Length + 1 .. C.Tx'Last), Id,
+                                  Filter, Length, Result);
+         end if;
+      elsif Subscribing_Now then
          Build_Subscribe (C.Tx (C.Tx_Length + 1 .. C.Tx'Last), Id, Filter,
                           Level, Length, Result);
       else
@@ -355,9 +399,37 @@ is
       Retain, Dup : Boolean;
       TF, TL, PF, PL : Natural;
       Length : Natural;
+      Reason : Byte;
+      Props  : V5.Property_Summary;
    begin
       Stat := Ok;
       Stop := False;
+      if C.State = Connecting and then C.Version = V_5 then
+         --  The first packet from the server is CONNACK
+         if Kind /= Connack then
+            Fail (C, Protocol_Error, Stat);
+            Stop := True;
+            return;
+         end if;
+         V5.Parse_Connack (Packet, Header, Present, Reason, Props, Result);
+         C.Code := Reason;
+         C.Reason := Reason;
+         if Result /= Ok or else Present then
+            Fail (C, Protocol_Error, Stat);
+         elsif Reason /= 0 then
+            Fail (C, Connection_Refused, Stat);
+         else
+            C.S_Receive_Max := Props.Receive_Maximum;
+            C.S_Max_QoS := Props.Maximum_QoS;
+            C.S_Max_Packet := Props.Maximum_Packet_Size;
+            C.S_Retain_OK := Props.Retain_Available;
+            C.State := Connected;
+            C.Waiting := False;
+            return;
+         end if;
+         Stop := True;
+         return;
+      end if;
       if C.State = Connecting then
          --  The first packet from the server is CONNACK [MQTT-3.2.0-1]
          if Kind /= Connack then
@@ -383,8 +455,13 @@ is
 
       case Kind is
          when Publish_Packet =>
-            Parse_Publish (Packet, Header, Flags, Level, Retain, Dup, Id,
-                           TF, TL, PF, PL, Result);
+            if C.Version = V_5 then
+               V5.Parse_Publish (Packet, Header, Flags, Level, Retain, Dup,
+                                 Id, TF, TL, PF, PL, Props, Result);
+            else
+               Parse_Publish (Packet, Header, Flags, Level, Retain, Dup, Id,
+                              TF, TL, PF, PL, Result);
+            end if;
             if Result /= Ok then
                Fail (C, Protocol_Error, Stat);
                Stop := True;
@@ -412,7 +489,12 @@ is
             Stop := True;
 
          when Puback =>
-            Parse_Ack (Packet, Header, Id, Result);
+            if C.Version = V_5 then
+               V5.Parse_Puback (Packet, Header, Id, Reason, Props, Result);
+               C.Reason := Reason;
+            else
+               Parse_Ack (Packet, Header, Id, Result);
+            end if;
             if Result /= Ok then
                Fail (C, Protocol_Error, Stat);
                Stop := True;
@@ -425,7 +507,15 @@ is
             end loop;
 
          when Suback =>
-            Parse_Suback (Packet, Header, Id, Code, Result);
+            if C.Version = V_5 then
+               V5.Parse_Suback (Packet, Header, Id, Code, Props, Result);
+               C.Reason := Code;
+               if Code > 2 then
+                  Code := 16#80#;          --  any failure reason
+               end if;
+            else
+               Parse_Suback (Packet, Header, Id, Code, Result);
+            end if;
             if Result /= Ok then
                Fail (C, Protocol_Error, Stat);
                Stop := True;
@@ -441,7 +531,12 @@ is
             end if;
 
          when Unsuback =>
-            Parse_Ack (Packet, Header, Id, Result);
+            if C.Version = V_5 then
+               V5.Parse_Unsuback (Packet, Header, Id, Reason, Props, Result);
+               C.Reason := Reason;
+            else
+               Parse_Ack (Packet, Header, Id, Result);
+            end if;
             if Result /= Ok then
                Fail (C, Protocol_Error, Stat);
                Stop := True;
@@ -459,6 +554,23 @@ is
                return;
             end if;
             C.Waiting := False;
+
+         when Disconnect_Packet =>
+            --  MQTT 5.0: the server may send DISCONNECT (section 3.14)
+            if C.Version /= V_5 then
+               Fail (C, Protocol_Error, Stat);
+               Stop := True;
+               return;
+            end if;
+            V5.Parse_Disconnect (Packet, Header, Reason, Props, Result);
+            if Result /= Ok then
+               Fail (C, Protocol_Error, Stat);
+            else
+               C.Reason := Reason;
+               C.S_Disconnect := True;
+               Fail (C, Connection_Closed, Stat);
+            end if;
+            Stop := True;
 
          when others =>
             --  CONNACK again, QoS 2 flow, or a client-only packet

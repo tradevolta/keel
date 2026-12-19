@@ -1,10 +1,10 @@
 --  SPDX-License-Identifier: Apache-2.0
 --  Keel.Net.MQTT against Eclipse Mosquitto on this machine (design
---  section 11, phase 1 exit criterion): two clients connect, one
---  subscribes at QoS 1, the other publishes at QoS 0 and 1, both keep
---  the connection alive with pings, unsubscribe and disconnect. It
---  starts its own broker on a free loopback port; without a mosquitto
---  executable it says so and passes, so CI installs one.
+--  section 11): two MQTT 3.1.1 clients, then two MQTT 5.0 clients,
+--  connect, subscribe at QoS 1, publish at QoS 0 and 1, keep-alive,
+--  unsubscribe and disconnect. It starts its own broker on a free
+--  loopback port; without a mosquitto executable it says so and
+--  passes, so CI installs one.
 with Ada.Text_IO;      use Ada.Text_IO;
 with Ada.Command_Line;
 with Ada.Real_Time;    use Ada.Real_Time;
@@ -174,6 +174,86 @@ begin
              and then State_Of (Pub) = Disconnected);
       Close (Sub_Stream);
       Close (Pub_Stream);
+
+      --  MQTT 5.0 on the same broker
+      declare
+         Sub5 : Client (V_5, 512, 512, 4);
+         Pub5 : Client (V_5, 512, 512, 4);
+         Sub5_Stream, Pub5_Stream : Socket_Stream;
+         Got0, Got1 : Boolean := False;
+         Recv : Natural := 0;
+
+         function Both5 return Boolean is
+           (State_Of (Sub5) = Connected
+            and then State_Of (Pub5) = Connected);
+         function Granted5 return Boolean is
+           (Request_Of (Sub5) = Granted_At_Least_Once);
+         function Delivered5 return Boolean is
+            TF, TL, PF, PL : Natural;
+            Found : Boolean;
+         begin
+            Next (Sub5, TF, TL, PF, PL, Found);
+            if Found then
+               if Text_Of (Sub5, PF, PL) = "v5-0"
+                 and then Level_Of (Sub5) = At_Most_Once
+               then
+                  Got0 := True;
+               elsif Text_Of (Sub5, PF, PL) = "v5-1"
+                 and then Level_Of (Sub5) = At_Least_Once
+               then
+                  Got1 := True;
+               end if;
+               Recv := Recv + 1;
+               Release (Sub5);
+            end if;
+            return Got0 and then Got1 and then Pending_Of (Pub5) = 0;
+         end Delivered5;
+         procedure Wait5
+           (Seconds : Duration; Result : out Boolean; Mode : Natural)
+         is
+            Deadline : constant Ada.Real_Time.Time :=
+              Clock + To_Time_Span (Seconds);
+            S1, S2 : Net_Status;
+         begin
+            loop
+               Step (Sub5, Sub5_Stream, Now, S1);
+               Step (Pub5, Pub5_Stream, Now, S2);
+               case Mode is
+                  when 1 => Result := Both5;
+                  when 2 => Result := Granted5;
+                  when others => Result := Delivered5;
+               end case;
+               exit when Result or else Clock > Deadline;
+               delay 0.01;
+            end loop;
+         end Wait5;
+      begin
+         Connect (Sub5_Stream, Port, Done);
+         Connect (Pub5_Stream, Port, Done);
+         Connect (Sub5, Sub5_Stream, "keel-sub5",
+                  (Keep_Alive_S => 2, others => <>), Now, St);
+         Connect (Pub5, Pub5_Stream, "keel-pub5",
+                  (Keep_Alive_S => 2, others => <>), Now, St);
+         Wait5 (5.0, Done, 1);
+         Check ("MQTT 5: both clients connect", Done);
+         Subscribe (Sub5, Sub5_Stream, "keel/v5/#", At_Least_Once, Now, St);
+         Wait5 (5.0, Done, 2);
+         Check ("MQTT 5: SUBSCRIBE granted QoS 1", Done);
+         Publish (Pub5, Pub5_Stream, "keel/v5/temp", Bytes ("v5-0"),
+                  At_Most_Once, False, Now, St);
+         Publish (Pub5, Pub5_Stream, "keel/v5/temp", Bytes ("v5-1"),
+                  At_Least_Once, False, Now, St);
+         Wait5 (5.0, Done, 3);
+         Check ("MQTT 5: subscriber gets QoS 0 and 1",
+                Done and then Recv = 2);
+         Disconnect (Sub5, Sub5_Stream, Now, St);
+         Disconnect (Pub5, Pub5_Stream, Now, St);
+         Check ("MQTT 5: DISCONNECT",
+                State_Of (Sub5) = Disconnected
+                and then State_Of (Pub5) = Disconnected);
+         Close (Sub5_Stream);
+         Close (Pub5_Stream);
+      end;
    end if;
 
    Kill (Pid, Hard_Kill => True);
