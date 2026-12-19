@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Fetch the CYW43439 Wi-Fi firmware headers used by keel_net_cyw43.
+# LICENSING.md: the blobs have their own redistribution terms and are
+# never committed. Safe to run more than once.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+dest="$root/crates/keel_net_cyw43/firmware"
+# Same tree as the vendored driver (MIT sources; firmware separate).
+commit=fa9627e6076c61b58632289a36fcab4811f32c3a
+base="https://raw.githubusercontent.com/georgerobotics/cyw43-driver/${commit}/firmware"
+mkdir -p "$dest"
+fetch() {
+  local name=$1
+  if [ -f "$dest/$name" ] && [ -s "$dest/$name" ]; then
+    echo "ok: $name already present"
+    return
+  fi
+  echo "fetch: $name"
+  curl -fsSL -o "$dest/$name.tmp" "$base/$name"
+  mv "$dest/$name.tmp" "$dest/$name"
+}
+fetch w43439A0_7_95_49_00_combined.h
+fetch wifi_nvram_43439.h
+echo "ok: CYW43439 firmware headers in $dest"

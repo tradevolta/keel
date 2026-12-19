@@ -57,6 +57,8 @@ package body Keel.Net.TLS is
       Client_Key      : System.Address;
       Client_Key_Len  : size_t;
       Verify_Mode_Val : int;
+      Use_SE          : int;
+      Secure_Slot     : int;
       Out_Mbedtls_Err : out int) return int
      with Import, Convention => C, External_Name => "keel_tls_open";
 
@@ -342,13 +344,24 @@ package body Keel.Net.TLS is
          Stat := Not_Connected;
          return;
       end if;
+      if Config.Secure_Element
+        and then (not Secure_Element_Attached
+                  or else Client_Cert'Length = 0
+                  or else Client_Key'Length /= 0
+                  or else Config.Secure_Slot > 15)
+      then
+         Stat := Invalid_Config;
+         return;
+      end if;
       if not TS.Is_Valid_Open_Config
         (Host            => Hostname,
          Verify          => Config.Verify,
          CA_Cert_Length  => CA_Cert'Length,
          Has_Entropy     => Config.Entropy /= null,
          Client_Cert_Len => Client_Cert'Length,
-         Client_Key_Len  => Client_Key'Length)
+         Client_Key_Len  =>
+           (if Config.Secure_Element then Client_Cert'Length
+            else Client_Key'Length))
       then
          Stat := Invalid_Config;
          return;
@@ -415,6 +428,8 @@ package body Keel.Net.TLS is
          Client_Key      => CK_Addr,
          Client_Key_Len  => CK_Len,
          Verify_Mode_Val => Verify_Val,
+         Use_SE          => (if Config.Secure_Element then 1 else 0),
+         Secure_Slot     => int (Config.Secure_Slot),
          Out_Mbedtls_Err => Mbed_Err);
 
       S.Last_Error := Integer (Mbed_Err);
@@ -558,4 +573,67 @@ package body Keel.Net.TLS is
       end if;
       return S.Transport.Space_Of;
    end Space_Of;
+
+   SE_Sign : Sign_Hash_Fn := null;
+
+   procedure Use_Secure_Element
+     (Sign : Sign_Hash_Fn; Stat : out Net_Status) is
+   begin
+      if Sign = null then
+         Stat := Invalid_Config;
+         return;
+      end if;
+      SE_Sign := Sign;
+      Stat := Ok;
+   end Use_Secure_Element;
+
+   function Secure_Element_Attached return Boolean is (SE_Sign /= null);
+
+   procedure Secure_Sign
+     (Slot : Natural; Digest : Byte_Array; Signature : out Byte_Array;
+      Stat : out Net_Status) is
+   begin
+      Signature := [others => 0];
+      if SE_Sign = null then
+         Stat := Not_Open;
+         return;
+      elsif Digest'Length /= 32 or else Signature'Length /= 64 then
+         Stat := Invalid_Config;
+         return;
+      end if;
+      SE_Sign (Slot, Digest, Signature, Stat);
+   end Secure_Sign;
+
+   --  Called from the PSA SE driver during CertificateVerify.
+   function C_SE_Sign
+     (Slot          : unsigned;
+      Digest        : System.Address;
+      Digest_Len    : size_t;
+      Signature     : System.Address;
+      Signature_Len : size_t) return int
+     with Export, Convention => C, External_Name => "keel_tls_se_sign";
+
+   function C_SE_Sign
+     (Slot          : unsigned;
+      Digest        : System.Address;
+      Digest_Len    : size_t;
+      Signature     : System.Address;
+      Signature_Len : size_t) return int
+   is
+      Stat : Net_Status;
+   begin
+      if System."=" (Digest, System.Null_Address)
+        or else System."=" (Signature, System.Null_Address)
+        or else Digest_Len /= 32 or else Signature_Len /= 64
+      then
+         return -1;
+      end if;
+      declare
+         Dig : Byte_Array (1 .. 32) with Import, Address => Digest;
+         Sig : Byte_Array (1 .. 64) with Import, Address => Signature;
+      begin
+         Secure_Sign (Natural (Slot), Dig, Sig, Stat);
+      end;
+      return (if Stat = Ok then 0 else -1);
+   end C_SE_Sign;
 end Keel.Net.TLS;

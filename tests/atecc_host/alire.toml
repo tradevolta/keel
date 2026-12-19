@@ -1,0 +1,23 @@
+name = "atecc_host"
+description = "Host test: ATECC608B packets, CRC and the PSA secure-element hook"
+version = "0.1.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["atecc_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_core = "*"
+keel_device = "*"
+keel_host = "*"
+keel_net = "*"
+keel_net_tls = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_device = { path = "../../crates/keel_device" }
+keel_host = { path = "../../crates/keel_host" }
+keel_net = { path = "../../crates/keel_net" }
+keel_net_tls = { path = "../../crates/keel_net_tls" }

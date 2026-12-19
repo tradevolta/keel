@@ -14,6 +14,7 @@ with Interfaces;        use Interfaces;
 with Keel.Net;          use Keel.Net;
 with Keel.Net.Backend;  use Keel.Net.Backend;
 with Keel.Net.LWIP;
+with Keel.Net.Link;
 with Keel.Net.LWIP_Peer;
 with Keel.Net.Sockets;  use Keel.Net.Sockets;
 with Keel.Net.TCP_Streams;
@@ -391,7 +392,8 @@ begin
         (Client_TLS, "localhost", CA (0 .. CA_Len - 1),
          (Verify  => Keel.Net.TLS.Verify_Required,
           Entropy => Host_Platform.Host_Entropy'Access,
-          Clock   => Host_Platform.Host_Clock'Access),
+          Clock   => Host_Platform.Host_Clock'Access,
+          others  => <>),
          St);
       Check ("TLS client session opens", St = Ok);
       for I in 1 .. 300 loop
@@ -459,6 +461,130 @@ begin
       end;
       Keel.Net.TLS.Close (Client_TLS, St);
       Keel.Net.TCP_Streams.Close (Client_TCP, St);
+   end;
+
+   --  12. DHCP: stack A asks, stack B is a one-lease server on UDP 67.
+   --  ACD after the ACK needs several seconds of simulated time.
+   declare
+      Cfg_DHCP : constant Settings := Rig.Cfg_A_DHCP;
+      Offered  : constant IPv4_Address := Rig.Lease;
+      Server   : constant IPv4_Address := IP_B;
+      DGram    : Byte_Array (0 .. 575) := [others => 0];
+      Reply    : Byte_Array (0 .. 575) := [others => 0];
+      DN, Last : Natural;
+      From_IP  : IPv4_Address;
+      From_Port : Port_Number;
+      Saw_Discover, Saw_Request, Bound : Boolean := False;
+      XID : Byte_Array (0 .. 3) := [others => 0];
+      MAC : constant Keel.Net.Link.MAC_Address :=
+        [16#02#, 0, 0, 0, 0, 16#0A#];
+
+      procedure Put_Offer (Kind : Byte) is
+         P : Natural := 0;
+         procedure Put (V : Byte) is
+         begin
+            Reply (P) := V;
+            P := P + 1;
+         end Put;
+      begin
+         Reply := [others => 0];
+         Put (2); Put (1); Put (6); Put (0);          --  BOOTREPLY
+         Put (XID (0)); Put (XID (1)); Put (XID (2)); Put (XID (3));
+         Put (0); Put (0); Put (16#80#); Put (0);     --  broadcast flag
+         for I in 1 .. 4 loop Put (0); end loop;      --  ciaddr
+         for I in 1 .. 4 loop Put (Offered (I)); end loop;
+         for I in 1 .. 4 loop Put (Server (I)); end loop;
+         for I in 1 .. 4 loop Put (0); end loop;      --  giaddr
+         for I in 1 .. 6 loop Put (MAC (I)); end loop;
+         for I in 1 .. 10 loop Put (0); end loop;
+         for I in 1 .. 192 loop Put (0); end loop;    --  sname + file
+         Put (99); Put (130); Put (83); Put (99);
+         Put (53); Put (1); Put (Kind);               --  OFFER or ACK
+         Put (54); Put (4);
+         for I in 1 .. 4 loop Put (Server (I)); end loop;
+         Put (51); Put (4); Put (0); Put (0); Put (16#0E#); Put (16#10#);
+         Put (1); Put (4); Put (255); Put (255); Put (255); Put (0);
+         Put (3); Put (4);
+         for I in 1 .. 4 loop Put (Server (I)); end loop;
+         Put (6); Put (4);
+         for I in 1 .. 4 loop Put (Server (I)); end loop;
+         Put (255);
+         Last := P;
+      end Put_Offer;
+
+      procedure Serve is
+      begin
+         Receive_From (B, Rig.DHCP_S, DGram, DN, From_IP, From_Port, St);
+         if St = Ok and then DN >= 240 and then DGram (0) = 1 then
+            XID := DGram (4 .. 7);
+            --  Option 53 follows the magic cookie at offset 236
+            if DGram (236) = 99 and then DGram (239) = 99
+              and then DGram (240) = 53
+            then
+               if DGram (242) = 1 then
+                  Saw_Discover := True;
+                  Put_Offer (2);
+                  Send_To (B, Rig.DHCP_S, Reply (0 .. Last - 1),
+                           [255, 255, 255, 255], 68, St);
+               elsif DGram (242) = 3 then
+                  Saw_Request := True;
+                  Put_Offer (5);
+                  Send_To (B, Rig.DHCP_S, Reply (0 .. Last - 1),
+                           [255, 255, 255, 255], 68, St);
+               end if;
+            end if;
+         end if;
+      end Serve;
+   begin
+      A.Close (St);
+      B.Close (St);
+      Reset;
+      B.Open (Cfg_B, St);
+      Check ("DHCP: stack B opens with a static address", St = Ok);
+      Open_UDP (B, Rig.DHCP_S, 67, Rig.DHCP_Rx'Access, Rig.DHCP_Tx'Access, St);
+      Check ("DHCP: server socket binds UDP 67", St = Ok);
+      A.Open (Cfg_DHCP, St);
+      Check ("DHCP: stack A opens in DHCP mode", St = Ok);
+      Check ("DHCP: A is not Address_Ready before a lease",
+             A.Link_State_Of /= Address_Ready);
+
+      for I in 1 .. 2_000 loop
+         Now := Now + 10_000;
+         A.Poll (Now, St);
+         B.Poll (Now, St);
+         Serve;
+         if A.Link_State_Of = Address_Ready then
+            Bound := True;
+            exit;
+         end if;
+      end loop;
+      Check ("DHCP: A saw a DISCOVER", Saw_Discover);
+      Check ("DHCP: A saw a REQUEST", Saw_Request);
+      Check ("DHCP: A becomes Address_Ready", Bound);
+      Check ("DHCP: A takes the offered address", A.Address_Of = Offered);
+
+      --  After the lease, TCP still works
+      Open_TCP (B, L1, B_Rx1'Access, B_Tx1'Access, St);
+      Open_TCP (A, C1, A_Rx1'Access, A_Tx1'Access, St);
+      Listen (B, L1, 5001, St);
+      Connect (A, C1, IP_B, 5001, St);
+      Good := False;
+      for I in 1 .. 200 loop
+         Now := Now + 10_000;
+         A.Poll (Now, St);
+         B.Poll (Now, St);
+         Serve;
+         if State_Of (A, C1) = Connected
+           and then State_Of (B, L1) = Connected
+         then
+            Good := True;
+            exit;
+         end if;
+      end loop;
+      Check ("DHCP: TCP connect after the lease", Good);
+      Close (A, C1, St);
+      Close (B, L1, St);
+      Close (B, Rig.DHCP_S, St);
    end;
 
    A.Close (St);

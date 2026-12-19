@@ -80,6 +80,8 @@ int keel_tls_open(
     const uint8_t *client_key,
     size_t client_key_len,
     int verify_mode,
+    int use_secure_element,
+    int secure_slot,
     int *out_mbedtls_err);
 
 /* Drive the non-blocking TLS handshake one step. */

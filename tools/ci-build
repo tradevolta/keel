@@ -26,6 +26,10 @@ else
 fi
 
 fail=0
+# CYW43439 firmware is fetched, never committed (LICENSING.md)
+if [ -f crates/keel_net_cyw43/alire.toml ]; then
+  tools/fetch-cyw43-firmware || fail=1
+fi
 for c in "${crates[@]}"; do
   echo "::group::alr build $c"
   if (cd "$c" && alr -n build); then
