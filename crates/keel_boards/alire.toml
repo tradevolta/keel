@@ -1,0 +1,13 @@
+name = "keel_boards"
+description = "Board descriptions: pins, capabilities and memory maps"
+version = "0.9.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "board", "pico2w", "nucleo", "keel"]
+
+[[depends-on]]
+keel_core = "*"
+
+[[pins]]
+keel_core = { path = "../keel_core" }

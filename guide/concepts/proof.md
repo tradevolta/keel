@@ -48,6 +48,7 @@ Files with `SPARK_Mode` switched on, by crate (a body marked `SPARK_Mode => Off`
 | Crate | Files in SPARK | Ada files |
 |---|---:|---:|
 | `keel_adl_compat` | 0 | 3 |
+| `keel_boards` | 3 | 3 |
 | `keel_cli` | 5 | 7 |
 | `keel_core` | 118 | 141 |
 | `keel_device` | 1 | 27 |

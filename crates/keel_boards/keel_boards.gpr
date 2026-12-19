@@ -1,0 +1,33 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Board descriptions only: no chip code, so the crate builds for
+--  the host and for each board's target, each with its own object
+--  and library directories.
+with "config/keel_boards_config.gpr";
+with "keel_core.gpr";
+
+project Keel_Boards is
+   for Library_Name use "Keel_Boards";
+   for Library_Kind use "static";
+   --  checks/ holds the per-feature check packages. Each stops the
+   --  build when its board lacks the feature, so they are not part
+   --  of the library: a project adds checks/ to its source dirs, and
+   --  the check is compiled only when a unit withs it.
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & Project'Target & "/"
+     & Keel_Boards_Config.Build_Profile;
+   for Library_Dir use "lib/" & Project'Target;
+   for Create_Missing_Dirs use "True";
+
+   --  Linker search paths for the board memory maps. A project puts
+   --  the one for its board before the chip crate's path, so that
+   --  INCLUDE memory.ld finds the board's copy first.
+   Pico_2_W_Linker_Switches :=
+     ("-L" & Project'Project_Dir & "ld/pico2w");
+   Nucleo_G474RE_Linker_Switches :=
+     ("-L" & Project'Project_Dir & "ld/nucleo_g474re");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Keel_Boards_Config.Ada_Compiler_Switches & ("-gnat2022");
+   end Compiler;
+end Keel_Boards;

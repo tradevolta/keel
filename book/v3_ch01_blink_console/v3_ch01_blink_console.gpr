@@ -1,0 +1,36 @@
+--  SPDX-License-Identifier: Apache-2.0
+with "config/v3_ch01_blink_console_config.gpr";
+with "runtime_build.gpr";
+with "keel_core.gpr";
+with "keel_rp2350.gpr";
+with "keel_rp2350_svd.gpr";
+with "keel_boards.gpr";
+
+project V3_Ch01_Blink_Console is
+   for Target use Runtime_Build'Target;
+   for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
+
+   --  common/ the application; pico2w/ the board it is built for
+   for Source_Dirs use
+     ("src/common/", "src/pico2w/", "checks/",
+      "../../crates/keel_boards/checks/",
+      "config/");
+   for Object_Dir use
+     "obj/" & V3_Ch01_Blink_Console_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("blink_console.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        V3_Ch01_Blink_Console_Config.Ada_Compiler_Switches &
+        ("-gnat2022", "-ffunction-sections", "-fdata-sections");
+      for Local_Configuration_Pragmas use "gnat.adc";
+   end Compiler;
+
+   package Linker is
+      for Switches ("Ada") use
+        Keel_Boards.Pico_2_W_Linker_Switches
+        & Keel_RP2350.Linker_Switches & ("-Wl,--gc-sections");
+   end Linker;
+end V3_Ch01_Blink_Console;

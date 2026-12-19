@@ -1,0 +1,15 @@
+listing,id,book_source,repo_export_path,library_path
+1.1,lst-boards,listings/ch01/boards.ads,book/listings/v3_ch01/01-01_boards.ads,crates/keel_boards/src/keel-boards.ads
+1.2,lst-pico,listings/ch01/pico-2-w.ads,book/listings/v3_ch01/01-02_pico-2-w.ads,crates/keel_boards/src/keel-boards-pico_2_w.ads
+1.3,lst-nucleo,listings/ch01/nucleo-g474re.ads,book/listings/v3_ch01/01-03_nucleo-g474re.ads,crates/keel_boards/src/keel-boards-nucleo_g474re.ads
+1.4,lst-pico-memory,listings/ch01/pico-memory.toml,book/listings/v3_ch01/01-04_pico-memory.toml,crates/keel_boards/ld/pico2w/memory.toml
+1.5,lst-boards-gpr,listings/ch01/keel-boards.gpr,book/listings/v3_ch01/01-05_keel-boards.gpr,crates/keel_boards/keel_boards.gpr
+1.6,lst-nucleo-wifi,listings/ch01/nucleo-wifi.ads,book/listings/v3_ch01/01-06_nucleo-wifi.ads,crates/keel_boards/checks/keel-boards-nucleo_g474re-wifi.ads
+1.7,lst-pico-wifi,listings/ch01/pico-wifi.ads,book/listings/v3_ch01/01-07_pico-wifi.ads,crates/keel_boards/checks/keel-boards-pico_2_w-wifi.ads
+1.8,lst-board,listings/ch01/board.ads,book/listings/v3_ch01/01-08_board.ads,book/v3_ch01_blink_console/src/common/board.ads
+1.9,lst-app,listings/ch01/blink-console.adb,book/listings/v3_ch01/01-09_blink-console.adb,book/v3_ch01_blink_console/src/common/blink_console.adb
+1.10,lst-pico-board,listings/ch01/pico-board.adb,book/listings/v3_ch01/01-10_pico-board.adb,book/v3_ch01_blink_console/src/pico2w/board.adb
+1.11,lst-nucleo-board,listings/ch01/nucleo-board.adb,book/listings/v3_ch01/01-11_nucleo-board.adb,book/v3_ch01_blink_console_nucleo/src/board.adb
+1.12,lst-pico-project,listings/ch01/pico-project.gpr,book/listings/v3_ch01/01-12_pico-project.gpr,book/v3_ch01_blink_console/v3_ch01_blink_console.gpr
+1.13,lst-nucleo-project,listings/ch01/nucleo-project.gpr,book/listings/v3_ch01/01-13_nucleo-project.gpr,book/v3_ch01_blink_console_nucleo/v3_ch01_blink_console_nucleo.gpr
+1.14,lst-nucleo-request,listings/ch01/nucleo-wifi-console.adb,book/listings/v3_ch01/01-14_nucleo-wifi-console.adb,book/v3_ch01_blink_console_nucleo/checks/wifi_console.adb
