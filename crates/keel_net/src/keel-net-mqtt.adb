@@ -206,9 +206,9 @@ is
             Receive_Max => 65_535, Max_Packet => C.Rx_Size,
             Length => Length, Stat => Result);
       else
-      Build_Connect (C.Tx, Client_Id, Interfaces.Unsigned_16
-                     (Config.Keep_Alive_S), Username, Password,
-                     Length, Result);
+         Build_Connect (C.Tx, Client_Id, Interfaces.Unsigned_16
+                        (Config.Keep_Alive_S), Username, Password,
+                        Length, Result);
       end if;
       Queued (C, Length, Result, Stat);
       if Stat /= Ok then
@@ -459,8 +459,8 @@ is
                V5.Parse_Publish (Packet, Header, Flags, Level, Retain, Dup,
                                  Id, TF, TL, PF, PL, Props, Result);
             else
-            Parse_Publish (Packet, Header, Flags, Level, Retain, Dup, Id,
-                           TF, TL, PF, PL, Result);
+               Parse_Publish (Packet, Header, Flags, Level, Retain, Dup, Id,
+                              TF, TL, PF, PL, Result);
             end if;
             if Result /= Ok then
                Fail (C, Protocol_Error, Stat);
@@ -493,7 +493,7 @@ is
                V5.Parse_Puback (Packet, Header, Id, Reason, Props, Result);
                C.Reason := Reason;
             else
-            Parse_Ack (Packet, Header, Id, Result);
+               Parse_Ack (Packet, Header, Id, Result);
             end if;
             if Result /= Ok then
                Fail (C, Protocol_Error, Stat);
@@ -514,7 +514,7 @@ is
                   Code := 16#80#;          --  any failure reason
                end if;
             else
-            Parse_Suback (Packet, Header, Id, Code, Result);
+               Parse_Suback (Packet, Header, Id, Code, Result);
             end if;
             if Result /= Ok then
                Fail (C, Protocol_Error, Stat);
@@ -535,7 +535,7 @@ is
                V5.Parse_Unsuback (Packet, Header, Id, Reason, Props, Result);
                C.Reason := Reason;
             else
-            Parse_Ack (Packet, Header, Id, Result);
+               Parse_Ack (Packet, Header, Id, Result);
             end if;
             if Result /= Ok then
                Fail (C, Protocol_Error, Stat);

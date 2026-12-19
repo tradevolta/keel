@@ -78,7 +78,6 @@ is
       Last : out Natural; Stat : out Parse_Status)
    is
       LE, CE, K : Natural;
-      Digits_Seen : Natural := 0;
       Value : Natural := 0;
    begin
       Code := 0;
@@ -100,23 +99,19 @@ is
         or else At_Pos (Input, 6) /= Character'Pos ('.')
         or else At_Pos (Input, 7) not in 48 .. 49
         or else At_Pos (Input, 8) /= 32
+        or else At_Pos (Input, 9) not in 48 .. 57
+        or else At_Pos (Input, 10) not in 48 .. 57
+        or else At_Pos (Input, 11) not in 48 .. 57
       then
          Stat := Malformed;
          return;
       end if;
       Minor := Natural (At_Pos (Input, 7) - 48);
-      K := 9;
-      while K < CE and then At_Pos (Input, K) in 48 .. 57 loop
-         pragma Loop_Invariant (K in 9 .. CE);
-         pragma Loop_Invariant (Digits_Seen = K - 9);
-         pragma Loop_Invariant (Digits_Seen <= 2);
-         pragma Loop_Invariant (Value < 100);
-         exit when Digits_Seen = 3;
-         Value := Value * 10 + Natural (At_Pos (Input, K) - 48);
-         Digits_Seen := Digits_Seen + 1;
-         K := K + 1;
-      end loop;
-      if Digits_Seen /= 3 or else Value < 100
+      Value := 100 * Natural (At_Pos (Input, 9) - 48)
+        + 10 * Natural (At_Pos (Input, 10) - 48)
+        + Natural (At_Pos (Input, 11) - 48);
+      K := 12;
+      if Value < 100
         or else (K < CE and then At_Pos (Input, K) /= 32)
       then
          Stat := Malformed;
@@ -192,17 +187,19 @@ is
             return;
          end if;
          for K in V_First .. V_Last - 1 loop
-            pragma Loop_Invariant (Value <= Max_Body_Length);
+            pragma Loop_Invariant (Value in 0 .. Max_Body_Length);
             if At_Pos (Input, K) not in 48 .. 57 then
                --  A list "1, 1" is not accepted
                return;
             end if;
-            if Value > (Max_Body_Length - 9) / 10
-              or else Value * 10 > Max_Body_Length - LL (At_Pos (Input, K) - 48)
-            then
-               return;
-            end if;
-            Value := Value * 10 + LL (At_Pos (Input, K) - 48);
+            declare
+               Digit : constant LL := LL (At_Pos (Input, K) - 48);
+            begin
+               if Value > (Max_Body_Length - Digit) / 10 then
+                  return;
+               end if;
+               Value := Value * 10 + Digit;
+            end;
          end loop;
          if Has_CL and then Content_Length /= Value then
             return;
@@ -294,14 +291,16 @@ is
       while K < CE and then Hex (At_Pos (Input, K)) >= 0 loop
          pragma Loop_Invariant (K in 0 .. CE);
          pragma Loop_Invariant (Count = K);
-         pragma Loop_Invariant (Value <= Max_Body_Length);
-         if Value > (Max_Body_Length - 15) / 16
-           or else Value * 16 > Max_Body_Length - LL (Hex (At_Pos (Input, K)))
-         then
-            Stat := Malformed;
-            return;
-         end if;
-         Value := Value * 16 + LL (Hex (At_Pos (Input, K)));
+         pragma Loop_Invariant (Value in 0 .. Max_Body_Length);
+         declare
+            Digit : constant LL := LL (Hex (At_Pos (Input, K)));
+         begin
+            if Value > (Max_Body_Length - Digit) / 16 then
+               Stat := Malformed;
+               return;
+            end if;
+            Value := Value * 16 + Digit;
+         end;
          Count := Count + 1;
          K := K + 1;
       end loop;
@@ -336,6 +335,17 @@ is
    --  The client
    ----------------------------------------------------------------
 
+   function Rank (P : Phase) return Natural is
+     (case P is
+        when P_Status     => 8,
+        when P_Headers    => 7,
+        when P_Chunk_Size => 6,
+        when P_Chunk_Data => 5,
+        when P_Body       => 4,
+        when P_Chunk_CRLF => 3,
+        when P_Trailers   => 2,
+        when others       => 0);
+
    function Data_Of (C : Client; First, Last : Natural) return Byte_Array is
      (C.Rx (First .. Last));
 
@@ -366,11 +376,13 @@ is
    end Drop;
 
    procedure Release (C : in out Client) is
+      N : Natural;
    begin
       if C.Held then
+         N := C.Held_Size;
          C.Held := False;
-         Drop (C, C.Held_Size);
          C.Held_Size := 0;
+         Drop (C, N);
       end if;
    end Release;
 
@@ -473,18 +485,19 @@ is
    is
       Pos : Natural := 0;
       Need : Natural;
+      Tx_Copy : Byte_Array := C.Tx;
 
       procedure Put (B : Byte)
-        with Pre  => Pos < C.Tx_Size,
+        with Pre  => Pos < Tx_Copy'Length,
              Post => Pos = Pos'Old + 1
       is
       begin
-         C.Tx (Pos + 1) := B;
+         Tx_Copy (Tx_Copy'First + Pos) := B;
          Pos := Pos + 1;
       end Put;
 
       procedure Put_Text (S : String)
-        with Pre  => S'Length <= C.Tx_Size - Pos,
+        with Pre  => S'Length <= Tx_Copy'Length - Pos,
              Post => Pos = Pos'Old + S'Length
       is
       begin
@@ -550,16 +563,20 @@ is
       if Verb = POST then
          Put_Text ("Content-Length: ");
          N := Body_Data'Length;
-         Img_First := Image'Last + 1;
-         loop
-            pragma Loop_Invariant (Img_First in 2 .. Image'Last + 1);
-            pragma Loop_Variant (Decreases => N);
-            Img_First := Img_First - 1;
-            Image (Img_First) := Character'Val (48 + N mod 10);
-            N := N / 10;
-            exit when N = 0;
-         end loop;
-         Put_Text (Image (Img_First .. Image'Last));
+         if N = 0 then
+            Put_Text ("0");
+         else
+            Img_First := Image'Last + 1;
+            for D in 1 .. 10 loop
+               pragma Loop_Invariant (Img_First in 11 .. Image'Last + 1);
+               pragma Loop_Invariant (N > 0);
+               Img_First := Img_First - 1;
+               Image (Img_First) := Character'Val (48 + N mod 10);
+               N := N / 10;
+               exit when N = 0;
+            end loop;
+            Put_Text (Image (Img_First .. Image'Last));
+         end if;
          Put_Text (ASCII.CR & ASCII.LF);
       end if;
       Put_Text (String'(ASCII.CR & ASCII.LF));
@@ -567,6 +584,7 @@ is
          pragma Loop_Invariant (Pos = Pos'Loop_Entry + K);
          Put (Body_Data (Body_Data'First + K));
       end loop;
+      C.Tx := Tx_Copy;
       C.Tx_Length := Pos;
       C.Verb := Verb;
       C.State := P_Sending;
@@ -656,7 +674,10 @@ is
          pragma Loop_Invariant
            (C.State in P_Status | P_Headers | P_Body | P_Chunk_Size
               | P_Chunk_Data | P_Chunk_CRLF | P_Trailers);
-         pragma Loop_Variant (Decreases => C.Rx_Length);
+         --  Dropping bytes lowers Rx_Length; a phase change that keeps
+         --  the bytes lowers Rank, so the loop ends.
+         pragma Loop_Variant
+           (Decreases => C.Rx_Length * 16 + Rank (C.State));
 
          case C.State is
             when P_Status =>
@@ -696,11 +717,14 @@ is
                end if;
                Drop (C, Last);
                C.Head_Parsed := True;
-               if C.Verb = HEAD or else C.Code in 100 .. 199
-                 or else C.Code in 204 | 304
-               then
-                  --  RFC 9112 section 6.3, items 1 and 2. A 1xx is
-                  --  not followed by the final response here.
+               if C.Code in 100 .. 199 then
+                  --  RFC 9112 section 6.3 item 1: a 1xx has no body;
+                  --  the final response follows on the same stream.
+                  C.Code := 0;
+                  C.Head_Parsed := False;
+                  C.State := P_Status;
+               elsif C.Verb = HEAD or else C.Code in 204 | 304 then
+                  --  RFC 9112 section 6.3, items 1 and 2
                   C.Framing := No_Body;
                   C.State := P_Complete;
                   Stat := Ok;
@@ -728,52 +752,51 @@ is
                   --  The chunk's data is delivered; its CRLF follows
                   C.State := P_Chunk_CRLF;
                else
-               Avail := C.Rx_Length;
-               if C.Framing in Content_Length | Chunked
-                 and then C.Left < LL (Avail)
-               then
-                  Avail := Natural (C.Left);
-               end if;
-               if LL (Avail) > Max_Body_Length - C.Received then
-                  Avail := Natural (Max_Body_Length - C.Received);
-               end if;
-               if Avail > 0 then
-                  Deliver (C, Avail, Stat);
-                  if C.Framing in Content_Length | Chunked then
-                     C.Left := C.Left - LL (Avail);
+                  Avail := C.Rx_Length;
+                  if C.Framing in Content_Length | Chunked
+                    and then C.Left < LL (Avail)
+                  then
+                     Avail := Natural (C.Left);
                   end if;
-                  return;
-               end if;
-               if C.Framing = Content_Length then
-                  if C.Left = 0 then
+                  if LL (Avail) > Max_Body_Length - C.Received then
+                     Avail := Natural (Max_Body_Length - C.Received);
+                  end if;
+                  if Avail > 0 then
+                     Deliver (C, Avail, Stat);
+                     if C.Framing in Content_Length | Chunked then
+                        C.Left := C.Left - LL (Avail);
+                     end if;
+                     return;
+                  end if;
+                  if C.Framing = Content_Length then
+                     if C.Left = 0 then
+                        C.State := P_Complete;
+                        Stat := Ok;
+                        return;
+                     end if;
+                     if C.Received = Max_Body_Length then
+                        Fail (C, No_Resources, Stat);
+                        return;
+                     end if;
+                  elsif C.Received = Max_Body_Length and then Closed then
                      C.State := P_Complete;
                      Stat := Ok;
                      return;
-                  end if;
-                  if C.Received = Max_Body_Length then
+                  elsif C.Received = Max_Body_Length then
                      Fail (C, No_Resources, Stat);
                      return;
                   end if;
-               elsif C.Received = Max_Body_Length and then Closed then
-                  C.State := P_Complete;
-                  Stat := Ok;
-                  return;
-               elsif C.Received = Max_Body_Length then
-                  Fail (C, No_Resources, Stat);
-                  return;
-               end if;
-               if Closed then
-                  if C.Framing = Until_Close then
-                     C.State := P_Complete;
-                     Stat := Ok;
-                  else
-                     Fail (C, Connection_Closed, Stat);
+                  if Closed then
+                     if C.Framing = Until_Close then
+                        C.State := P_Complete;
+                        Stat := Ok;
+                     else
+                        Fail (C, Connection_Closed, Stat);
+                     end if;
+                     return;
                   end if;
+                  Stat := Would_Block;
                   return;
-               end if;
-               Stat := Would_Block;
-               return;
-
                end if;
 
             when P_Chunk_Size =>

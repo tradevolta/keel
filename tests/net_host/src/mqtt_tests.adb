@@ -432,8 +432,8 @@ package body Mqtt_Tests is
          C : Client (V_3_1_1, 64, 64, 1);
       begin
          Connect (C5, P, "keel", (others => <>), 0, St);
-         Check ("client: MQTT 5 is Not_Supported in phase 1",
-                St = Not_Supported);
+         Check ("client: MQTT 5 CONNECT is sent",
+                St = Ok and then State_Of (C5) = Connecting);
          Connect (C, P, "keel", (Clean_Start => False, others => <>), 0, St);
          Check ("client: a saved session is Not_Supported in phase 1",
                 St = Not_Supported);

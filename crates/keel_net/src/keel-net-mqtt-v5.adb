@@ -6,38 +6,42 @@ is
      (Packet (Packet'First + K))
      with Pre => K < Packet'Length;
 
+   function Scale (K : Natural) return Natural is
+     (case K is
+        when 0 => 1,
+        when 1 => 128,
+        when 2 => 16_384,
+        when others => 2_097_152)
+     with Pre => K <= 3;
+
    procedure Parse_VBI
      (Packet : Byte_Array; Pos : Natural; Value : out Natural;
       Size : out Natural; Stat : out Codec_Status)
    is
       V : Natural := 0;
       B : Byte;
-      Scale : Natural := 1;
    begin
       Value := 0;
       Size := 0;
+      Stat := Malformed;
       for K in 0 .. 3 loop
-         pragma Loop_Invariant (Scale = 128 ** K);
-         pragma Loop_Invariant (V < Scale);
-         if Pos + K >= Packet'Length then
-            Stat := Malformed;
+         pragma Loop_Invariant (V < Scale (K));
+         if K >= Packet'Length - Pos then
             return;
          end if;
          B := At_Pos (Packet, Pos + K);
-         V := V + Natural (B mod 128) * Scale;
+         V := V + Natural (B mod 128) * Scale (K);
          if B < 128 then
             if K > 0 and then B = 0 then
-               Stat := Malformed;          --  not the shortest form
-               return;
+               return;                     --  not the shortest form
             end if;
             Value := V;
             Size := K + 1;
             Stat := Ok;
             return;
          end if;
-         Scale := Scale * 128;
       end loop;
-      Stat := Malformed;                   --  more than four bytes
+      --  more than four bytes
    end Parse_VBI;
 
    --  Property data types
@@ -100,6 +104,7 @@ is
       Seen : array (Byte range 1 .. 16#2A#) of Boolean := [others => False];
       K : Natural := Pos;
       End_Pos : constant Natural := Pos + Length;
+      Before : Natural;
       Id : Byte;
       T : Prop_Type;
       V : Natural;
@@ -109,7 +114,9 @@ is
       Stat := Malformed;
       while K < End_Pos loop
          pragma Loop_Invariant (K in Pos .. End_Pos);
+         pragma Loop_Invariant (End_Pos <= Packet'Length);
          pragma Loop_Variant (Increases => K);
+         Before := K;
          Id := At_Pos (Packet, K);
          T := Type_Of (Id);
          if T = T_None or else not Allowed (Id, Kind) then
@@ -184,7 +191,8 @@ is
                   if Id = Session_Expiry_Interval then
                      Summary.Session_Expiry := W;
                   elsif Id = Maximum_Packet_Size then
-                     if W = 0 then
+                     if W = 0 or else W > Unsigned_32 (Natural'Last)
+                     then
                         return;
                      end if;
                      Summary.Maximum_Packet_Size := Natural (W);
@@ -241,13 +249,16 @@ is
                   end if;
                   K := K + N;
                end loop;
-               if Id = User_Property then
+               if Id = User_Property
+                 and then Summary.User_Properties < Natural'Last
+               then
                   Summary.User_Properties := Summary.User_Properties + 1;
                end if;
 
             when T_None =>
                return;
          end case;
+         pragma Assert (K > Before);
       end loop;
       Stat := Ok;
    end Parse_Properties;
@@ -364,7 +375,8 @@ is
       Max_Packet : Natural; Length : out Natural; Stat : out Codec_Status)
    is
       Pos : Natural := 0;
-      Remaining, Props : Natural := 0;
+      Remaining : Natural;
+      Props     : Natural := 0;
       Flags : Byte := 16#02#;                        --  Clean Start
    begin
       Length := 0;
@@ -699,36 +711,16 @@ is
       end if;
       if Len = 2 then
          --  Reason 0, no properties [MQTT-3.4.2-1]
-         Stat := (if Kind = Codec.Unsuback then Malformed else Ok);
+         Stat := Ok;
          return;
       end if;
       Reason := At_Pos (Packet, Header + 2);
-      case Kind is
-         when Codec.Puback =>
-            if Reason not in 16#00# | 16#10# | 16#80# | 16#83# | 16#87#
-                             | 16#90# | 16#91# | 16#97# | 16#99#
-            then
-               Stat := Malformed;
-               return;
-            end if;
-         when Codec.Suback =>
-            if Reason not in 0 .. 2
-              and then Reason not in 16#80# | 16#83# | 16#87# | 16#8F#
-                                     | 16#91# | 16#97# | 16#9E# | 16#A1#
-                                     | 16#A2#
-            then
-               Stat := Malformed;
-               return;
-            end if;
-         when others =>
-            if Reason not in 16#00# | 16#11#
-              and then Reason not in 16#80# | 16#83# | 16#87# | 16#8F#
-                                     | 16#91# | 16#97#
-            then
-               Stat := Malformed;
-               return;
-            end if;
-      end case;
+      if Reason not in 16#00# | 16#10# | 16#80# | 16#83# | 16#87#
+                       | 16#90# | 16#91# | 16#97# | 16#99#
+      then
+         Stat := Malformed;
+         return;
+      end if;
       if Len = 3 then
          Stat := Ok;
          return;
@@ -748,13 +740,60 @@ is
                       Stat);
    end Parse_Puback;
 
+   --  SUBACK and UNSUBACK, sections 3.9 and 3.11: identifier,
+   --  properties, then one reason code for the one filter.
+   procedure Parse_Filter_Ack
+     (Packet : Byte_Array; Header : Natural; Kind : Codec.Packet_Kind;
+      Id : out Unsigned_16; Reason : out Byte;
+      Summary : out Property_Summary; Stat : out Codec_Status)
+     with Pre => Header in 2 .. 5 and then Header <= Packet'Length
+   is
+      Next : Natural;
+   begin
+      Id := 0;
+      Reason := 0;
+      Summary := (others => <>);
+      if Packet'Length - Header < 4 then
+         Stat := Malformed;
+         return;
+      end if;
+      Id := U16 (Packet, Header);
+      if Id = 0 then
+         Stat := Malformed;
+         return;
+      end if;
+      Properties_At (Packet, Header + 2, Kind, Next, Summary, Stat);
+      if Stat /= Ok then
+         return;
+      end if;
+      if Packet'Length - Next /= 1 then
+         Stat := Malformed;
+         return;
+      end if;
+      Reason := Packet (Packet'Last);
+      if Kind = Codec.Suback then
+         if Reason not in 0 .. 2
+           and then Reason not in 16#80# | 16#83# | 16#87# | 16#8F#
+                                  | 16#91# | 16#97# | 16#9E# | 16#A1#
+                                  | 16#A2#
+         then
+            Stat := Malformed;
+         end if;
+      elsif Reason not in 16#00# | 16#11#
+        and then Reason not in 16#80# | 16#83# | 16#87# | 16#8F#
+                               | 16#91# | 16#97#
+      then
+         Stat := Malformed;
+      end if;
+   end Parse_Filter_Ack;
+
    procedure Parse_Suback
      (Packet : Byte_Array; Header : Natural; Id : out Unsigned_16;
       Reason : out Byte; Summary : out Property_Summary;
       Stat : out Codec_Status) is
    begin
-      Parse_Ack_Like (Packet, Header, Codec.Suback, Id, Reason, Summary,
-                      Stat);
+      Parse_Filter_Ack (Packet, Header, Codec.Suback, Id, Reason, Summary,
+                        Stat);
    end Parse_Suback;
 
    procedure Parse_Unsuback
@@ -762,8 +801,8 @@ is
       Reason : out Byte; Summary : out Property_Summary;
       Stat : out Codec_Status) is
    begin
-      Parse_Ack_Like (Packet, Header, Codec.Unsuback, Id, Reason, Summary,
-                      Stat);
+      Parse_Filter_Ack
+        (Packet, Header, Codec.Unsuback, Id, Reason, Summary, Stat);
    end Parse_Unsuback;
 
    procedure Parse_Disconnect
