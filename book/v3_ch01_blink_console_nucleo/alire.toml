@@ -1,0 +1,28 @@
+name = "v3_ch01_blink_console_nucleo"
+description = "Volume 3, Chapter 1: the same blink and console on the NUCLEO"
+version = "0.9.0-dev"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+tags = ["embedded", "stm32g4", "nucleo", "boards", "keel"]
+
+executables = ["blink_console"]
+
+[[depends-on]]
+gnat_arm_elf = "=16.1.0"
+light_stm32g4xx = "=16.0.0"
+keel_core = "*"
+keel_stm32g4 = "*"
+keel_stm32g4_svd = "*"
+keel_boards = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_stm32g4 = { path = "../../crates/keel_stm32g4" }
+keel_stm32g4_svd = { path = "../../crates/keel_stm32g4_svd" }
+keel_boards = { path = "../../crates/keel_boards" }
+
+[configuration.values]
+light_stm32g4xx.MCU_Sub_Family = "G474"
+light_stm32g4xx.MCU_Flash_Memory_Size = "E"
+keel_stm32g4.Startup = "keel"
