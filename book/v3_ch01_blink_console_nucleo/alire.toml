@@ -1,5 +1,5 @@
 name = "v3_ch01_blink_console_nucleo"
-description = "Volume 3, Chapter 1: the same blink and console on the NUCLEO"
+description = "Volume 3, Chapter 1: blink and console for the NUCLEO"
 version = "0.9.0-dev"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"

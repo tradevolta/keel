@@ -1,5 +1,5 @@
 name = "v3_ch01_blink_console"
-description = "Volume 3, Chapter 1: blink and console, built for the Pico 2 W"
+description = "Volume 3, Chapter 1: blink and console for the Pico 2 W"
 version = "0.9.0-dev"
 authors = ["Vincent Donkor"]
 licenses = "Apache-2.0"
