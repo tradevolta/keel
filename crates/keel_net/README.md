@@ -3,12 +3,14 @@
 **Experimental.** Not part of Keel's API, not covered by the 1.0
 freeze, not published to Alire, and free to change or go.
 
-This crate is phases 1 and 2 of the design in
+This crate is phases 1 to 3 of the design in
 [docs/design/iot-networking.md](../../docs/design/iot-networking.md):
 networking as a device handle, with Keel's names (Open/Close,
 Settings, `_Of` getters), status results instead of exceptions, no
 heap, and a non-blocking `Poll`. Phase 2 adds MQTT 5.0 and the
-minimal HTTP client. TLS is `keel_net_tls`; lwIP is `keel_net_lwip`.
+minimal HTTP client. Phase 3 adds CoAP, OTA image checking and
+provisioning. TLS is `keel_net_tls`; lwIP is `keel_net_lwip`; the
+coprocessor backend is `keel_net_coprocessor`.
 
 | Package | What it is | SPARK |
 |---|---|---|
@@ -24,11 +26,15 @@ minimal HTTP client. TLS is `keel_net_tls`; lwIP is `keel_net_lwip`.
 | `Keel.Net.MQTT` | An MQTT 3.1.1 or MQTT 5.0 client at QoS 0 and 1 over any `Stream_Handle`: `Connect`, `Publish`, `Subscribe`, `Unsubscribe`, `Disconnect`, `Step`, `Next`/`Release` (received messages as places in the client's buffer), `State_Of`, `Pending_Of`, `Request_Of` | yes, proved |
 | `Keel.Net.MQTT.V5` | MQTT 5.0 packets and properties: `Parse_VBI`, `Parse_Properties`, `Build_Connect`, `Build_Publish`, `Build_Subscribe`, `Build_Unsubscribe`, and parsers for CONNACK, PUBLISH, PUBACK, SUBACK, UNSUBACK and DISCONNECT | yes, proved |
 | `Keel.Net.HTTP` | A minimal HTTP/1.1 client: `Start` (GET, HEAD, POST), `Step`, `Next_Body`/`Release`, and parsers for the status line, headers and chunk sizes | yes, proved |
+| `Keel.Net.CoAP` | A CoAP client (RFC 7252): confirmable GET/PUT, bounded retransmission, header parser | yes, proved |
+| `Keel.OTA` | Image checking: version compare, signature policy, A/B slots, rollback | yes, proved |
+| `Keel.Net.Provisioning` | Wi-Fi provisioning state machine; credentials stay in the machine | yes, proved |
 | `Keel.Net.Resolvers` | A non-blocking lookup over UDP (`Start`, `Poll`, `Cancel`), with the caller's retry interval and tries | no |
 
 Backends: `Keel.Net.Fake` in `keel_host` (host tests), the WIZnet
-W5500 in `keel_net_w5500`, and lwIP in `keel_net_lwip`. TLS is
-`keel_net_tls`. The CYW43 glue is `keel_net_cyw43`.
+W5500 in `keel_net_w5500`, lwIP in `keel_net_lwip`, and the ESP32
+coprocessor in `keel_net_coprocessor`. TLS is `keel_net_tls`. The
+CYW43 glue is `keel_net_cyw43`.
 
 ## Status
 
@@ -200,8 +206,9 @@ for tests.
 `tests/net_proof` proves `Keel.Net`, `Keel.Net.Rings` (the counts as
 contracts: `Put` appends what fits, `Get` removes what it copies),
 `Keel.Net.Stream`, `Keel.CBOR`, `Keel.Net.DNS`, `Keel.Net.MQTT.Codec`,
-`Keel.Net.MQTT.V5`, `Keel.Net.MQTT` and `Keel.Net.HTTP` with
-GNATprove at level 2, no check left unproved. Beyond the absence of run-time errors,
+`Keel.Net.MQTT.V5`, `Keel.Net.MQTT`, `Keel.Net.HTTP`, `Keel.Net.CoAP`,
+`Keel.OTA`, `Keel.Net.Provisioning` and the coprocessor SPARK units
+with GNATprove at level 2, no check left unproved. Beyond the absence of run-time errors,
 the parsers' contracts prove that every successful `Next` moves
 forward (so `Skip` terminates), that a string's place lies inside
 the input, that nesting never passes `Max_Depth`, and that the

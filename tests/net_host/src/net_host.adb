@@ -11,6 +11,7 @@ with Dns_Tests;
 with Mqtt_Tests;
 with Mqtt5_Tests;
 with Http_Tests;
+with Phase3_Tests;
 
 procedure Net_Host is
 begin
@@ -20,6 +21,7 @@ begin
    Mqtt_Tests.Run;
    Mqtt5_Tests.Run;
    Http_Tests.Run;
+   Phase3_Tests.Run;
    Put_Line (Natural'Image (Checks.Passed) & " passed,"
              & Natural'Image (Checks.Failures) & " failed");
    if Checks.Failures > 0 then

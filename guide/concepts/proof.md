@@ -29,7 +29,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `gpio_proof` | 25 | 6 | 16 | 0 | 3 | 0 |
 | `i2c_proof` | 778 | 232 | 352 | 59 | 134 | 0 |
 | `irq_proof` | 22 | 6 | 12 | 0 | 4 | 0 |
-| `net_proof` | 1999 | 392 | 1047 | 121 | 431 | 0 |
+| `net_proof` | 2567 | 537 | 1324 | 161 | 535 | 0 |
 | `pio_proof` | 302 | 97 | 109 | 6 | 88 | 0 |
 | `power_proof` | 295 | 67 | 167 | 31 | 27 | 0 |
 | `spark_proof` | 322 | 90 | 147 | 26 | 57 | 0 |
@@ -39,7 +39,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `uart_proof` | 394 | 58 | 275 | 24 | 33 | 0 |
 | `usb_proof` | 286 | 58 | 183 | 11 | 28 | 0 |
 
-In all, **7876** checks.
+In all, **8444** checks.
 
 ## Where SPARK is on
 
@@ -73,7 +73,8 @@ Files with `SPARK_Mode` switched on, by crate (a body marked `SPARK_Mode => Off`
 | `keel_fs` | 13 | 17 |
 | `keel_host` | 1 | 14 |
 | `keel_log` | 2 | 6 |
-| `keel_net` | 17 | 25 |
+| `keel_net` | 23 | 31 |
+| `keel_net_coprocessor` | 6 | 8 |
 | `keel_net_cyw43` | 1 | 3 |
 | `keel_net_lwip` | 2 | 4 |
 | `keel_net_tls` | 4 | 8 |

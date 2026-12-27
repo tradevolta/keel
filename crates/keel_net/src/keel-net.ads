@@ -5,7 +5,7 @@
 --  _Of getters; sockets (Keel.Net.Sockets) are opened on it. Every
 --  call reports a Net_Status and nothing raises. A backend
 --  (Keel.Net.W5500, the host fake Keel.Net.Fake, later lwIP and a
---  coprocessor) derives from Keel.Net.Backend.Backend_Handle.
+--  lwIP, a coprocessor) derives from Keel.Net.Backend.Backend_Handle.
 with Interfaces;
 with Keel.Device;
 with Keel.Time;
