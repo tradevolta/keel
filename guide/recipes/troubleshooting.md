@@ -29,7 +29,7 @@ path), and `with`ed in your `.gpr` file. Board packages live in the
 board crate: `keel_rp2350` or `keel_stm32g4`.
 
 **A package I need doesn't exist for the NUCLEO.**
-Keel 0.7.0 has no STM32 ADC, RTC, PIO or general timer packages. The
+Keel 0.8.0 has no STM32 ADC, RTC, PIO or general timer packages. The
 book's `_nucleo` projects show how to use those peripherals through
 the SVD registers. The [HAL overview](../hal/index.md) has the full
 table.

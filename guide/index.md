@@ -44,12 +44,19 @@ on which board.
 
 ## Status
 
-Keel is **pre-1.0**. The current release is **0.7.0** (tag `v0.7.0`),
-which matches Volume 2, Chapter 7 of the book. APIs can still change
-between minor versions; pin the exact version or commit you build
-against (see [Your own application crate](recipes/new-crate.md)).
+Keel is **pre-1.0**. The latest tag is **`v0.8.0`** (Volume 2,
+Chapter 9). `main` also has Volume 3 work (`keel_boards` and the
+networking stack). Networking examples are built by CI and have not
+yet been run on hardware. APIs can still change between minor
+versions; pin the exact version or commit you build against (see
+[Your own application crate](recipes/new-crate.md)).
 Keel is not published in the Alire community index yet, so you use it
 from a clone of the repository.
+
+The 1.0 plan (API freeze at Volume 3, Chapter 6) is
+[`docs/roadmap-1.0.md`](https://github.com/tradevolta/keel/blob/main/docs/roadmap-1.0.md).
+Bench runs for that plan are
+[`docs/bench/keel-1.0-bench-checklist.md`](https://github.com/tradevolta/keel/blob/main/docs/bench/keel-1.0-bench-checklist.md).
 
 ## Licence
 

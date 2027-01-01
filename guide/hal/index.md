@@ -33,7 +33,7 @@ program. The examples are built by CI from `examples/docs_pico2w`,
 | [Flash](flash.md) | QSPI flash region | bank 2 pages |
 | [Audio](audio.md) | I2S out, PDM in (PIO) | I2S3 out, PDM in on I2S2 |
 
-"Not yet" means Keel 0.7.0 has no package for it on that chip. Use the
+"Not yet" means Keel 0.8.0 has no package for it on that chip. Use the
 book's projects (`book/*_nucleo`) as the reference for each NUCLEO port.
 
 ## How the pages are laid out
