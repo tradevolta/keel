@@ -10,7 +10,7 @@ rate, or streams into a DMA ring.
 
 | | Pico 2 W | NUCLEO-G474RE |
 |---|---|---|
-| Package | `Keel.ADC.RP2350` | not in Keel 0.7.0 |
+| Package | `Keel.ADC.RP2350` | not in Keel 0.8.0 |
 | Resolution | 12 bits, 3.3 V reference | |
 | Inputs | GP26-GP29 (channels 0-3) and the temperature sensor (4) | |
 | Capture rate | 733 Hz to 500 kHz in all | |

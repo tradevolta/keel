@@ -19,7 +19,7 @@ projects/
 ```sh
 mkdir projects && cd projects
 git clone https://github.com/tradevolta/keel
-cd keel && git checkout v0.7.0 && cd ..    # build against a release
+cd keel && git checkout v0.8.0 && cd ..    # build against a release
 alr init --bin my_app
 cd my_app
 ```
@@ -168,14 +168,14 @@ executable.
 
 !!! success "Verified"
     These three files were built exactly as shown, in a crate outside
-    the repository with Keel 0.7.0 next to it.
+    the repository with Keel 0.8.0 next to it.
 
 ## Keeping up with Keel
 
 Keel is pre-1.0, so an update can change an API. Your crate builds
 against whatever the `keel/` clone has checked out:
 
-- Stay on a tag (`git checkout v0.7.0`) until you choose to move.
+- Stay on a tag (`git checkout v0.8.0`) until you choose to move.
 - To move, check out the new tag, rebuild, and read the
   [release notes](https://github.com/tradevolta/keel/releases) for
   changes.

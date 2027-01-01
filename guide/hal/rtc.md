@@ -10,7 +10,7 @@ power down and watchdog resets.
 
 | | Pico 2 W | NUCLEO-G474RE |
 |---|---|---|
-| Package | `Keel.RTC.RP2350` | not in Keel 0.7.0 |
+| Package | `Keel.RTC.RP2350` | not in Keel 0.8.0 |
 | Counter | 64-bit milliseconds in POWMAN's always-on domain | |
 | Source | 32.768 kHz LPOSC, or the crystal while awake (`Use_Crystal`) | |
 | Alarm | `Set_Alarm`, wakes from sleep, dormant and power down | |

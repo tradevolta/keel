@@ -43,6 +43,16 @@
 | `test_host/` | AUnit: the SHT4x driver against a scripted device (`Keel.Bus.I2C.Fake.Script`), a wrong byte caught by the script, TAP lines, the tester's replies, the crash log on a flash in RAM (full, damaged, refused). `coverage.sh` prints gcov's line coverage of the units it tests (`gnat_native`, `aunit` 26.0.0) | Volume 2, Chapter 9 |
 | `hil/` | The test rig's runner, `hil_run`: reads `plans/*.plan`, flashes the board under test with `tools/flash swd`, talks to its console and to the tester Pico (`book/v2_ch09_tester`), and prints TAP. `--sim` runs the plans against models of both boards, which is what CI does; `.github/workflows/hil.yml` runs them on a self-hosted rig (`gnat_native`) | Volume 2, Chapter 9 |
 | `v2_answers/` | The answers to Volume 2's exercises (Appendix A), checked: `v2_answers` recomputes every number the appendix gives from Keel's own solvers, models and FAT code (Chapters 1 to 8, with `mkfs.fat`); `ch09_routines` is the AUnit answer to Chapter 9's exercises 2 and 3. `proof/` is proved by hand, not by CI: the exact window mean and a 32-step CRC loop (`gnatprove -P answers_proof.gpr`), `no-invariant.sh` (the loop without its invariant is refused) and `bad7.sh` (a seventh change for `spark_proof/bad.sh`) (`gnat_native`, `aunit` 26.0.0, `gnatprove` 16.1.0) | Volume 2, Appendix A |
+| `net_host/` | `Keel.Net` sockets and streams on `Keel.Net.Fake`; CBOR, DNS, MQTT codec and client; malformed and random inputs (`gnat_native`) | Volume 3 (connectivity) |
+| `net_proof/` | GNATprove of `Keel.Net`, CBOR, DNS, MQTT, HTTP, CoAP, OTA, provisioning and the coprocessor SPARK units (`gnatprove` 16.1.0) | Volume 3 (connectivity) |
+| `w5500_host/` | W5500 backend on a register model of the chip (`gnat_native`) | Volume 3 (connectivity) |
+| `lwip_host/` | lwIP backend on a virtual Ethernet wire, including a DHCP lease (`gnat_native`) | Volume 3 (connectivity) |
+| `mqtt_interop/` | MQTT 3.1.1 and 5.0 against Mosquitto on loopback (`gnat_native`; Mosquitto optional) | Volume 3 (connectivity) |
+| `http_interop/` | Minimal HTTP client against Python's `http.server` (`gnat_native`; `python3` optional) | Volume 3 (connectivity) |
+| `tls_interop/` | TLS client against a host TLS server (`gnat_native`) | Volume 3 (connectivity) |
+| `tls_se_host/` | TLS client authentication with a secure-element model signer (`gnat_native`) | Volume 3 (connectivity) |
+| `atecc_host/` | ATECC608B wake, Sign and the TLS secure-element hook on a fake I2C device (`gnat_native`) | Volume 3 (connectivity) |
+| `coprocessor_host/` | Coprocessor frame codec, link state machine and backend on a model SPI device (`gnat_native`) | Volume 3 (connectivity) |
 | `ble_host/` | `Keel.BLE` codecs, the fake HCI controller, and the spike peripheral: advertise, connect, discover, read (`gnat_native`) | Volume 3 Chapter 3 spike |
 | `ble_proof/` | GNATprove proves `Keel.BLE.HCI`, `Keel.BLE.AD`, `Keel.BLE.ATT` and `Keel.BLE.L2CAP` (`gnatprove` 16.1.0) | Volume 3 Chapter 3 spike |
 
