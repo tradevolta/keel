@@ -54,7 +54,7 @@ cd keel
 ```
 
 To build exactly what a release contains, check out its tag, for
-example `git checkout v0.7.0`.
+example `git checkout v0.8.0`.
 
 ## 3. Build the examples
 

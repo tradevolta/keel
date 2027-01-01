@@ -38,8 +38,11 @@ ports it to the NUCLEO-G474RE.
 | USB | [v2_ch03_macro_pad](https://github.com/tradevolta/keel/tree/main/book/v2_ch03_macro_pad) |
 | Audio | [v2_ch04_sound_meter](https://github.com/tradevolta/keel/tree/main/book/v2_ch04_sound_meter) |
 | Tasking | [v2_ch05_pipeline](https://github.com/tradevolta/keel/tree/main/book/v2_ch05_pipeline), [v2_ch05_pipeline_nucleo](https://github.com/tradevolta/keel/tree/main/book/v2_ch05_pipeline_nucleo) |
-| Motor control | [v2_ch06_motor](https://github.com/tradevolta/keel/tree/main/book/v2_ch06_motor) |
-| Storage, logging | [v2_ch07_logger](https://github.com/tradevolta/keel/tree/main/book/v2_ch07_logger) |
+| Motor control | [v2_ch06_motor](https://github.com/tradevolta/keel/tree/main/book/v2_ch06_motor), [v2_ch06_motor_nucleo](https://github.com/tradevolta/keel/tree/main/book/v2_ch06_motor_nucleo) |
+| Storage, logging | [v2_ch07_logger](https://github.com/tradevolta/keel/tree/main/book/v2_ch07_logger), [v2_ch07_logger_nucleo](https://github.com/tradevolta/keel/tree/main/book/v2_ch07_logger_nucleo) |
+| Proven sensor | [v2_ch08_proven_sensor](https://github.com/tradevolta/keel/tree/main/book/v2_ch08_proven_sensor), [v2_ch08_proven_sensor_nucleo](https://github.com/tradevolta/keel/tree/main/book/v2_ch08_proven_sensor_nucleo) |
+| Self-test, HIL | [v2_ch09_selftest](https://github.com/tradevolta/keel/tree/main/book/v2_ch09_selftest), [v2_ch09_tester](https://github.com/tradevolta/keel/tree/main/book/v2_ch09_tester) |
+| Boards, blink and console | [v3_ch01_blink_console](https://github.com/tradevolta/keel/tree/main/book/v3_ch01_blink_console), [v3_ch01_blink_console_nucleo](https://github.com/tradevolta/keel/tree/main/book/v3_ch01_blink_console_nucleo) |
 
 ## Chapter tags
 
@@ -47,7 +50,7 @@ The repository is tagged at each chapter, so a project always rebuilds
 the way the book shows it. To see the code as a chapter left it:
 
 ```sh
-git tag --list 'ed1-*'    # one tag per chapter: ed1-ch01 ... ed1-v2-ch07
+git tag --list 'ed1-*'    # one tag per chapter: ed1-ch01 ... ed1-v3-ch01
 git checkout ed1-ch10
 ```
 

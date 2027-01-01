@@ -49,6 +49,17 @@ directory with `alr build`, or all of them with `tools/ci-build`.
 | `v2_ch04_sound_meter_nucleo` | Volume 2, 4, Port it: the microphone on I2S2 (PB13, PB15), the amplifier on I2S3 (PC10, PA4, PC12), both at 47 832 Hz | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
 | `v2_ch05_pipeline` | Volume 2, 5, "Dual-core sensor pipeline": the BME280 and SHT40 sampled every 100 ms by a task on core 0, filtered and drawn on Chapter 16's ST7789 by a task on core 1, with keelsh's `tasks` and `pipe` commands | `light_tasking_rp2350` 16.0.0 (Jorvik, TIMER1 time base), `keel_seam_jorvik`, the chip HAL from `keel_rp2350/src` |
 | `v2_ch05_pipeline_nucleo` | Volume 2, 5, Port it: the same two jobs in two tasks on one core with a synthetic sensor, reported over RTT; build-only | `light_tasking_stm32g4xx` 16.0.0, `keel_seam_jorvik` |
+| `v2_ch06_motor` | Volume 2, 6, "Speed-controlled motor": TB6612, encoder and PID on Jorvik | `light_tasking_rp2350` 16.0.0 |
+| `v2_ch06_motor_nucleo` | Volume 2, 6, Port it: the motor's loop on one core | `light_tasking_stm32g4xx` 16.0.0 |
+| `v2_ch07_logger` | Volume 2, 7, "Black-box data logger": microSD FAT log, KV settings in flash, EEPROM calibration | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
+| `v2_ch07_logger_nucleo` | Volume 2, 7, Port it: the logger with flash and EEPROM; SD is not used (SPI1 cannot reach 400 kHz at 150 MHz) | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
+| `v2_ch08_proven_sensor` | Volume 2, 8, "Proven sensor": SHT40 and a ring buffer, proved | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
+| `v2_ch08_proven_sensor_nucleo` | Volume 2, 8, Port it: the same sensor path on the NUCLEO-G474RE | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
+| `v2_ch09_selftest` | Volume 2, 9, "Self-test": a board that tests itself and keeps crash dumps | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
+| `v2_ch09_selftest_nucleo` | Volume 2, 9, Port it: the self-test on the NUCLEO-G474RE | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
+| `v2_ch09_tester` | Volume 2, 9, the test-rig tester Pico | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
+| `v3_ch01_blink_console` | Volume 3, 1, blink and console using `keel_boards` | `light_rp2350` 16.0.0, `keel_rp2350.Startup = "keel"` |
+| `v3_ch01_blink_console_nucleo` | Volume 3, 1, Port it: blink and console on the NUCLEO-G474RE | `light_stm32g4xx` 16.0.0, `keel_stm32g4.Startup = "keel"` |
 
 `listings/` holds every numbered listing of the book, byte for byte,
 as exported by the manuscript build (`listings/INDEX.csv` maps each
