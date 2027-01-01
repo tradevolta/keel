@@ -1,0 +1,17 @@
+name = "ble_host"
+description = "Host test: Keel.BLE codecs, fake HCI transport and peripheral"
+version = "0.1.0"
+authors = ["Vincent Donkor"]
+licenses = "Apache-2.0"
+website = "https://github.com/tradevolta/keel"
+
+executables = ["ble_host"]
+
+[[depends-on]]
+gnat_native = "=16.1.0"
+keel_core = "*"
+keel_ble = "*"
+
+[[pins]]
+keel_core = { path = "../../crates/keel_core" }
+keel_ble = { path = "../../crates/keel_ble" }

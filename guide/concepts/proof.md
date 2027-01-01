@@ -19,6 +19,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 |---|---:|---:|---:|---:|---:|---:|
 | `adc_proof` | 214 | 36 | 153 | 4 | 21 | 0 |
 | `audio_proof` | 307 | 87 | 142 | 4 | 74 | 0 |
+| `ble_proof` | 564 | 125 | 360 | 18 | 61 | 0 |
 | `can_proof` | 523 | 131 | 278 | 51 | 63 | 0 |
 | `clock_proof` | 61 | 18 | 29 | 7 | 7 | 0 |
 | `control_proof` | 219 | 53 | 103 | 5 | 58 | 0 |
@@ -39,7 +40,7 @@ Every proof project under `tests/*_proof` is run by `tools/ci-build` with GNATpr
 | `uart_proof` | 394 | 58 | 275 | 24 | 33 | 0 |
 | `usb_proof` | 286 | 58 | 183 | 11 | 28 | 0 |
 
-In all, **8444** checks.
+In all, **9008** checks.
 
 ## Where SPARK is on
 
@@ -48,6 +49,8 @@ Files with `SPARK_Mode` switched on, by crate (a body marked `SPARK_Mode => Off`
 | Crate | Files in SPARK | Ada files |
 |---|---:|---:|
 | `keel_adl_compat` | 0 | 3 |
+| `keel_ble` | 9 | 15 |
+| `keel_ble_cyw43` | 0 | 2 |
 | `keel_boards` | 3 | 3 |
 | `keel_cli` | 5 | 7 |
 | `keel_core` | 118 | 141 |

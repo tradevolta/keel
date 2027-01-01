@@ -18,5 +18,7 @@
 | `keel_net_lwip` | Experimental: `Keel.Net.LWIP`, lwIP 2.2.1 (`NO_SYS`, raw API, static pools, no C heap) as a `Keel.Net` backend over any `Keel.Net.Link` Ethernet link, MCU-agnostic, and `Keel.Net.LWIP_State` (proved) | Volume 3 (connectivity) |
 | `keel_net_w5500` | Experimental: `Keel.Net.W5500`, the WIZnet W5500 as a `Keel.Net` backend on any `Keel.Device` SPI handle (eight sockets, static addressing), and `Keel.Net.W5500_Frames` (frame, buffer split and ring pointers, proved) | Volume 3 (connectivity) |
 | `keel_net_cyw43` | Experimental: `Keel.Net.CYW43`, the Pico 2 W CYW43439 as a `Keel.Net.Link` (Open, Join, Service, Send_Frame, Receive_Frame), and `Keel.Net.CYW43_Frames` (SSID, key and frame bounds, proved). Firmware fetched by `tools/fetch-cyw43-firmware`, never committed | Volume 3 (connectivity) |
+| `keel_ble` | Experimental: SPARK HCI, AD, ATT and L2CAP codecs, HCI transport, host fake, polled peripheral | Volume 3 Chapter 3 spike |
+| `keel_ble_cyw43` | Experimental: CYW43439 HCI transport on the Pico 2 W. Firmware fetched, never committed. Not run on hardware | Volume 3 Chapter 3 spike |
 | `keel_fs`, `keel_ui`, `keel_boot` | Middleware | Chapters 16-28 |
 | `keel_adl_compat` | Adapters to the `hal` crate interfaces: `Keel.ADL_Compat.I2C`, any Keel I2C controller as a `HAL.I2C.I2C_Port` | Volume 2, Chapter 1 |

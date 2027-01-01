@@ -23,3 +23,17 @@ fetch() {
 fetch w43439A0_7_95_49_00_combined.h
 fetch wifi_nvram_43439.h
 echo "ok: CYW43439 firmware headers in $dest"
+
+# BLE spike: Wi-Fi+BT combined firmware, BT patch blob, NVRAM.
+# Same redistribution terms; never committed (LICENSING.md).
+ble_dest="$root/crates/keel_ble_cyw43/firmware"
+if [ -d "$root/crates/keel_ble_cyw43" ]; then
+  mkdir -p "$ble_dest"
+  dest_save=$dest
+  dest=$ble_dest
+  fetch wb43439A0_7_95_49_00_combined.h
+  fetch cyw43_btfw_43439.h
+  fetch wifi_nvram_43439.h
+  dest=$dest_save
+  echo "ok: CYW43439 BLE firmware headers in $ble_dest"
+fi
