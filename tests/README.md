@@ -53,6 +53,8 @@
 | `tls_se_host/` | TLS client authentication with a secure-element model signer (`gnat_native`) | Volume 3 (connectivity) |
 | `atecc_host/` | ATECC608B wake, Sign and the TLS secure-element hook on a fake I2C device (`gnat_native`) | Volume 3 (connectivity) |
 | `coprocessor_host/` | Coprocessor frame codec, link state machine and backend on a model SPI device (`gnat_native`) | Volume 3 (connectivity) |
+| `ble_host/` | `Keel.BLE` codecs, the fake HCI controller, and the spike peripheral: advertise, connect, discover, read (`gnat_native`) | Volume 3 Chapter 3 spike |
+| `ble_proof/` | GNATprove proves `Keel.BLE.HCI`, `Keel.BLE.AD`, `Keel.BLE.ATT` and `Keel.BLE.L2CAP` (`gnatprove` 16.1.0) | Volume 3 Chapter 3 spike |
 
 Most host tests are plain Ada mains with a small `Check` procedure;
 `test_host/` shows AUnit, and `hil/` the rig. The proof projects

@@ -19,6 +19,8 @@
 | `keel_net_w5500` | Experimental: `Keel.Net.W5500`, the WIZnet W5500 as a `Keel.Net` backend on any `Keel.Device` SPI handle (eight sockets, static addressing), and `Keel.Net.W5500_Frames` (frame, buffer split and ring pointers, proved) | Volume 3 (connectivity) |
 | `keel_net_cyw43` | Experimental: `Keel.Net.CYW43`, the Pico 2 W CYW43439 as a `Keel.Net.Link` (Open, Join, Service, Send_Frame, Receive_Frame), and `Keel.Net.CYW43_Frames` (SSID, key and frame bounds, proved). Firmware fetched by `tools/fetch-cyw43-firmware`, never committed | Volume 3 (connectivity) |
 | `keel_net_coprocessor` | Experimental: `Keel.Net.Coprocessor`, an ESP32 network coprocessor as a `Keel.Net` backend on SPI, with proved frame, command and link units. Not yet run on a physical coprocessor | Volume 3 (connectivity) |
+| `keel_ble` | Experimental: SPARK HCI, AD, ATT and L2CAP codecs, HCI transport, host fake, polled peripheral | Volume 3 Chapter 3 spike |
+| `keel_ble_cyw43` | Experimental: CYW43439 HCI transport on the Pico 2 W. Firmware fetched, never committed. Not run on hardware | Volume 3 Chapter 3 spike |
 | `keel_fs` | Storage: `Keel.FS.KV` (power-safe key-value store on flash), `Keel.FS.SD_SPI` (SD card in SPI mode) and `Keel.FS.FAT` (FAT16/FAT32) | Volume 2, Chapter 7 (0.7.0) |
 | `keel_boot` | Planned bootloader crate for Volume 3, Chapter 5, targeting the Pico 2 W (RP2350) and the NUCLEO-G474RE (STM32G4); tagged `v0.9.0` on the way to 1.0 | planned; Volume 3, Chapter 5 (`v0.9.0`) |
 | `keel_adl_compat` | Adapters to the `hal` crate interfaces: `Keel.ADL_Compat.I2C`, any Keel I2C controller as a `HAL.I2C.I2C_Port` | Volume 2, Chapter 1 |

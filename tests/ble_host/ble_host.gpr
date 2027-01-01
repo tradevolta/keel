@@ -1,0 +1,16 @@
+--  SPDX-License-Identifier: Apache-2.0
+with "config/ble_host_config.gpr";
+with "keel_ble.gpr";
+
+project Ble_Host is
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & Ble_Host_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("ble_host.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Ble_Host_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnata");
+   end Compiler;
+end Ble_Host;

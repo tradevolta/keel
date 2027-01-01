@@ -1,0 +1,19 @@
+--  SPDX-License-Identifier: Apache-2.0
+--  Experimental. Host-buildable SPARK codecs and a polled BLE
+--  peripheral. The CYW43439 transport lives in keel_ble_cyw43.
+with "config/keel_ble_config.gpr";
+
+project Keel_Ble is
+   for Library_Name use "Keel_Ble";
+   for Library_Kind use "static";
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & Project'Target & "/"
+     & Keel_Ble_Config.Build_Profile;
+   for Library_Dir use "lib/" & Project'Target;
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        Keel_Ble_Config.Ada_Compiler_Switches & ("-gnat2022");
+   end Compiler;
+end Keel_Ble;
